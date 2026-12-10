@@ -1,0 +1,439 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\IwsEnvironment;
+use App\Models\IwsService;
+use App\Models\IwsTestCase;
+use App\Models\IwsTestRun;
+use App\Services\Iws\IwsTestRunner;
+use App\Support\Iws\IwsRequestBuilder;
+use App\Support\Iws\OpenApiImporter;
+use App\Support\Iws\PostmanExporter;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+class IwsTesterController extends Controller
+{
+    public function __construct(private readonly IwsTestRunner $runner) {}
+
+    /** Everything the tester page needs in one call. */
+    public function bootstrap(): JsonResponse
+    {
+        return response()->json([
+            'environments' => IwsEnvironment::orderByDesc('is_default')->orderBy('name')->get(),
+            'services' => IwsService::with('testCases')->orderBy('in_svc_name')->get()
+                ->map(fn (IwsService $s) => $s->toArray() + ['computed_path' => $s->computedPath()]),
+            'runs' => $this->recentRuns(),
+            'meta' => [
+                'url_styles' => IwsService::URL_STYLES,
+                'methods' => IwsTestCase::METHODS,
+                'assertion_types' => IwsTestCase::ASSERTION_TYPES,
+            ],
+        ]);
+    }
+
+    // ---- Environments -------------------------------------------------
+
+    public function storeEnvironment(Request $request): JsonResponse
+    {
+        $data = $this->validateEnvironment($request);
+
+        $env = DB::transaction(function () use ($data) {
+            if (! empty($data['is_default'])) {
+                IwsEnvironment::query()->update(['is_default' => false]);
+            }
+
+            return IwsEnvironment::create($data);
+        });
+
+        return response()->json($env, 201);
+    }
+
+    public function updateEnvironment(Request $request, IwsEnvironment $environment): JsonResponse
+    {
+        $data = $this->validateEnvironment($request, $environment);
+
+        // blank password = keep the stored one; clear_password = remove it
+        if ($request->boolean('clear_password')) {
+            $data['password'] = null;
+        } elseif (blank($data['password'] ?? null)) {
+            unset($data['password']);
+        }
+
+        DB::transaction(function () use ($data, $environment) {
+            if (! empty($data['is_default'])) {
+                IwsEnvironment::whereKeyNot($environment->id)->update(['is_default' => false]);
+            }
+            $environment->update($data);
+        });
+
+        return response()->json($environment->fresh());
+    }
+
+    public function destroyEnvironment(IwsEnvironment $environment): JsonResponse
+    {
+        $environment->delete();
+
+        return response()->json(['deleted' => true]);
+    }
+
+    // ---- Services -----------------------------------------------------
+
+    public function storeService(Request $request): JsonResponse
+    {
+        $service = IwsService::create($this->validateService($request));
+
+        return response()->json($service->load('testCases')->toArray() + ['computed_path' => $service->computedPath()], 201);
+    }
+
+    public function updateService(Request $request, IwsService $service): JsonResponse
+    {
+        $service->update($this->validateService($request, $service));
+
+        return response()->json($service->load('testCases')->toArray() + ['computed_path' => $service->computedPath()]);
+    }
+
+    public function destroyService(IwsService $service): JsonResponse
+    {
+        $service->delete();
+
+        return response()->json(['deleted' => true]);
+    }
+
+    // ---- Test cases ---------------------------------------------------
+
+    public function storeTestCase(Request $request): JsonResponse
+    {
+        $data = $this->validateTestCase($request);
+
+        return response()->json(IwsTestCase::create($data), 201);
+    }
+
+    public function updateTestCase(Request $request, IwsTestCase $testCase): JsonResponse
+    {
+        $testCase->update($this->validateTestCase($request, $testCase));
+
+        return response()->json($testCase->fresh());
+    }
+
+    public function duplicateTestCase(IwsTestCase $testCase): JsonResponse
+    {
+        $copy = $testCase->replicate();
+        $base = $testCase->name.' (copy)';
+        $name = $base;
+        $i = 2;
+        while (IwsTestCase::where('iws_service_id', $testCase->iws_service_id)->where('name', $name)->exists()) {
+            $name = $base.' '.$i++;
+        }
+        $copy->name = $name;
+        $copy->save();
+
+        return response()->json($copy, 201);
+    }
+
+    public function destroyTestCase(IwsTestCase $testCase): JsonResponse
+    {
+        $testCase->delete();
+
+        return response()->json(['deleted' => true]);
+    }
+
+    // ---- Execution ----------------------------------------------------
+
+    /**
+     * Run a request. The editor sends its current (possibly unsaved) definition,
+     * so you can try changes before saving them.
+     */
+    public function run(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'environment_id' => ['required', 'integer', 'exists:iws_environments,id'],
+            'service_id' => ['required', 'integer', 'exists:iws_services,id'],
+            'test_case_id' => ['nullable', 'integer', 'exists:iws_test_cases,id'],
+            'definition' => ['required', 'array'],
+        ]);
+
+        $definition = validator($validated['definition'], $this->testCaseRules(false))->validate();
+        $environment = IwsEnvironment::findOrFail($validated['environment_id']);
+        $testCase = isset($validated['test_case_id']) ? IwsTestCase::find($validated['test_case_id']) : null;
+
+        // the saved flag counts too, so unticking it in the editor can't skip the guard
+        $mutating = ! empty($definition['is_mutating']) || (bool) $testCase?->is_mutating;
+        if ($environment->is_production && $mutating && ! $request->boolean('confirm_production_write')) {
+            return response()->json([
+                'message' => "This request writes data and {$environment->name} is a production environment. Confirm to send it.",
+                'requires_confirmation' => true,
+            ], 409);
+        }
+
+        $run = $this->runner->run(
+            IwsService::findOrFail($validated['service_id']),
+            $definition,
+            $environment,
+            $testCase,
+            $request->user()?->id,
+        );
+
+        return response()->json($run->load('testCase:id,name', 'environment:id,name'));
+    }
+
+    /** Run every saved test case of a service against one environment. */
+    public function runService(Request $request, IwsService $service): JsonResponse
+    {
+        $validated = $request->validate([
+            'environment_id' => ['required', 'integer', 'exists:iws_environments,id'],
+        ]);
+        $environment = IwsEnvironment::findOrFail($validated['environment_id']);
+
+        // never run write operations against production in a bulk run
+        [$skipped, $cases] = $service->testCases->partition(
+            fn (IwsTestCase $case) => $environment->is_production && $case->is_mutating,
+        );
+
+        $runs = $cases->map(fn (IwsTestCase $case) => $this->runner->run(
+            $service,
+            $case->toArray(),
+            $environment,
+            $case,
+            $request->user()?->id,
+        )->load('testCase:id,name', 'environment:id,name'));
+
+        return response()->json([
+            'total' => $runs->count(),
+            'passed' => $runs->where('passed', true)->count(),
+            'skipped' => $skipped->pluck('name')->values(),
+            'runs' => $runs->values(),
+        ]);
+    }
+
+    /**
+     * Import a REST IWS OpenAPI document (CCS "View Specification" JSON).
+     * Creates or updates the service, adds test cases whose names don't exist
+     * yet (edited ones are left alone) and adds any new variable names, empty,
+     * to every environment.
+     */
+    public function importOpenApi(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'spec' => ['required', 'string', 'max:5000000'],
+            'in_svc_name' => ['nullable', 'string', 'max:100', 'regex:/^[A-Za-z0-9_\-]+$/'],
+        ]);
+
+        $spec = json_decode($validated['spec'], true);
+        if (! is_array($spec)) {
+            return response()->json(['message' => 'The file is not valid JSON.', 'errors' => ['spec' => ['The file is not valid JSON.']]], 422);
+        }
+
+        try {
+            $imported = OpenApiImporter::import($spec, $validated['in_svc_name'] ?? null);
+        } catch (\InvalidArgumentException $e) {
+            return response()->json(['message' => $e->getMessage(), 'errors' => ['spec' => [$e->getMessage()]]], 422);
+        }
+
+        $result = DB::transaction(function () use ($imported) {
+            $service = IwsService::firstOrNew(['in_svc_name' => $imported['service']['in_svc_name']]);
+            $service->fill(array_filter($imported['service'], fn ($v) => $v !== null) + ['web_service_class' => 'REST'])->save();
+
+            $added = [];
+            $order = (int) $service->testCases()->max('order');
+            foreach ($imported['test_cases'] as $case) {
+                if ($service->testCases()->where('name', $case['name'])->exists()) {
+                    continue;
+                }
+                $service->testCases()->create($case + ['order' => ++$order]);
+                $added[] = $case['name'];
+            }
+
+            foreach (IwsEnvironment::all() as $env) {
+                $vars = $env->variables ?? [];
+                foreach ($imported['variables'] as $name) {
+                    $vars[$name] ??= '';
+                }
+                $env->update(['variables' => $vars]);
+            }
+
+            return ['service' => $service->fresh('testCases'), 'added' => $added];
+        });
+
+        return response()->json([
+            'service' => $result['service']->toArray() + ['computed_path' => $result['service']->computedPath()],
+            'added' => $result['added'],
+            'base_url' => $imported['base_url'],
+            'variables' => $imported['variables'],
+            'environments' => IwsEnvironment::orderByDesc('is_default')->orderBy('name')->get(),
+        ]);
+    }
+
+    /** Resolve the URL/headers without sending anything (for the preview line). */
+    public function preview(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'environment_id' => ['nullable', 'integer', 'exists:iws_environments,id'],
+            'service_id' => ['required', 'integer', 'exists:iws_services,id'],
+            'definition' => ['required', 'array'],
+        ]);
+
+        $service = IwsService::findOrFail($validated['service_id']);
+        $env = isset($validated['environment_id']) ? IwsEnvironment::find($validated['environment_id']) : null;
+
+        return response()->json(IwsRequestBuilder::build(
+            $service->computedPath(),
+            $validated['definition'],
+            $env?->resolvedVariables() ?? [],
+            $env?->default_headers ?? [],
+        ));
+    }
+
+    public function runs(Request $request): JsonResponse
+    {
+        return response()->json($this->recentRuns(
+            $request->integer('test_case_id') ?: null,
+            $request->integer('environment_id') ?: null,
+        ));
+    }
+
+    public function showRun(IwsTestRun $run): JsonResponse
+    {
+        return response()->json($run->load('testCase:id,name', 'environment:id,name'));
+    }
+
+    // ---- Postman export -----------------------------------------------
+
+    public function exportCollection(Request $request): StreamedResponse|JsonResponse
+    {
+        $query = IwsService::with('testCases')->orderBy('in_svc_name');
+        if ($request->filled('service_id')) {
+            $query->whereKey($request->integer('service_id'));
+        }
+
+        $collection = PostmanExporter::collection(
+            $query->get()->map(fn (IwsService $s) => [
+                'in_svc_name' => $s->in_svc_name,
+                'description' => $s->description,
+                'path' => $s->computedPath(),
+                'test_cases' => $s->testCases->map->toArray()->all(),
+            ])->all(),
+        );
+
+        return $this->jsonDownload($collection, 'Carmel-IWS.postman_collection.json', $request->boolean('inline'));
+    }
+
+    public function exportEnvironment(Request $request, IwsEnvironment $environment): StreamedResponse|JsonResponse
+    {
+        return $this->jsonDownload(
+            PostmanExporter::environment($environment->only(['name', 'base_url', 'username', 'variables', 'is_production'])),
+            Str::slug($environment->name).'.postman_environment.json',
+            $request->boolean('inline'),
+        );
+    }
+
+    // ---- Helpers ------------------------------------------------------
+
+    /** @return Collection<int, IwsTestRun> */
+    private function recentRuns(?int $testCaseId = null, ?int $environmentId = null)
+    {
+        return IwsTestRun::with('testCase:id,name', 'environment:id,name')
+            ->when($testCaseId, fn ($q) => $q->where('iws_test_case_id', $testCaseId))
+            ->when($environmentId, fn ($q) => $q->where('iws_environment_id', $environmentId))
+            ->latest('id')
+            ->limit(50)
+            ->get(['id', 'iws_test_case_id', 'iws_environment_id', 'http_method', 'url', 'status_code', 'duration_ms', 'passed', 'error', 'created_at']);
+    }
+
+    /** @param array<string, mixed> $payload */
+    private function jsonDownload(array $payload, string $filename, bool $inline): StreamedResponse|JsonResponse
+    {
+        if ($inline) {
+            return response()->json($payload);
+        }
+
+        return response()->streamDownload(
+            fn () => print (json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)),
+            $filename,
+            ['Content-Type' => 'application/json'],
+        );
+    }
+
+    /** @return array<string, mixed> */
+    private function validateEnvironment(Request $request, ?IwsEnvironment $env = null): array
+    {
+        return $request->validate([
+            'name' => ['required', 'string', 'max:100', Rule::unique('iws_environments')->ignore($env?->id)],
+            'base_url' => ['required', 'url:http,https', 'max:500'],
+            'username' => ['nullable', 'string', 'max:100'],
+            'password' => ['nullable', 'string', 'max:500'],
+            'verify_ssl' => ['boolean'],
+            'timeout_seconds' => ['integer', 'min:1', 'max:600'],
+            'variables' => ['nullable', 'array'],
+            'variables.*' => ['nullable', 'string', 'max:2000'],
+            'default_headers' => ['nullable', 'array'],
+            'default_headers.*' => ['nullable', 'string', 'max:2000'],
+            'notes' => ['nullable', 'string', 'max:5000'],
+            'is_default' => ['boolean'],
+            'is_production' => ['boolean'],
+        ]);
+    }
+
+    /** @return array<string, mixed> */
+    private function validateService(Request $request, ?IwsService $service = null): array
+    {
+        return $request->validate([
+            'in_svc_name' => ['required', 'string', 'max:100', 'regex:/^[A-Za-z0-9_\-]+$/', Rule::unique('iws_services')->ignore($service?->id)],
+            'description' => ['nullable', 'string', 'max:255'],
+            'web_service_class' => ['required', Rule::in(['REST', 'SOAP'])],
+            'url_style' => ['required', Rule::in(IwsService::URL_STYLES)],
+            'owner_uri' => ['nullable', 'string', 'max:100'],
+            'resource_category_uri' => ['nullable', 'string', 'max:100'],
+            'uri_component' => ['nullable', 'string', 'max:200'],
+            'custom_path' => ['nullable', 'string', 'max:500', 'required_if:url_style,custom'],
+            'notes' => ['nullable', 'string', 'max:10000'],
+        ]);
+    }
+
+    /** @return array<string, mixed> */
+    private function validateTestCase(Request $request, ?IwsTestCase $case = null): array
+    {
+        $serviceId = $request->input('iws_service_id', $case?->iws_service_id);
+
+        // specific rules first: `+` keeps the left-hand key
+        return $request->validate([
+            'iws_service_id' => ['required', 'integer', 'exists:iws_services,id'],
+            'name' => [
+                'required', 'string', 'max:150',
+                Rule::unique('iws_test_cases')->where('iws_service_id', $serviceId)->ignore($case?->id),
+            ],
+        ] + $this->testCaseRules(true));
+    }
+
+    /** @return array<string, mixed> */
+    private function testCaseRules(bool $persisted): array
+    {
+        return [
+            'name' => [$persisted ? 'required' : 'nullable', 'string', 'max:150'],
+            'operation_name' => ['nullable', 'string', 'max:100'],
+            'http_method' => ['required', Rule::in(IwsTestCase::METHODS)],
+            'operation_uri' => ['nullable', 'string', 'max:500'],
+            'path_params' => ['nullable', 'array'],
+            'path_params.*' => ['nullable', 'string', 'max:500'],
+            'query_params' => ['nullable', 'array'],
+            'query_params.*' => ['nullable', 'string', 'max:2000'],
+            'headers' => ['nullable', 'array'],
+            'headers.*' => ['nullable', 'string', 'max:2000'],
+            'content_type' => ['nullable', 'string', 'max:100'],
+            'body' => ['nullable', 'string', 'max:2000000'],
+            'assertions' => ['nullable', 'array'],
+            'assertions.*.type' => ['required', Rule::in(IwsTestCase::ASSERTION_TYPES)],
+            'assertions.*.target' => ['nullable', 'string', 'max:500'],
+            'assertions.*.expected' => ['nullable', 'string', 'max:2000'],
+            'is_mutating' => ['boolean'],
+            'description' => ['nullable', 'string', 'max:5000'],
+            'order' => ['integer'],
+        ];
+    }
+}

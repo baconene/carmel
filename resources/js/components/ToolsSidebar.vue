@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
 import { Link } from '@inertiajs/vue3';
-import { Search, Zap } from '@lucide/vue';
+import { Search, Webhook, Zap } from '@lucide/vue';
 import { Input } from '@/components/ui/input';
 
 interface Tool {
@@ -131,6 +131,7 @@ async function handleSearch(event: Event) {
           >
             <div class="mt-1 flex-shrink-0">
               <Zap v-if="tool.icon === 'Zap'" class="h-4 w-4 text-blue-600 dark:text-blue-400" />
+              <Webhook v-else-if="tool.icon === 'Webhook'" class="h-4 w-4 text-blue-600 dark:text-blue-400" />
               <div v-else class="h-4 w-4" />
             </div>
             <div class="flex-1 min-w-0">

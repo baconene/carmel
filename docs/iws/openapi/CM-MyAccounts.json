@@ -1,0 +1,2464 @@
+{
+	"openapi": "3.0.0",
+	"info": {
+		"title": "CM-MyAccounts",
+		"description": "Account Related Transactions",
+		"version": " "
+	},
+	"servers": [
+		{
+			"url": "https://ccs-host.example.invalid/TENANT/DOMAIN/ccs/rest/apis/cm/customers/accounts",
+			"description": "Customer Cloud Service (host, tenant and domain removed; set them on the environment)",
+			"variables": {
+				"port": {
+					"enum": [
+						"443"
+					],
+					"default": "443"
+				}
+			}
+		}
+	],
+	"tags": [
+		{
+			"name": "Customer Information/Account Related Transactions",
+			"description": "Account Related Transactions"
+		}
+	],
+	"paths": {
+		"/accountsAndServices": {
+			"post": {
+				"summary": "Accounts and Services",
+				"description": "",
+				"operationId": "AccountsAndServices",
+				"tags": [
+					"Customer Information/Account Related Transactions"
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/ACCOUNTSANDSERVICES_request"
+							}
+						},
+						"application/xml": {
+							"schema": {
+								"$ref": "#/components/schemas/ACCOUNTSANDSERVICES_request"
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "Success response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ACCOUNTSANDSERVICES_response"
+								}
+							},
+							"application/xml": {
+								"schema": {
+									"$ref": "#/components/schemas/ACCOUNTSANDSERVICES_response"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Bad Request",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/problemDetailDocument"
+								}
+							},
+							"application/xml": {
+								"schema": {
+									"$ref": "#/components/schemas/problemDetailDocument"
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/problemDetailDocument"
+								}
+							},
+							"application/xml": {
+								"schema": {
+									"$ref": "#/components/schemas/problemDetailDocument"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/getLinkedAccounts": {
+			"post": {
+				"summary": "Get Linked Accounts",
+				"description": "",
+				"operationId": "GetLinkedAccounts",
+				"tags": [
+					"Customer Information/Account Related Transactions"
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/GETLINKEDACCOUNTS_request"
+							}
+						},
+						"application/xml": {
+							"schema": {
+								"$ref": "#/components/schemas/GETLINKEDACCOUNTS_request"
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "Success response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/GETLINKEDACCOUNTS_response"
+								}
+							},
+							"application/xml": {
+								"schema": {
+									"$ref": "#/components/schemas/GETLINKEDACCOUNTS_response"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Bad Request",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/problemDetailDocument"
+								}
+							},
+							"application/xml": {
+								"schema": {
+									"$ref": "#/components/schemas/problemDetailDocument"
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/problemDetailDocument"
+								}
+							},
+							"application/xml": {
+								"schema": {
+									"$ref": "#/components/schemas/problemDetailDocument"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/bills": {
+			"post": {
+				"summary": "Historical Bills",
+				"description": "",
+				"operationId": "HistoricalBills",
+				"tags": [
+					"Customer Information/Account Related Transactions"
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/HISTORICALBILLS_request"
+							}
+						},
+						"application/xml": {
+							"schema": {
+								"$ref": "#/components/schemas/HISTORICALBILLS_request"
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "Success response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/HISTORICALBILLS_response"
+								}
+							},
+							"application/xml": {
+								"schema": {
+									"$ref": "#/components/schemas/HISTORICALBILLS_response"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Bad Request",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/problemDetailDocument"
+								}
+							},
+							"application/xml": {
+								"schema": {
+									"$ref": "#/components/schemas/problemDetailDocument"
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/problemDetailDocument"
+								}
+							},
+							"application/xml": {
+								"schema": {
+									"$ref": "#/components/schemas/problemDetailDocument"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/payments": {
+			"post": {
+				"summary": "Historical Payments",
+				"description": "",
+				"operationId": "HistoricalPayments",
+				"tags": [
+					"Customer Information/Account Related Transactions"
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/HISTORICALPAYMENTS_request"
+							}
+						},
+						"application/xml": {
+							"schema": {
+								"$ref": "#/components/schemas/HISTORICALPAYMENTS_request"
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "Success response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/HISTORICALPAYMENTS_response"
+								}
+							},
+							"application/xml": {
+								"schema": {
+									"$ref": "#/components/schemas/HISTORICALPAYMENTS_response"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Bad Request",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/problemDetailDocument"
+								}
+							},
+							"application/xml": {
+								"schema": {
+									"$ref": "#/components/schemas/problemDetailDocument"
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/problemDetailDocument"
+								}
+							},
+							"application/xml": {
+								"schema": {
+									"$ref": "#/components/schemas/problemDetailDocument"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/verifyAccountToLink": {
+			"post": {
+				"summary": "Verify the Account to Link",
+				"description": "",
+				"operationId": "VerifyAccountToLink",
+				"tags": [
+					"Customer Information/Account Related Transactions"
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/VERIFYACCOUNTTOLINK_request"
+							}
+						},
+						"application/xml": {
+							"schema": {
+								"$ref": "#/components/schemas/VERIFYACCOUNTTOLINK_request"
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "Success response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/VERIFYACCOUNTTOLINK_response"
+								}
+							},
+							"application/xml": {
+								"schema": {
+									"$ref": "#/components/schemas/VERIFYACCOUNTTOLINK_response"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Bad Request",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/problemDetailDocument"
+								}
+							},
+							"application/xml": {
+								"schema": {
+									"$ref": "#/components/schemas/problemDetailDocument"
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/problemDetailDocument"
+								}
+							},
+							"application/xml": {
+								"schema": {
+									"$ref": "#/components/schemas/problemDetailDocument"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/updateEmailAfterLink": {
+			"post": {
+				"summary": "Update Email Address After Linking",
+				"description": "",
+				"operationId": "UpdateEmailAddressAfterLinking",
+				"tags": [
+					"Customer Information/Account Related Transactions"
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/UPDATEEMAILADDRESSAFTERLINKING_request"
+							}
+						},
+						"application/xml": {
+							"schema": {
+								"$ref": "#/components/schemas/UPDATEEMAILADDRESSAFTERLINKING_request"
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "Success response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UPDATEEMAILADDRESSAFTERLINKING_response"
+								}
+							},
+							"application/xml": {
+								"schema": {
+									"$ref": "#/components/schemas/UPDATEEMAILADDRESSAFTERLINKING_response"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Bad Request",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/problemDetailDocument"
+								}
+							},
+							"application/xml": {
+								"schema": {
+									"$ref": "#/components/schemas/problemDetailDocument"
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/problemDetailDocument"
+								}
+							},
+							"application/xml": {
+								"schema": {
+									"$ref": "#/components/schemas/problemDetailDocument"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/updateMailingAddress": {
+			"post": {
+				"summary": "UpdateMailingAddress",
+				"description": "",
+				"operationId": "UpdateMailingAddress",
+				"tags": [
+					"Customer Information/Account Related Transactions"
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/UPDATEMAILINGADDRESS_request"
+							}
+						},
+						"application/xml": {
+							"schema": {
+								"$ref": "#/components/schemas/UPDATEMAILINGADDRESS_request"
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "Success response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UPDATEMAILINGADDRESS_response"
+								}
+							},
+							"application/xml": {
+								"schema": {
+									"$ref": "#/components/schemas/UPDATEMAILINGADDRESS_response"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Bad Request",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/problemDetailDocument"
+								}
+							},
+							"application/xml": {
+								"schema": {
+									"$ref": "#/components/schemas/problemDetailDocument"
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/problemDetailDocument"
+								}
+							},
+							"application/xml": {
+								"schema": {
+									"$ref": "#/components/schemas/problemDetailDocument"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/verifyAccount": {
+			"post": {
+				"summary": "Verify Account",
+				"description": "",
+				"operationId": "VerifyAccount",
+				"tags": [
+					"Customer Information/Account Related Transactions"
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/VERIFYACCOUNT_request"
+							}
+						},
+						"application/xml": {
+							"schema": {
+								"$ref": "#/components/schemas/VERIFYACCOUNT_request"
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "Success response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/VERIFYACCOUNT_response"
+								}
+							},
+							"application/xml": {
+								"schema": {
+									"$ref": "#/components/schemas/VERIFYACCOUNT_response"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Bad Request",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/problemDetailDocument"
+								}
+							},
+							"application/xml": {
+								"schema": {
+									"$ref": "#/components/schemas/problemDetailDocument"
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/problemDetailDocument"
+								}
+							},
+							"application/xml": {
+								"schema": {
+									"$ref": "#/components/schemas/problemDetailDocument"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/updateInfo": {
+			"post": {
+				"summary": "Update Account/Person Details",
+				"description": "",
+				"operationId": "UpdateDetails",
+				"tags": [
+					"Customer Information/Account Related Transactions"
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/UPDATEDETAILS_request"
+							}
+						},
+						"application/xml": {
+							"schema": {
+								"$ref": "#/components/schemas/UPDATEDETAILS_request"
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "Success response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UPDATEDETAILS_response"
+								}
+							},
+							"application/xml": {
+								"schema": {
+									"$ref": "#/components/schemas/UPDATEDETAILS_response"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Bad Request",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/problemDetailDocument"
+								}
+							},
+							"application/xml": {
+								"schema": {
+									"$ref": "#/components/schemas/problemDetailDocument"
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/problemDetailDocument"
+								}
+							},
+							"application/xml": {
+								"schema": {
+									"$ref": "#/components/schemas/problemDetailDocument"
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	},
+	"components": {
+		"securitySchemes": {
+			"BasicAuth": {
+				"type": "http",
+				"scheme": "basic"
+			}
+		},
+		"schemas": {
+			"GETLINKEDACCOUNTS_request": {
+				"type": "object",
+				"properties": {
+					"input": {
+						"type": "object",
+						"properties": {
+							"accountId": {
+								"type": "string",
+								"description": "Account ID"
+							},
+							"errorMessage": {
+								"type": "string",
+								"description": "Error Message"
+							}
+						}
+					},
+					"output": {
+						"type": "object",
+						"properties": {
+							"linkedList": {
+								"type": "array",
+								"items": {
+									"type": "object",
+									"properties": {
+										"accountId": {
+											"type": "string",
+											"description": "Account ID"
+										},
+										"premiseId": {
+											"type": "string",
+											"description": "Premise ID"
+										},
+										"serviceAddress": {
+											"type": "string",
+											"description": "Service Address"
+										},
+										"servicePoints": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"servicePointId": {
+														"type": "string",
+														"description": "MDM SP ID"
+													},
+													"servicePointType": {
+														"type": "string",
+														"description": "SP Type"
+													}
+												}
+											}
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"xml": {
+					"name": "CMLinkedAcct"
+				}
+			},
+			"UPDATEMAILINGADDRESS_request": {
+				"type": "object",
+				"properties": {
+					"input": {
+						"type": "object",
+						"properties": {
+							"accountId": {
+								"type": "string",
+								"description": "(accountId)"
+							},
+							"addressLine1": {
+								"type": "string",
+								"description": "(addressLine1)"
+							},
+							"addressLine2": {
+								"type": "string",
+								"description": "(addressLine2)"
+							},
+							"postal": {
+								"type": "string",
+								"description": "(postal)"
+							},
+							"city": {
+								"type": "string",
+								"description": "(city)"
+							},
+							"state": {
+								"type": "string",
+								"description": "(state)"
+							}
+						}
+					},
+					"output": {
+						"type": "object",
+						"properties": {
+							"updateFlg": {
+								"type": "string",
+								"description": "(updateFlg)"
+							},
+							"message": {
+								"type": "string",
+								"description": "(message)"
+							}
+						}
+					}
+				},
+				"xml": {
+					"name": "CMUpdMailSvc"
+				}
+			},
+			"HISTORICALBILLS_response": {
+				"type": "object",
+				"properties": {
+					"input": {
+						"type": "object",
+						"properties": {
+							"accountId": {
+								"type": "string",
+								"description": "(accountId)"
+							},
+							"startDt": {
+								"type": "string",
+								"description": "(startDt)"
+							},
+							"endDt": {
+								"type": "string",
+								"description": "(endDt)"
+							}
+						}
+					},
+					"output": {
+						"type": "object",
+						"properties": {
+							"accountId": {
+								"type": "string",
+								"description": "(accountId)"
+							},
+							"startDt": {
+								"type": "string",
+								"description": "(startDt)"
+							},
+							"endDt": {
+								"type": "string",
+								"description": "(endDt)"
+							},
+							"message": {
+								"type": "string",
+								"description": "(message)"
+							},
+							"status": {
+								"type": "string",
+								"description": "(status)"
+							},
+							"billData": {
+								"type": "array",
+								"items": {
+									"type": "object",
+									"properties": {
+										"billId": {
+											"type": "string",
+											"description": "(billId)"
+										},
+										"billDate": {
+											"type": "string",
+											"description": "(billDate)"
+										},
+										"dueDate": {
+											"type": "string",
+											"description": "(dueDate)"
+										},
+										"billAmount": {
+											"type": "string",
+											"description": "(billAmount)"
+										},
+										"readDate": {
+											"type": "string",
+											"description": "(readDate)"
+										},
+										"billDisplayURL": {
+											"type": "string",
+											"description": "(billDisplayURL)"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"xml": {
+					"name": "CMGetAcctBls"
+				}
+			},
+			"UPDATEDETAILS_request": {
+				"type": "object",
+				"properties": {
+					"input": {
+						"type": "object",
+						"properties": {
+							"accountId": {
+								"type": "string",
+								"description": "(accountId)"
+							},
+							"updates": {
+								"type": "array",
+								"items": {
+									"type": "object",
+									"properties": {
+										"object": {
+											"type": "string",
+											"description": "(object)"
+										},
+										"value": {
+											"type": "string",
+											"description": "(value)"
+										},
+										"value2": {
+											"type": "string",
+											"description": "(value2)"
+										}
+									}
+								}
+							},
+							"addRemoveAcctUpdates": {
+								"type": "array",
+								"items": {
+									"type": "object",
+									"properties": {
+										"accountPropertyManager": {
+											"type": "string",
+											"description": "(accountPropertyManager)"
+										},
+										"accountPropertyOwner": {
+											"type": "string",
+											"description": "(accountPropertyOwner)"
+										},
+										"addRemoveAcctFlag": {
+											"type": "string",
+											"description": "(addRemoveAcctFlag)"
+										}
+									}
+								}
+							}
+						}
+					},
+					"output": {
+						"type": "object",
+						"properties": {
+							"updateFlg": {
+								"type": "string",
+								"description": "(updateFlg)"
+							},
+							"message": {
+								"type": "string",
+								"description": "(message)"
+							}
+						}
+					}
+				},
+				"xml": {
+					"name": "CMUpdSvc"
+				}
+			},
+			"ACCOUNTSANDSERVICES_response": {
+				"type": "object",
+				"properties": {
+					"input": {
+						"type": "object",
+						"properties": {
+							"accountId": {
+								"type": "string",
+								"description": "(accountId)"
+							}
+						}
+					},
+					"output": {
+						"type": "object",
+						"properties": {
+							"myAccount": {
+								"type": "object",
+								"properties": {
+									"accountId": {
+										"type": "string",
+										"description": "(accountId)"
+									},
+									"isGuestAccount": {
+										"type": "boolean",
+										"description": "(isGuestAccount)"
+									},
+									"personName": {
+										"type": "string",
+										"description": "(personName)"
+									},
+									"mobileNumber": {
+										"type": "string",
+										"description": "(mobileNumber)"
+									},
+									"alternateNumber": {
+										"type": "string",
+										"description": "(alternateNumber)"
+									},
+									"portalPhone": {
+										"type": "string",
+										"description": "(portalPhone)"
+									},
+									"email": {
+										"type": "string",
+										"description": "(email)"
+									},
+									"customerType": {
+										"type": "string",
+										"description": "(customerType)"
+									},
+									"mailingAddress": {
+										"type": "object",
+										"properties": {
+											"addressLine1": {
+												"type": "string",
+												"description": "(addressLine1)"
+											},
+											"addressLine2": {
+												"type": "string",
+												"description": "(addressLine2)"
+											},
+											"city": {
+												"type": "string",
+												"description": "(city)"
+											},
+											"state": {
+												"type": "string",
+												"description": "(state)"
+											},
+											"postal": {
+												"type": "string",
+												"description": "(postal)"
+											},
+											"country": {
+												"type": "string",
+												"description": "(country)"
+											}
+										}
+									},
+									"paperlessFlg": {
+										"type": "string",
+										"description": "(paperlessFlg)"
+									},
+									"autoPayFlg": {
+										"type": "string",
+										"description": "(autoPayFlg)"
+									},
+									"notificationPreferences": {
+										"type": "array",
+										"items": {
+											"type": "object",
+											"properties": {
+												"notificationType": {
+													"type": "string",
+													"description": "(notificationType)"
+												},
+												"notificationChannels": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"deliveryType": {
+																"type": "string",
+																"description": "(deliveryType)"
+															}
+														}
+													}
+												}
+											}
+										}
+									},
+									"serviceAddresses": {
+										"type": "array",
+										"items": {
+											"type": "object",
+											"properties": {
+												"legacyAcctNumber": {
+													"type": "string",
+													"description": "(legacyAcctNumber)"
+												},
+												"isGuestAccount": {
+													"type": "boolean",
+													"description": "(isGuestAccount)"
+												},
+												"premiseId": {
+													"type": "string",
+													"description": "(premiseId)"
+												},
+												"serviceAddress": {
+													"type": "string",
+													"description": "(serviceAddress)"
+												}
+											}
+										}
+									},
+									"previousBalance": {
+										"type": "string",
+										"description": "(previousBalance)"
+									},
+									"latestPayment": {
+										"type": "string",
+										"description": "(latestPayment)"
+									},
+									"latestPaymentReceived": {
+										"type": "string",
+										"description": "(latestPaymentReceived)"
+									},
+									"adjustments": {
+										"type": "string",
+										"description": "(adjustments)"
+									},
+									"latestBillAmount": {
+										"type": "string",
+										"description": "(latestBillAmount)"
+									},
+									"endingBalOnBill": {
+										"type": "string",
+										"description": "(endingBalOnBill)"
+									},
+									"accountBalance": {
+										"type": "string",
+										"description": "(accountBalance)"
+									},
+									"billStartDt": {
+										"type": "string",
+										"description": "(billStartDt)"
+									},
+									"billEndDt": {
+										"type": "string",
+										"description": "(billEndDt)"
+									},
+									"dueDate": {
+										"type": "string",
+										"description": "(dueDate)"
+									},
+									"lateFees": {
+										"type": "string",
+										"description": "(lateFees)"
+									},
+									"wastewaterTreatmentCharge": {
+										"type": "string",
+										"description": "(wastewaterTreatmentCharge)"
+									},
+									"wastewaterBaseCharge": {
+										"type": "string",
+										"description": "(wastewaterBaseCharge)"
+									},
+									"wastewaterCitySanitarySewerCharge": {
+										"type": "string",
+										"description": "(wastewaterCitySanitarySewerCharge)"
+									},
+									"billDisplayURL": {
+										"type": "string",
+										"description": "(billDisplayURL)"
+									},
+									"unbilledCharges": {
+										"type": "object",
+										"properties": {
+											"payments": {
+												"type": "string",
+												"description": "(payments)"
+											},
+											"adjustments": {
+												"type": "string",
+												"description": "(adjustments)"
+											},
+											"lateFees": {
+												"type": "string",
+												"description": "(lateFees)"
+											}
+										}
+									},
+									"isAMI": {
+										"type": "string",
+										"description": "(isAMI)"
+									},
+									"isPropertyManager": {
+										"type": "string",
+										"description": "(isPropertyManager)"
+									}
+								}
+							},
+							"perAcctList": {
+								"type": "array",
+								"items": {
+									"type": "object",
+									"properties": {
+										"accountId": {
+											"type": "string",
+											"description": "(accountId)"
+										},
+										"mailingAddress": {
+											"type": "object",
+											"properties": {
+												"addressLine1": {
+													"type": "string",
+													"description": "(addressLine1)"
+												},
+												"addressLine2": {
+													"type": "string",
+													"description": "(addressLine2)"
+												},
+												"city": {
+													"type": "string",
+													"description": "(city)"
+												},
+												"state": {
+													"type": "string",
+													"description": "(state)"
+												},
+												"postal": {
+													"type": "string",
+													"description": "(postal)"
+												},
+												"country": {
+													"type": "string",
+													"description": "(country)"
+												}
+											}
+										},
+										"paperlessFlg": {
+											"type": "string",
+											"description": "(paperlessFlg)"
+										},
+										"autoPayFlg": {
+											"type": "string",
+											"description": "(autoPayFlg)"
+										},
+										"notificationPreferences": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"notificationType": {
+														"type": "string",
+														"description": "(notificationType)"
+													},
+													"notificationChannels": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"deliveryType": {
+																	"type": "string",
+																	"description": "(deliveryType)"
+																}
+															}
+														}
+													}
+												}
+											}
+										},
+										"serviceAddresses": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"legacyAcctNumber": {
+														"type": "string",
+														"description": "(legacyAcctNumber)"
+													},
+													"isGuestAccount": {
+														"type": "boolean",
+														"description": "(isGuestAccount)"
+													},
+													"premiseId": {
+														"type": "string",
+														"description": "(premiseId)"
+													},
+													"serviceAddress": {
+														"type": "string",
+														"description": "(serviceAddress)"
+													}
+												}
+											}
+										},
+										"accountBalance": {
+											"type": "string",
+											"description": "(accountBalance)"
+										},
+										"dueDate": {
+											"type": "string",
+											"description": "(dueDate)"
+										},
+										"lateFees": {
+											"type": "string",
+											"description": "(lateFees)"
+										}
+									}
+								}
+							},
+							"perAcctPropertyList": {
+								"type": "array",
+								"items": {
+									"type": "object",
+									"properties": {
+										"accountId": {
+											"type": "string",
+											"description": "(accountId)"
+										},
+										"isPropertyManager": {
+											"type": "string",
+											"description": "(isPropertyManager)"
+										},
+										"isGuestAccount": {
+											"type": "boolean",
+											"description": "(isGuestAccount)"
+										},
+										"premiseId": {
+											"type": "string",
+											"description": "(premiseId)"
+										},
+										"serviceAddress": {
+											"type": "string",
+											"description": "(serviceAddress)"
+										}
+									}
+								}
+							}
+						}
+					},
+					"errorInformation": {
+						"type": "object",
+						"properties": {
+							"isInError": {
+								"type": "boolean",
+								"description": "Error Exists"
+							},
+							"errorReference": {
+								"type": "object",
+								"properties": {
+									"category": {
+										"type": "number",
+										"maximum": 99999,
+										"minimum": -99999,
+										"description": "Message Category"
+									},
+									"number": {
+										"type": "number",
+										"maximum": 99999,
+										"minimum": -99999,
+										"description": "Message Number"
+									}
+								}
+							},
+							"errorMessage": {
+								"type": "string",
+								"maxLength": 254,
+								"description": "Message Text"
+							}
+						}
+					}
+				},
+				"xml": {
+					"name": "CM-SCMLkdAcc"
+				}
+			},
+			"problemDetailDocument": {
+				"type": "object",
+				"properties": {
+					"problemType": {
+						"type": "string",
+						"maxLength": 60,
+						"description": "URL of the format \"A/message/X/Y\" where A is the base URI, X is the Message Category and Y is the Message Number within Oracle Utilities Application Framework."
+					},
+					"title": {
+						"type": "string",
+						"maxLength": 60,
+						"description": "Fully qualified error message from Oracle Utilities Application Framework in CDATA format."
+					},
+					"httpStatus": {
+						"type": "number",
+						"maximum": 9999,
+						"minimum": 0,
+						"description": "The HTTP Status code for the error."
+					},
+					"detail": {
+						"type": "string",
+						"maxLength": 60,
+						"description": "The long message description from the Oracle Utilities Application Framework in CDATA format."
+					},
+					"problemInstance": {
+						"type": "string",
+						"maxLength": 60,
+						"description": "Fully qualified URL consisting of the Base URI Timestamp of error in ISO format, the User used for the transaction, the Message Category within Oracle Utilities Application Framework, the Message Number within Oracle Utilities Application Framework, the Request URL and the HTTP method used for the transaction."
+					},
+					"stackTrace": {
+						"type": "string",
+						"maxLength": 60,
+						"description": "The stack trace shows where the error occurs during the execution of a program."
+					},
+					"serverMessage": {
+						"type": "object",
+						"properties": {
+							"messageCategory": {
+								"type": "number",
+								"maximum": 0,
+								"minimum": 0,
+								"description": "Message Category within Oracle Utilities Application Framework."
+							},
+							"messageNbr": {
+								"type": "number",
+								"maximum": 99999,
+								"minimum": -99999,
+								"description": "Message Number within Oracle Utilities Application Framework."
+							},
+							"callSequence": {
+								"type": "string",
+								"maxLength": 60,
+								"description": "Delimited sequence of programs called."
+							},
+							"programName": {
+								"type": "string",
+								"maxLength": 60,
+								"description": "Name of the program that encountered the error."
+							},
+							"messageText": {
+								"type": "string",
+								"maxLength": 60,
+								"description": "Fully qualified error message from Oracle Utilities Application Framework in CDATA format."
+							},
+							"longDescription": {
+								"type": "string",
+								"maxLength": 60,
+								"description": "The long message description from the Oracle Utilities Application Framework in CDATA format."
+							}
+						}
+					}
+				}
+			},
+			"UPDATEDETAILS_response": {
+				"type": "object",
+				"properties": {
+					"input": {
+						"type": "object",
+						"properties": {
+							"accountId": {
+								"type": "string",
+								"description": "(accountId)"
+							},
+							"updates": {
+								"type": "array",
+								"items": {
+									"type": "object",
+									"properties": {
+										"object": {
+											"type": "string",
+											"description": "(object)"
+										},
+										"value": {
+											"type": "string",
+											"description": "(value)"
+										},
+										"value2": {
+											"type": "string",
+											"description": "(value2)"
+										}
+									}
+								}
+							},
+							"addRemoveAcctUpdates": {
+								"type": "array",
+								"items": {
+									"type": "object",
+									"properties": {
+										"accountPropertyManager": {
+											"type": "string",
+											"description": "(accountPropertyManager)"
+										},
+										"accountPropertyOwner": {
+											"type": "string",
+											"description": "(accountPropertyOwner)"
+										},
+										"addRemoveAcctFlag": {
+											"type": "string",
+											"description": "(addRemoveAcctFlag)"
+										}
+									}
+								}
+							}
+						}
+					},
+					"output": {
+						"type": "object",
+						"properties": {
+							"updateFlg": {
+								"type": "string",
+								"description": "(updateFlg)"
+							},
+							"message": {
+								"type": "string",
+								"description": "(message)"
+							}
+						}
+					}
+				},
+				"xml": {
+					"name": "CMUpdSvc"
+				}
+			},
+			"VERIFYACCOUNT_request": {
+				"type": "object",
+				"properties": {
+					"input": {
+						"type": "object",
+						"properties": {
+							"accountId": {
+								"type": "string",
+								"description": "(accountId)"
+							},
+							"email": {
+								"type": "string",
+								"description": "(email)"
+							},
+							"idType": {
+								"type": "string",
+								"description": "(idType)"
+							},
+							"lastFourId": {
+								"type": "string",
+								"description": "(lastFourId)"
+							},
+							"zipCode": {
+								"type": "string",
+								"description": "(zipCode)"
+							},
+							"serviceAddress": {
+								"type": "string",
+								"description": "(serviceAddress)"
+							}
+						}
+					},
+					"output": {
+						"type": "object",
+						"properties": {
+							"verified": {
+								"type": "string",
+								"description": "(verified)"
+							},
+							"message": {
+								"type": "string",
+								"description": "(message)"
+							}
+						}
+					}
+				},
+				"xml": {
+					"name": "CMVerifyAct"
+				}
+			},
+			"VERIFYACCOUNT_response": {
+				"type": "object",
+				"properties": {
+					"input": {
+						"type": "object",
+						"properties": {
+							"accountId": {
+								"type": "string",
+								"description": "(accountId)"
+							},
+							"email": {
+								"type": "string",
+								"description": "(email)"
+							},
+							"idType": {
+								"type": "string",
+								"description": "(idType)"
+							},
+							"lastFourId": {
+								"type": "string",
+								"description": "(lastFourId)"
+							},
+							"zipCode": {
+								"type": "string",
+								"description": "(zipCode)"
+							},
+							"serviceAddress": {
+								"type": "string",
+								"description": "(serviceAddress)"
+							}
+						}
+					},
+					"output": {
+						"type": "object",
+						"properties": {
+							"verified": {
+								"type": "string",
+								"description": "(verified)"
+							},
+							"message": {
+								"type": "string",
+								"description": "(message)"
+							}
+						}
+					}
+				},
+				"xml": {
+					"name": "CMVerifyAct"
+				}
+			},
+			"GETLINKEDACCOUNTS_response": {
+				"type": "object",
+				"properties": {
+					"input": {
+						"type": "object",
+						"properties": {
+							"accountId": {
+								"type": "string",
+								"description": "Account ID"
+							},
+							"errorMessage": {
+								"type": "string",
+								"description": "Error Message"
+							}
+						}
+					},
+					"output": {
+						"type": "object",
+						"properties": {
+							"linkedList": {
+								"type": "array",
+								"items": {
+									"type": "object",
+									"properties": {
+										"accountId": {
+											"type": "string",
+											"description": "Account ID"
+										},
+										"premiseId": {
+											"type": "string",
+											"description": "Premise ID"
+										},
+										"serviceAddress": {
+											"type": "string",
+											"description": "Service Address"
+										},
+										"servicePoints": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"servicePointId": {
+														"type": "string",
+														"description": "MDM SP ID"
+													},
+													"servicePointType": {
+														"type": "string",
+														"description": "SP Type"
+													}
+												}
+											}
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"xml": {
+					"name": "CMLinkedAcct"
+				}
+			},
+			"HISTORICALBILLS_request": {
+				"type": "object",
+				"properties": {
+					"input": {
+						"type": "object",
+						"properties": {
+							"accountId": {
+								"type": "string",
+								"description": "(accountId)"
+							},
+							"startDt": {
+								"type": "string",
+								"description": "(startDt)"
+							},
+							"endDt": {
+								"type": "string",
+								"description": "(endDt)"
+							}
+						}
+					},
+					"output": {
+						"type": "object",
+						"properties": {
+							"accountId": {
+								"type": "string",
+								"description": "(accountId)"
+							},
+							"startDt": {
+								"type": "string",
+								"description": "(startDt)"
+							},
+							"endDt": {
+								"type": "string",
+								"description": "(endDt)"
+							},
+							"message": {
+								"type": "string",
+								"description": "(message)"
+							},
+							"status": {
+								"type": "string",
+								"description": "(status)"
+							},
+							"billData": {
+								"type": "array",
+								"items": {
+									"type": "object",
+									"properties": {
+										"billId": {
+											"type": "string",
+											"description": "(billId)"
+										},
+										"billDate": {
+											"type": "string",
+											"description": "(billDate)"
+										},
+										"dueDate": {
+											"type": "string",
+											"description": "(dueDate)"
+										},
+										"billAmount": {
+											"type": "string",
+											"description": "(billAmount)"
+										},
+										"readDate": {
+											"type": "string",
+											"description": "(readDate)"
+										},
+										"billDisplayURL": {
+											"type": "string",
+											"description": "(billDisplayURL)"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"xml": {
+					"name": "CMGetAcctBls"
+				}
+			},
+			"HISTORICALPAYMENTS_response": {
+				"type": "object",
+				"properties": {
+					"input": {
+						"type": "object",
+						"properties": {
+							"accountId": {
+								"type": "string",
+								"description": "(accountId)"
+							},
+							"startDt": {
+								"type": "string",
+								"description": "(startDt)"
+							},
+							"endDt": {
+								"type": "string",
+								"description": "(endDt)"
+							}
+						}
+					},
+					"output": {
+						"type": "object",
+						"properties": {
+							"accountId": {
+								"type": "string",
+								"description": "(accountId)"
+							},
+							"startDt": {
+								"type": "string",
+								"description": "(startDt)"
+							},
+							"endDt": {
+								"type": "string",
+								"description": "(endDt)"
+							},
+							"message": {
+								"type": "string",
+								"description": "(message)"
+							},
+							"status": {
+								"type": "string",
+								"description": "(status)"
+							},
+							"paymentData": {
+								"type": "array",
+								"items": {
+									"type": "object",
+									"properties": {
+										"paymentDate": {
+											"type": "string",
+											"description": "(paymentDate)"
+										},
+										"paymentAmount": {
+											"type": "string",
+											"description": "(paymentAmount)"
+										},
+										"paymentTenderType": {
+											"type": "string",
+											"description": "(paymentTenderType)"
+										},
+										"paymentTenderSource": {
+											"type": "string",
+											"description": "(paymentTenderSource)"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"xml": {
+					"name": "CMGetAccPays"
+				}
+			},
+			"UPDATEEMAILADDRESSAFTERLINKING_response": {
+				"type": "object",
+				"properties": {
+					"input": {
+						"type": "object",
+						"properties": {
+							"accountId": {
+								"type": "string",
+								"description": "(accountId)"
+							}
+						}
+					},
+					"output": {
+						"type": "object",
+						"properties": {
+							"update_status": {
+								"type": "boolean",
+								"description": "(update_status)"
+							},
+							"message": {
+								"type": "string",
+								"description": "(message)"
+							}
+						}
+					}
+				},
+				"xml": {
+					"name": "CMPRUPEMAIL"
+				}
+			},
+			"HISTORICALPAYMENTS_request": {
+				"type": "object",
+				"properties": {
+					"input": {
+						"type": "object",
+						"properties": {
+							"accountId": {
+								"type": "string",
+								"description": "(accountId)"
+							},
+							"startDt": {
+								"type": "string",
+								"description": "(startDt)"
+							},
+							"endDt": {
+								"type": "string",
+								"description": "(endDt)"
+							}
+						}
+					},
+					"output": {
+						"type": "object",
+						"properties": {
+							"accountId": {
+								"type": "string",
+								"description": "(accountId)"
+							},
+							"startDt": {
+								"type": "string",
+								"description": "(startDt)"
+							},
+							"endDt": {
+								"type": "string",
+								"description": "(endDt)"
+							},
+							"message": {
+								"type": "string",
+								"description": "(message)"
+							},
+							"status": {
+								"type": "string",
+								"description": "(status)"
+							},
+							"paymentData": {
+								"type": "array",
+								"items": {
+									"type": "object",
+									"properties": {
+										"paymentDate": {
+											"type": "string",
+											"description": "(paymentDate)"
+										},
+										"paymentAmount": {
+											"type": "string",
+											"description": "(paymentAmount)"
+										},
+										"paymentTenderType": {
+											"type": "string",
+											"description": "(paymentTenderType)"
+										},
+										"paymentTenderSource": {
+											"type": "string",
+											"description": "(paymentTenderSource)"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"xml": {
+					"name": "CMGetAccPays"
+				}
+			},
+			"VERIFYACCOUNTTOLINK_request": {
+				"type": "object",
+				"properties": {
+					"input": {
+						"type": "object",
+						"properties": {
+							"accountId": {
+								"type": "string",
+								"description": "(accountId)"
+							},
+							"serviceAddress": {
+								"type": "string",
+								"description": "(serviceAddress)"
+							}
+						}
+					},
+					"output": {
+						"type": "object",
+						"properties": {
+							"verified": {
+								"type": "string",
+								"description": "(verified)"
+							},
+							"message": {
+								"type": "string",
+								"description": "(message)"
+							}
+						}
+					}
+				},
+				"xml": {
+					"name": "CMVerActLink"
+				}
+			},
+			"VERIFYACCOUNTTOLINK_response": {
+				"type": "object",
+				"properties": {
+					"input": {
+						"type": "object",
+						"properties": {
+							"accountId": {
+								"type": "string",
+								"description": "(accountId)"
+							},
+							"serviceAddress": {
+								"type": "string",
+								"description": "(serviceAddress)"
+							}
+						}
+					},
+					"output": {
+						"type": "object",
+						"properties": {
+							"verified": {
+								"type": "string",
+								"description": "(verified)"
+							},
+							"message": {
+								"type": "string",
+								"description": "(message)"
+							}
+						}
+					}
+				},
+				"xml": {
+					"name": "CMVerActLink"
+				}
+			},
+			"UPDATEEMAILADDRESSAFTERLINKING_request": {
+				"type": "object",
+				"properties": {
+					"input": {
+						"type": "object",
+						"properties": {
+							"accountId": {
+								"type": "string",
+								"description": "(accountId)"
+							}
+						}
+					},
+					"output": {
+						"type": "object",
+						"properties": {
+							"update_status": {
+								"type": "boolean",
+								"description": "(update_status)"
+							},
+							"message": {
+								"type": "string",
+								"description": "(message)"
+							}
+						}
+					}
+				},
+				"xml": {
+					"name": "CMPRUPEMAIL"
+				}
+			},
+			"UPDATEMAILINGADDRESS_response": {
+				"type": "object",
+				"properties": {
+					"input": {
+						"type": "object",
+						"properties": {
+							"accountId": {
+								"type": "string",
+								"description": "(accountId)"
+							},
+							"addressLine1": {
+								"type": "string",
+								"description": "(addressLine1)"
+							},
+							"addressLine2": {
+								"type": "string",
+								"description": "(addressLine2)"
+							},
+							"postal": {
+								"type": "string",
+								"description": "(postal)"
+							},
+							"city": {
+								"type": "string",
+								"description": "(city)"
+							},
+							"state": {
+								"type": "string",
+								"description": "(state)"
+							}
+						}
+					},
+					"output": {
+						"type": "object",
+						"properties": {
+							"updateFlg": {
+								"type": "string",
+								"description": "(updateFlg)"
+							},
+							"message": {
+								"type": "string",
+								"description": "(message)"
+							}
+						}
+					}
+				},
+				"xml": {
+					"name": "CMUpdMailSvc"
+				}
+			},
+			"ACCOUNTSANDSERVICES_request": {
+				"type": "object",
+				"properties": {
+					"input": {
+						"type": "object",
+						"properties": {
+							"accountId": {
+								"type": "string",
+								"description": "(accountId)"
+							}
+						}
+					},
+					"output": {
+						"type": "object",
+						"properties": {
+							"myAccount": {
+								"type": "object",
+								"properties": {
+									"accountId": {
+										"type": "string",
+										"description": "(accountId)"
+									},
+									"isGuestAccount": {
+										"type": "boolean",
+										"description": "(isGuestAccount)"
+									},
+									"personName": {
+										"type": "string",
+										"description": "(personName)"
+									},
+									"mobileNumber": {
+										"type": "string",
+										"description": "(mobileNumber)"
+									},
+									"alternateNumber": {
+										"type": "string",
+										"description": "(alternateNumber)"
+									},
+									"portalPhone": {
+										"type": "string",
+										"description": "(portalPhone)"
+									},
+									"email": {
+										"type": "string",
+										"description": "(email)"
+									},
+									"customerType": {
+										"type": "string",
+										"description": "(customerType)"
+									},
+									"mailingAddress": {
+										"type": "object",
+										"properties": {
+											"addressLine1": {
+												"type": "string",
+												"description": "(addressLine1)"
+											},
+											"addressLine2": {
+												"type": "string",
+												"description": "(addressLine2)"
+											},
+											"city": {
+												"type": "string",
+												"description": "(city)"
+											},
+											"state": {
+												"type": "string",
+												"description": "(state)"
+											},
+											"postal": {
+												"type": "string",
+												"description": "(postal)"
+											},
+											"country": {
+												"type": "string",
+												"description": "(country)"
+											}
+										}
+									},
+									"paperlessFlg": {
+										"type": "string",
+										"description": "(paperlessFlg)"
+									},
+									"autoPayFlg": {
+										"type": "string",
+										"description": "(autoPayFlg)"
+									},
+									"notificationPreferences": {
+										"type": "array",
+										"items": {
+											"type": "object",
+											"properties": {
+												"notificationType": {
+													"type": "string",
+													"description": "(notificationType)"
+												},
+												"notificationChannels": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"deliveryType": {
+																"type": "string",
+																"description": "(deliveryType)"
+															}
+														}
+													}
+												}
+											}
+										}
+									},
+									"serviceAddresses": {
+										"type": "array",
+										"items": {
+											"type": "object",
+											"properties": {
+												"legacyAcctNumber": {
+													"type": "string",
+													"description": "(legacyAcctNumber)"
+												},
+												"isGuestAccount": {
+													"type": "boolean",
+													"description": "(isGuestAccount)"
+												},
+												"premiseId": {
+													"type": "string",
+													"description": "(premiseId)"
+												},
+												"serviceAddress": {
+													"type": "string",
+													"description": "(serviceAddress)"
+												}
+											}
+										}
+									},
+									"previousBalance": {
+										"type": "string",
+										"description": "(previousBalance)"
+									},
+									"latestPayment": {
+										"type": "string",
+										"description": "(latestPayment)"
+									},
+									"latestPaymentReceived": {
+										"type": "string",
+										"description": "(latestPaymentReceived)"
+									},
+									"adjustments": {
+										"type": "string",
+										"description": "(adjustments)"
+									},
+									"latestBillAmount": {
+										"type": "string",
+										"description": "(latestBillAmount)"
+									},
+									"endingBalOnBill": {
+										"type": "string",
+										"description": "(endingBalOnBill)"
+									},
+									"accountBalance": {
+										"type": "string",
+										"description": "(accountBalance)"
+									},
+									"billStartDt": {
+										"type": "string",
+										"description": "(billStartDt)"
+									},
+									"billEndDt": {
+										"type": "string",
+										"description": "(billEndDt)"
+									},
+									"dueDate": {
+										"type": "string",
+										"description": "(dueDate)"
+									},
+									"lateFees": {
+										"type": "string",
+										"description": "(lateFees)"
+									},
+									"wastewaterTreatmentCharge": {
+										"type": "string",
+										"description": "(wastewaterTreatmentCharge)"
+									},
+									"wastewaterBaseCharge": {
+										"type": "string",
+										"description": "(wastewaterBaseCharge)"
+									},
+									"wastewaterCitySanitarySewerCharge": {
+										"type": "string",
+										"description": "(wastewaterCitySanitarySewerCharge)"
+									},
+									"billDisplayURL": {
+										"type": "string",
+										"description": "(billDisplayURL)"
+									},
+									"unbilledCharges": {
+										"type": "object",
+										"properties": {
+											"payments": {
+												"type": "string",
+												"description": "(payments)"
+											},
+											"adjustments": {
+												"type": "string",
+												"description": "(adjustments)"
+											},
+											"lateFees": {
+												"type": "string",
+												"description": "(lateFees)"
+											}
+										}
+									},
+									"isAMI": {
+										"type": "string",
+										"description": "(isAMI)"
+									},
+									"isPropertyManager": {
+										"type": "string",
+										"description": "(isPropertyManager)"
+									}
+								}
+							},
+							"perAcctList": {
+								"type": "array",
+								"items": {
+									"type": "object",
+									"properties": {
+										"accountId": {
+											"type": "string",
+											"description": "(accountId)"
+										},
+										"mailingAddress": {
+											"type": "object",
+											"properties": {
+												"addressLine1": {
+													"type": "string",
+													"description": "(addressLine1)"
+												},
+												"addressLine2": {
+													"type": "string",
+													"description": "(addressLine2)"
+												},
+												"city": {
+													"type": "string",
+													"description": "(city)"
+												},
+												"state": {
+													"type": "string",
+													"description": "(state)"
+												},
+												"postal": {
+													"type": "string",
+													"description": "(postal)"
+												},
+												"country": {
+													"type": "string",
+													"description": "(country)"
+												}
+											}
+										},
+										"paperlessFlg": {
+											"type": "string",
+											"description": "(paperlessFlg)"
+										},
+										"autoPayFlg": {
+											"type": "string",
+											"description": "(autoPayFlg)"
+										},
+										"notificationPreferences": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"notificationType": {
+														"type": "string",
+														"description": "(notificationType)"
+													},
+													"notificationChannels": {
+														"type": "array",
+														"items": {
+															"type": "object",
+															"properties": {
+																"deliveryType": {
+																	"type": "string",
+																	"description": "(deliveryType)"
+																}
+															}
+														}
+													}
+												}
+											}
+										},
+										"serviceAddresses": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"legacyAcctNumber": {
+														"type": "string",
+														"description": "(legacyAcctNumber)"
+													},
+													"isGuestAccount": {
+														"type": "boolean",
+														"description": "(isGuestAccount)"
+													},
+													"premiseId": {
+														"type": "string",
+														"description": "(premiseId)"
+													},
+													"serviceAddress": {
+														"type": "string",
+														"description": "(serviceAddress)"
+													}
+												}
+											}
+										},
+										"accountBalance": {
+											"type": "string",
+											"description": "(accountBalance)"
+										},
+										"dueDate": {
+											"type": "string",
+											"description": "(dueDate)"
+										},
+										"lateFees": {
+											"type": "string",
+											"description": "(lateFees)"
+										}
+									}
+								}
+							},
+							"perAcctPropertyList": {
+								"type": "array",
+								"items": {
+									"type": "object",
+									"properties": {
+										"accountId": {
+											"type": "string",
+											"description": "(accountId)"
+										},
+										"isPropertyManager": {
+											"type": "string",
+											"description": "(isPropertyManager)"
+										},
+										"isGuestAccount": {
+											"type": "boolean",
+											"description": "(isGuestAccount)"
+										},
+										"premiseId": {
+											"type": "string",
+											"description": "(premiseId)"
+										},
+										"serviceAddress": {
+											"type": "string",
+											"description": "(serviceAddress)"
+										}
+									}
+								}
+							}
+						}
+					},
+					"errorInformation": {
+						"type": "object",
+						"properties": {
+							"isInError": {
+								"type": "boolean",
+								"description": "Error Exists"
+							},
+							"errorReference": {
+								"type": "object",
+								"properties": {
+									"category": {
+										"type": "number",
+										"maximum": 99999,
+										"minimum": -99999,
+										"description": "Message Category"
+									},
+									"number": {
+										"type": "number",
+										"maximum": 99999,
+										"minimum": -99999,
+										"description": "Message Number"
+									}
+								}
+							},
+							"errorMessage": {
+								"type": "string",
+								"maxLength": 254,
+								"description": "Message Text"
+							}
+						}
+					}
+				},
+				"xml": {
+					"name": "CM-SCMLkdAcc"
+				}
+			}
+		}
+	},
+	"security": [
+		{
+			"BasicAuth": []
+		}
+	]
+}
