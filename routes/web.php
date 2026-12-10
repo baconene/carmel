@@ -9,6 +9,10 @@ Route::get('docs/{slug}', [PresentationController::class, 'show'])
     ->where('slug', '[a-z0-9-]+')
     ->name('presentations.show');
 
+Route::get('docs/{slug}/slides.pptx', [PresentationController::class, 'slides'])
+    ->where('slug', '[a-z0-9-]+')
+    ->name('presentations.slides');
+
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::inertia('dashboard', 'Dashboard')->name('dashboard');
     Route::inertia('tools/ccs-generator', 'CCSIntervalReadGenerator')->name('ccs-generator');

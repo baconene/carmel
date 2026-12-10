@@ -7,7 +7,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * @phpstan-type Presentation array{slug: string, title: string, ticket: string|null, summary: string|null, public: bool, url: string, updated: string, size: int}
+ * @phpstan-type Presentation array{slug: string, title: string, ticket: string|null, summary: string|null, public: bool, url: string, slides: string|null, updated: string, size: int}
  */
 class PresentationLibrary
 {
@@ -61,6 +61,16 @@ class PresentationLibrary
         return $root.DIRECTORY_SEPARATOR.$slug.'.html';
     }
 
+    /**
+     * The PowerPoint version kept next to the page, if there is one.
+     */
+    public function slidesPath(string $slug): ?string
+    {
+        $file = preg_replace('/\.html$/', '.pptx', $this->path($slug));
+
+        return is_string($file) && is_file($file) ? $file : null;
+    }
+
     public function setPublic(string $slug, bool $public, ?int $userId): void
     {
         PresentationSetting::query()->updateOrCreate(
@@ -92,6 +102,7 @@ class PresentationLibrary
             'summary' => is_string($meta['summary'] ?? null) ? $meta['summary'] : null,
             'public' => $stored === null ? (bool) ($meta['public'] ?? false) : (bool) $stored,
             'url' => route('presentations.show', $slug),
+            'slides' => $this->slidesPath($slug) === null ? null : route('presentations.slides', $slug),
             'updated' => Carbon::createFromTimestamp((int) filemtime($file))->toIso8601String(),
             'size' => (int) filesize($file),
         ];

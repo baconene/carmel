@@ -26,6 +26,10 @@
                 --tint: #f1eee7;
                 --mark: #a8321a;
                 --ok: #2f6b3a;
+                --own: #1f5a8f;
+                --own-tint: #dfeaf5;
+                --portal: #8a5a00;
+                --portal-tint: #f6e9c8;
                 --serif: 'Source Serif 4', Georgia, 'Times New Roman', serif;
                 --mono:
                     'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
@@ -39,6 +43,10 @@
                     --tint: #201e1b;
                     --mark: #e0775c;
                     --ok: #7fbf8a;
+                    --own: #8ab8e6;
+                    --own-tint: #1b2c3d;
+                    --portal: #e2b35a;
+                    --portal-tint: #3a2d12;
                 }
             }
             :root[data-theme='dark'] {
@@ -49,6 +57,10 @@
                 --tint: #201e1b;
                 --mark: #e0775c;
                 --ok: #7fbf8a;
+                --own: #8ab8e6;
+                --own-tint: #1b2c3d;
+                --portal: #e2b35a;
+                --portal-tint: #3a2d12;
             }
             * {
                 box-sizing: border-box;
@@ -128,6 +140,10 @@
             .facts .warn {
                 color: var(--mark);
             }
+            .facts a {
+                color: var(--own);
+                text-underline-offset: 3px;
+            }
 
             /* sections */
             section {
@@ -163,6 +179,64 @@
                 color: var(--soft);
             }
 
+            /* link kinds */
+            .hl-own {
+                background: var(--own-tint);
+            }
+            .hl-portal {
+                background: var(--portal-tint);
+            }
+            .key {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 6px 20px;
+                font-size: 14.5px;
+                margin: 10px 0 0;
+            }
+            .key span {
+                display: inline-flex;
+                align-items: center;
+                gap: 8px;
+            }
+            .sw {
+                width: 14px;
+                height: 14px;
+                display: inline-block;
+                border: 1px solid var(--rule);
+            }
+            .sw.own {
+                background: var(--own-tint);
+                border-color: var(--own);
+            }
+            .sw.portal {
+                background: var(--portal-tint);
+                border-color: var(--portal);
+            }
+            .kinds {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+                gap: 28px;
+                margin-top: 8px;
+            }
+            .kind {
+                padding: 16px 18px 6px;
+            }
+            .kind h3 {
+                margin: 0 0 8px;
+            }
+            .kind.own h3 {
+                color: var(--own);
+            }
+            .kind.portal h3 {
+                color: var(--portal);
+            }
+            .kind p {
+                font-size: 16px;
+            }
+            .how {
+                margin-top: 18px;
+            }
+
             /* code */
             .pair {
                 display: grid;
@@ -182,6 +256,11 @@
                 border-left: 3px solid var(--rule);
                 overflow-x: auto;
                 font: 13.5px/1.6 var(--mono);
+            }
+            pre .hl-own,
+            pre .hl-portal {
+                display: inline-block;
+                min-width: 100%;
             }
             .endpoint {
                 font-family: var(--mono);
@@ -271,7 +350,15 @@
             }
             .ledger {
                 font-size: 14.5px;
-                min-width: 720px;
+                min-width: 760px;
+            }
+            .ledger td.acct,
+            .ledger td.addr {
+                padding-left: 10px;
+            }
+            .ledger th.acct,
+            .ledger th.addr {
+                padding-left: 10px;
             }
             .ledger th.chk,
             .ledger td.chk {
@@ -306,6 +393,10 @@
                 text-decoration: line-through;
                 text-decoration-color: var(--mark);
             }
+            .ledger tr.out td.hl-own,
+            .ledger tr.out td.hl-portal {
+                background: transparent;
+            }
             .ledger tr.merged td:not(.chk) {
                 color: var(--soft);
             }
@@ -315,12 +406,20 @@
                 color: var(--soft);
                 text-decoration: none;
             }
+            .ledger .kindtag {
+                display: block;
+                font-family: var(--serif);
+                font-size: 13px;
+            }
+            .ledger td.hl-own .kindtag {
+                color: var(--own);
+            }
+            .ledger td.hl-portal .kindtag {
+                color: var(--portal);
+            }
             .gate {
                 margin: 10px 0 0;
                 font-size: 15px;
-            }
-            .gate .n {
-                color: var(--mark);
             }
             .result {
                 display: grid;
@@ -340,6 +439,19 @@
                 line-height: 1.1;
                 font-weight: 600;
                 font-family: var(--serif);
+            }
+            .tally .split {
+                display: block;
+                margin: 6px 0 10px;
+            }
+            .tally .split b {
+                font-weight: 600;
+            }
+            .tally .split .o {
+                color: var(--own);
+            }
+            .tally .split .p {
+                color: var(--portal);
             }
 
             /* lists */
@@ -389,6 +501,12 @@
                 color: var(--soft);
                 padding: 0 6px;
             }
+            .swipe {
+                display: none;
+                font-size: 14px;
+                color: var(--soft);
+                margin: 12px 0 0;
+            }
 
             footer {
                 margin-top: 56px;
@@ -396,13 +514,6 @@
                 border-top: 1px solid var(--rule);
                 font-size: 14px;
                 color: var(--soft);
-            }
-
-            .swipe {
-                display: none;
-                font-size: 14px;
-                color: var(--soft);
-                margin: 12px 0 0;
             }
 
             @media (max-width: 760px) {
@@ -414,7 +525,8 @@
                 }
                 .masthead,
                 .pair,
-                .result {
+                .result,
+                .kinds {
                     grid-template-columns: minmax(0, 1fr);
                     gap: 24px;
                 }
@@ -438,8 +550,8 @@
                     <p class="standfirst">
                         Given one account, the service returns every address HUB
                         should show for it: the account's own premises, the
-                        premises of accounts linked to it, and the water service
-                        points at each one.
+                        premises of accounts linked to it through the portal,
+                        and the water service points at each one.
                     </p>
                 </div>
                 <dl class="facts">
@@ -460,6 +572,16 @@
                     <div>
                         <dt>Tickets</dt>
                         <dd>ACAR-1410, ACAR-1402</dd>
+                    </div>
+                    <div>
+                        <dt>Slides</dt>
+                        <dd>
+                            <a
+                                href="/docs/acar-1410-linked-accounts-iws/slides.pptx"
+                                download
+                                >Download as PowerPoint</a
+                            >
+                        </dd>
                     </div>
                     <div>
                         <dt>Status</dt>
@@ -496,15 +618,16 @@
 }</pre>
                         </div>
                         <div>
-                            <p class="label">Response</p>
-                            <pre>
-{
+                            <p class="label">
+                                Response: one account, two of its own premises
+                            </p>
+                            <pre>{
   "input": {
     "accountId": "1000000001"
   },
   "output": {
     "linkedList": [
-      {
+<span class="hl-own">      {
         "accountId": "1000000001",
         "premiseId": "2000000001",
         "serviceAddress": "100 Example Ave, Carmel, IN, 46032",
@@ -514,8 +637,8 @@
             "servicePointType": "W-RES"
           }
         ]
-      },
-      {
+      },</span>
+<span class="hl-own">      {
         "accountId": "1000000001",
         "premiseId": "2000000006",
         "serviceAddress": "75 Sample Way, Carmel, IN, 46032",
@@ -525,10 +648,19 @@
             "servicePointType": "W-RES"
           }
         ]
-      }
+      }</span>
     ]
   }
 }</pre>
+                            <p class="key">
+                                <span
+                                    ><i class="sw own"></i>Own premise of the
+                                    input account</span
+                                ><span
+                                    ><i class="sw portal"></i>Premise of a
+                                    portal-linked account</span
+                                >
+                            </p>
                         </div>
                     </div>
                     <div class="scroll">
@@ -548,8 +680,9 @@
                                 <td>accountId</td>
                                 <td>
                                     The account that holds the service at this
-                                    address: the input account or a linked
-                                    account.
+                                    address: the input account for its own
+                                    premises, or the linked account for a portal
+                                    link.
                                 </td>
                             </tr>
                             <tr>
@@ -589,15 +722,61 @@
             <section>
                 <div class="no">02</div>
                 <div>
+                    <h2>Two ways an address gets on the list</h2>
+                    <div class="kinds">
+                        <div class="kind own hl-own">
+                            <h3>Own premises, linked in CCS</h3>
+                            <p>
+                                In CCS one account can hold service agreements
+                                at several premises, for example a home and a
+                                second property. Those premises come back
+                                because the agreement's account <em>is</em> the
+                                input account. Nothing has to be set up for the
+                                portal.
+                            </p>
+                            <p>
+                                Before ACAR-1410 these were not returned. That
+                                is the missing second address.
+                            </p>
+                        </div>
+                        <div class="kind portal hl-portal">
+                            <h3>Linked through the portal</h3>
+                            <p>
+                                A HUB property manager can be linked to other
+                                customers' accounts. The link is the
+                                <code>CMACPMNG</code> characteristic on the
+                                linked account, whose value is the manager's
+                                account number.
+                            </p>
+                            <p>
+                                Those accounts' premises come back with the
+                                <em>linked</em> account's number. This part
+                                works the same before and after ACAR-1410.
+                            </p>
+                        </div>
+                    </div>
+                    <p class="how">
+                        To tell them apart in the response, compare each entry's
+                        <code>accountId</code> with
+                        <code>input.accountId</code>: the same number means an
+                        own premise; a different number means a portal-linked
+                        account.
+                    </p>
+                </div>
+            </section>
+
+            <section>
+                <div class="no">03</div>
+                <div>
                     <h2>How the addresses are chosen</h2>
                     <p>
                         The service starts from service agreements, not from
                         accounts. Below are six agreements in a made-up example:
-                        a property manager's account <code>1000000001</code>,
-                        two accounts linked to it, and one unrelated account.
-                        Step through the checks to see which agreements survive,
-                        then compare the result with the rules that applied
-                        before ACAR-1410.
+                        a property manager's account
+                        <code>1000000001</code> with its own premises, two
+                        accounts linked to it through the portal, and one
+                        unrelated account. Step through the checks, then compare
+                        with the rules before ACAR-1410.
                     </p>
 
                     <div class="toolbar">
@@ -630,6 +809,13 @@
                         ></span>
                     </div>
                     <p class="gate" id="gate"></p>
+                    <p class="key">
+                        <span><i class="sw own"></i>Own premise (CCS)</span
+                        ><span
+                            ><i class="sw portal"></i>Portal link
+                            (CMACPMNG)</span
+                        >
+                    </p>
 
                     <p class="swipe">
                         Swipe the table sideways to see each check.
@@ -638,9 +824,9 @@
                         <table class="ledger">
                             <thead>
                                 <tr>
-                                    <th class="mono">Account</th>
+                                    <th class="mono acct">Account</th>
                                     <th>Agreement</th>
-                                    <th>Premise</th>
+                                    <th class="addr">Premise</th>
                                     <th class="chk" data-c="1">
                                         Account in scope
                                     </th>
@@ -670,7 +856,7 @@
             </section>
 
             <section>
-                <div class="no">03</div>
+                <div class="no">04</div>
                 <div>
                     <h2>The rules, in order</h2>
                     <ol class="rules">
@@ -685,9 +871,10 @@
                         <li>
                             <span
                                 >An agreement counts if it belongs to the input
-                                account, or to any account carrying a
-                                <code>CMACPMNG</code> characteristic whose value
-                                is the input account.</span
+                                account (own premises), or to any account
+                                carrying a <code>CMACPMNG</code> characteristic
+                                whose value is the input account (portal
+                                links).</span
                             >
                         </li>
                         <li>
@@ -736,7 +923,7 @@
             </section>
 
             <section>
-                <div class="no">04</div>
+                <div class="no">05</div>
                 <div>
                     <h2>What ACAR-1410 changes</h2>
                     <p>
@@ -761,12 +948,14 @@
                                 <td>Any account.</td>
                             </tr>
                             <tr>
-                                <td>Input account's own premises</td>
+                                <td class="hl-own">Own premises (CCS)</td>
                                 <td>Not returned.</td>
                                 <td>All returned.</td>
                             </tr>
                             <tr>
-                                <td>Linked accounts</td>
+                                <td class="hl-portal">
+                                    Portal-linked accounts
+                                </td>
                                 <td>Returned.</td>
                                 <td>Returned, unchanged.</td>
                             </tr>
@@ -783,7 +972,7 @@
             </section>
 
             <section>
-                <div class="no">05</div>
+                <div class="no">06</div>
                 <div>
                     <h2>Notes for HUB</h2>
                     <dl class="cases">
@@ -791,6 +980,11 @@
                         <dd>
                             The same <code>accountId</code> can appear several
                             times, once for each premise.
+                        </dd>
+                        <dt>Own or portal-linked is not a field.</dt>
+                        <dd>
+                            Compare <code>accountId</code> with
+                            <code>input.accountId</code> to label them.
                         </dd>
                         <dt>Expect entries with no service points.</dt>
                         <dd>
@@ -813,7 +1007,7 @@
             </section>
 
             <section>
-                <div class="no">06</div>
+                <div class="no">07</div>
                 <div>
                     <h2>Data path</h2>
                     <h3>Addresses</h3>
@@ -821,13 +1015,14 @@
                         <span>CI_SA</span><i>→</i><span>CI_SA_SP</span><i>→</i
                         ><span>CI_SP</span><i>→</i><span>CI_PREM</span
                         ><i>with</i><span>CI_SA_TYPE</span> <i>scope via</i
-                        ><span>CI_ACCT_CHAR (CMACPMNG)</span>
+                        ><span>SA.ACCT_ID (own)</span><i>or</i
+                        ><span>CI_ACCT_CHAR CMACPMNG (portal)</span>
                     </p>
                     <p class="aside">
-                        The linked-account test is an EXISTS subquery, so an
-                        account with several characteristic rows is not
-                        duplicated. SELECT DISTINCT on account, premise and
-                        address gives one row per premise.
+                        The portal test is an EXISTS subquery, so an account
+                        with several characteristic rows is not duplicated.
+                        SELECT DISTINCT on account, premise and address gives
+                        one row per premise.
                     </p>
                     <h3>Service points</h3>
                     <p class="path">
@@ -860,6 +1055,7 @@
 
         <script>
             (function () {
+                var INPUT = '1000000001';
                 var AGREEMENTS = [
                     {
                         acct: '1000000001',
@@ -925,11 +1121,12 @@
                     30: 'Pending stop',
                     40: 'Stopped',
                 };
-                var REL = {
-                    input: 'input account',
-                    linked: 'linked (CMACPMNG)',
-                    none: 'not linked',
+                var KIND = {
+                    input: 'Own premise (CCS)',
+                    linked: 'Portal link (CMACPMNG)',
+                    none: 'Not linked',
                 };
+                var HL = { input: 'hl-own', linked: 'hl-portal', none: '' };
                 var STEPS = [
                     '',
                     'Which accounts count',
@@ -955,32 +1152,45 @@
                     });
                 };
 
+                function inScope(a) {
+                    return mode === 'after'
+                        ? a.rel !== 'none'
+                        : a.rel === 'linked';
+                }
+                function live(a) {
+                    return a.st === '20' || a.st === '30';
+                }
+
                 function checks(a, i) {
-                    var scope =
-                        mode === 'after'
-                            ? a.rel !== 'none'
-                            : a.rel === 'linked';
-                    var live = a.st === '20' || a.st === '30';
                     var svc = ['W', 'S', 'SW', 'T'].indexOf(a.svc) > -1;
                     var first = true;
                     for (var j = 0; j < i; j++) {
                         var b = AGREEMENTS[j];
-                        var bOk =
-                            (mode === 'after'
-                                ? b.rel !== 'none'
-                                : b.rel === 'linked') &&
-                            (b.st === '20' || b.st === '30');
-                        if (bOk && b.acct === a.acct && b.prem === a.prem) {
+                        if (
+                            inScope(b) &&
+                            live(b) &&
+                            b.acct === a.acct &&
+                            b.prem === a.prem
+                        ) {
                             first = false;
                         }
                     }
-                    return [scope, live, svc, first];
+                    return [inScope(a), live(a), svc, first];
                 }
 
                 function survivors() {
                     return AGREEMENTS.filter(function (a, i) {
                         return checks(a, i).every(Boolean);
                     });
+                }
+
+                function indent(text, pad) {
+                    return text
+                        .split('\n')
+                        .map(function (l) {
+                            return pad + l;
+                        })
+                        .join('\n');
                 }
 
                 function render() {
@@ -1037,20 +1247,25 @@
                                 );
                             })
                             .join('');
+                        var hl = HL[a.rel];
                         return (
                             '<tr class="' +
                             cls +
-                            '"><td class="mono">' +
+                            '"><td class="mono acct ' +
+                            hl +
+                            '">' +
                             esc(a.acct) +
-                            '<span class="sub">' +
-                            esc(REL[a.rel]) +
+                            '<span class="kindtag">' +
+                            esc(KIND[a.rel]) +
                             '</span></td>' +
                             '<td><span class="mono">' +
                             esc(a.type) +
                             '</span><span class="sub">' +
                             esc(STATUS[a.st]) +
                             '</span></td>' +
-                            '<td>' +
+                            '<td class="addr ' +
+                            hl +
+                            '">' +
                             esc(a.addr) +
                             '<span class="sub mono">' +
                             esc(a.prem) +
@@ -1075,32 +1290,54 @@
                             }),
                         };
                     });
-                    var body = {
-                        input: { accountId: '1000000001' },
-                        output: { linkedList: list },
-                    };
-                    $('json').textContent = JSON.stringify(body, null, 2);
+
+                    var entries = list.map(function (e, i) {
+                        var text =
+                            indent(JSON.stringify(e, null, 2), '      ') +
+                            (i < list.length - 1 ? ',' : '');
+                        return (
+                            '<span class="' +
+                            (e.accountId === INPUT ? 'hl-own' : 'hl-portal') +
+                            '">' +
+                            esc(text) +
+                            '</span>'
+                        );
+                    });
+                    $('json').innerHTML =
+                        esc(
+                            '{\n  "input": {\n    "accountId": "' +
+                                INPUT +
+                                '"\n  },\n  "output": {\n    "linkedList": [',
+                        ) +
+                        (entries.length
+                            ? '\n' + entries.join('\n') + '\n'
+                            : '') +
+                        esc('    ]\n  }\n}');
                     $('result-label').textContent =
                         mode === 'after'
                             ? 'Response with ACAR-1410'
                             : 'Response before ACAR-1410';
 
                     var own = list.filter(function (e) {
-                        return e.accountId === '1000000001';
+                        return e.accountId === INPUT;
                     }).length;
+                    var portal = list.length - own;
                     $('tally').innerHTML =
                         '<strong>' +
                         list.length +
                         '</strong>' +
                         (list.length === 1 ? 'entry' : 'entries') +
-                        ' returned.<br>' +
+                        ' returned' +
+                        '<span class="split"><b class="o">' +
+                        own +
+                        '</b> own ' +
+                        (own === 1 ? 'premise' : 'premises') +
+                        ' · <b class="p">' +
+                        portal +
+                        '</b> portal-linked</span>' +
                         (mode === 'after'
                             ? "Both of the input account's own addresses are included. 220 Sample Blvd has sewer service only, so its <code>servicePoints</code> is empty."
-                            : "The input account's own " +
-                              (own === 0
-                                  ? 'two addresses are missing'
-                                  : 'addresses are included') +
-                              '. This is the gap reported in ACAR-1402 and ACAR-1410.');
+                            : "The input account's own two addresses are missing. This is the gap reported in ACAR-1402 and ACAR-1410.");
                 }
 
                 function setMode(m) {

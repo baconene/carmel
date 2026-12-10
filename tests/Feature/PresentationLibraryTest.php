@@ -86,9 +86,65 @@ class PresentationLibraryTest extends TestCase
     {
         $html = (string) file_get_contents(resource_path('presentations/'.self::SLUG.'.html'));
 
+        $this->assertOnlyExampleData($html);
+        $this->assertStringNotContainsString('href="/library', $html);
+        $this->assertStringContainsString('noindex', $html);
+        $this->assertStringContainsString('/docs/'.self::SLUG.'/slides.pptx', $html);
+    }
+
+    public function test_powerpoint_uses_only_example_identifiers_and_addresses(): void
+    {
+        if (! class_exists(\ZipArchive::class)) {
+            $this->markTestSkipped('ext-zip is not available.');
+        }
+
+        $zip = new \ZipArchive;
+        $this->assertTrue($zip->open(resource_path('presentations/'.self::SLUG.'.pptx')) === true);
+
+        $text = '';
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $name = (string) $zip->getNameIndex($i);
+            if (preg_match('#^ppt/(slides|notesSlides)/[a-zA-Z]+\d+\.xml$#', $name)) {
+                $text .= ' '.strip_tags((string) $zip->getFromIndex($i));
+            }
+        }
+        $zip->close();
+
+        $this->assertOnlyExampleData($text);
+    }
+
+    public function test_guests_can_download_the_slides_while_public(): void
+    {
+        $this->get('/docs/'.self::SLUG.'/slides.pptx')
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.presentationml.presentation')
+            ->assertDownload(self::SLUG.'.pptx');
+    }
+
+    public function test_slides_follow_the_private_switch(): void
+    {
+        PresentationSetting::create(['slug' => self::SLUG, 'is_public' => false]);
+
+        $this->get('/docs/'.self::SLUG.'/slides.pptx')->assertNotFound();
+
+        $this->actingAs(User::factory()->create())
+            ->get('/docs/'.self::SLUG.'/slides.pptx')
+            ->assertOk();
+    }
+
+    public function test_the_library_links_the_slides(): void
+    {
+        $this->actingAs(User::factory()->create())
+            ->get('/library/presentations')
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('presentations.0.slides', url('/docs/'.self::SLUG.'/slides.pptx')));
+    }
+
+    private function assertOnlyExampleData(string $content): void
+    {
         // Account (10 digits), premise (10) and service point (12) values must
         // all be from the invented 1000000xxx / 2000000xxx / 300000000xxx ranges.
-        preg_match_all('/(?<!\d)\d{10}(?:\d{2})?(?!\d)/', $html, $ids);
+        preg_match_all('/(?<!\d)\d{10}(?:\d{2})?(?!\d)/', $content, $ids);
         $this->assertNotEmpty($ids[0]);
 
         foreach ($ids[0] as $id) {
@@ -96,14 +152,11 @@ class PresentationLibraryTest extends TestCase
         }
 
         // Every street in a sample address is an obviously invented one.
-        preg_match_all('/\b\d+ ([A-Z][a-z]+) (?:Ave|Blvd|Ct|Rd|Ln|Way|St)\b/', $html, $streets);
+        preg_match_all('/\b\d+ ([A-Z][a-z]+) (?:Ave|Blvd|Ct|Rd|Ln|Way|St)\b/', $content, $streets);
         $this->assertNotEmpty($streets[1]);
 
         foreach ($streets[1] as $street) {
             $this->assertContains($street, ['Example', 'Sample', 'Demo', 'Placeholder']);
         }
-
-        $this->assertStringNotContainsString('href="/library', $html);
-        $this->assertStringContainsString('noindex', $html);
     }
 }

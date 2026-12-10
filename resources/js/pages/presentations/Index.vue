@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, router } from '@inertiajs/vue3';
-import { Check, Copy, ExternalLink, Globe, Lock } from '@lucide/vue';
+import { Check, Copy, Download, ExternalLink, Globe, Lock } from '@lucide/vue';
 import { ref } from 'vue';
 import Heading from '@/components/Heading.vue';
 import { Badge } from '@/components/ui/badge';
@@ -13,6 +13,7 @@ type Presentation = {
     summary: string | null;
     public: boolean;
     url: string;
+    slides: string | null;
     updated: string;
     size: number;
 };
@@ -120,6 +121,16 @@ function formatSize(bytes: number): string {
                     <Button as-child variant="outline" size="sm">
                         <a :href="item.url" target="_blank" rel="noopener">
                             <ExternalLink /> Open
+                        </a>
+                    </Button>
+                    <Button
+                        v-if="item.slides"
+                        as-child
+                        variant="outline"
+                        size="sm"
+                    >
+                        <a :href="item.slides" download>
+                            <Download /> PowerPoint
                         </a>
                     </Button>
                     <Button variant="outline" size="sm" @click="copyLink(item)">
