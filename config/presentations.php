@@ -1,0 +1,24 @@
+<?php
+
+/*
+| Presentation library.
+|
+| Each presentation is a standalone HTML file in resources/presentations.
+| It is served at /docs/{slug}. Signed-in users can always open it; guests
+| can open it only while it is public. "public" below is the default until
+| an admin changes it in the Presentations page, which stores the choice in
+| the presentation_settings table.
+*/
+
+return [
+    'path' => resource_path('presentations'),
+
+    'items' => [
+        'acar-1410-linked-accounts-iws' => [
+            'title' => 'Linked Accounts IWS',
+            'ticket' => 'ACAR-1410',
+            'summary' => 'How the MyHUB getLinkedAccounts service finds an account\'s premises and water service points after the ACAR-1410 change.',
+            'public' => true,
+        ],
+    ],
+];
