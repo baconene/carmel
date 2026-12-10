@@ -82,13 +82,27 @@ class PresentationLibraryTest extends TestCase
             ->assertNotFound();
     }
 
-    public function test_public_page_carries_no_real_customer_sample(): void
+    public function test_public_page_uses_only_example_identifiers_and_addresses(): void
     {
         $html = (string) file_get_contents(resource_path('presentations/'.self::SLUG.'.html'));
 
-        $this->assertStringNotContainsString('2808000000', $html);
-        $this->assertStringNotContainsString('0625000000', $html);
-        $this->assertStringNotContainsString('106th', $html);
+        // Account (10 digits), premise (10) and service point (12) values must
+        // all be from the invented 1000000xxx / 2000000xxx / 300000000xxx ranges.
+        preg_match_all('/(?<!\d)\d{10}(?:\d{2})?(?!\d)/', $html, $ids);
+        $this->assertNotEmpty($ids[0]);
+
+        foreach ($ids[0] as $id) {
+            $this->assertMatchesRegularExpression('/^(1000000\d{3}|2000000\d{3}|300000000\d{3})$/', $id);
+        }
+
+        // Every street in a sample address is an obviously invented one.
+        preg_match_all('/\b\d+ ([A-Z][a-z]+) (?:Ave|Blvd|Ct|Rd|Ln|Way|St)\b/', $html, $streets);
+        $this->assertNotEmpty($streets[1]);
+
+        foreach ($streets[1] as $street) {
+            $this->assertContains($street, ['Example', 'Sample', 'Demo', 'Placeholder']);
+        }
+
         $this->assertStringNotContainsString('href="/library', $html);
         $this->assertStringContainsString('noindex', $html);
     }
