@@ -20,5 +20,11 @@ return [
             'summary' => 'How the MyHUB getLinkedAccounts service finds an account\'s premises and water service points after the ACAR-1410 change.',
             'public' => true,
         ],
+        'cmsevcanfee-testing-review' => [
+            'title' => 'CmSevCanFee testing review',
+            'ticket' => null,
+            'summary' => 'Review of the CmSevCanFee severance cancel criteria Testing Document against its screenshots: case verdicts, a likely defect and corrections needed before sign-off.',
+            'public' => true,
+        ],
     ],
 ];

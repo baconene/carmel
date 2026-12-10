@@ -65,11 +65,15 @@ class PresentationLibraryTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('presentations/Index')
-                ->has('presentations', 1)
+                ->has('presentations', 2)
                 ->where('presentations.0.slug', self::SLUG)
                 ->where('presentations.0.ticket', 'ACAR-1410')
                 ->where('presentations.0.public', false)
-                ->where('presentations.0.url', url('/docs/'.self::SLUG)));
+                ->where('presentations.0.url', url('/docs/'.self::SLUG))
+                ->where('presentations.1.slug', 'cmsevcanfee-testing-review')
+                ->where('presentations.1.ticket', null)
+                ->where('presentations.1.public', true)
+                ->where('presentations.1.slides', null));
     }
 
     public function test_toggle_validates_input_and_unknown_slugs(): void
@@ -138,6 +142,26 @@ class PresentationLibraryTest extends TestCase
             ->get('/library/presentations')
             ->assertInertia(fn (Assert $page) => $page
                 ->where('presentations.0.slides', url('/docs/'.self::SLUG.'/slides.pptx')));
+    }
+
+    public function test_guests_can_open_the_sevcanfee_review(): void
+    {
+        $this->get('/docs/cmsevcanfee-testing-review')
+            ->assertOk()
+            ->assertHeader('X-Robots-Tag', 'noindex, nofollow')
+            ->assertSee('CmSevCanFee testing review', false);
+    }
+
+    public function test_sevcanfee_review_carries_no_customer_identifiers(): void
+    {
+        $html = (string) file_get_contents(resource_path('presentations/cmsevcanfee-testing-review.html'));
+
+        // No account, SA, premise, severance process or FT ids (10+ digit runs).
+        $this->assertDoesNotMatchRegularExpression('/(?<!\d)\d{10,}(?!\d)/', $html);
+
+        // No street addresses and no environment host.
+        $this->assertDoesNotMatchRegularExpression('/\b\d+ [A-Z][a-z]+ (?:Ave|Blvd|Cir|Ct|Dr|Rd|Ln|Trl|Way|St)\b/', $html);
+        $this->assertStringNotContainsString('oracleindustry.com', $html);
     }
 
     private function assertOnlyExampleData(string $content): void

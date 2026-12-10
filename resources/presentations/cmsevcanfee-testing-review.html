@@ -1,0 +1,953 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta
+            name="viewport"
+            content="width=device-width, initial-scale=1, viewport-fit=cover"
+        />
+        <meta name="robots" content="noindex, nofollow" />
+        <title>CmSevCanFee test review</title>
+        <meta
+            name="description"
+            content="Review of the CmSevCanFee severance cancel criteria Testing Document against its own screenshots and the script's logic."
+        />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+            href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap"
+            rel="stylesheet"
+        />
+        <style>
+            /* VOICE work: a review note for the Carmel CCS team
+               IDEA a QA sign-off sheet: one row per case, verdict stamped on it
+               PICTURE the 28-case board, each case a cell coloured by what the evidence shows
+               COLOUR warm paper, black ink, red for defects, green for supported, ochre for invalid
+               TYPE IBM Plex Mono for ids and figures + Source Serif 4 for text
+               LAYOUT masthead with verdict and facts; board full width beneath; numbered sections */
+            :root {
+                --paper: #fbfaf7;
+                --ink: #1c1b19;
+                --soft: #5f5c56;
+                --rule: #d8d4cb;
+                --tint: #f1eee7;
+                --mark: #a8321a;
+                --mark-tint: #f6dfd8;
+                --ok: #2f6b3a;
+                --ok-tint: #dcebdd;
+                --warn: #8a5a00;
+                --warn-tint: #f6e9c8;
+                --none: #e7e3da;
+                --serif: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+                --mono:
+                    'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
+            }
+            @media (prefers-color-scheme: dark) {
+                :root:not([data-theme='light']) {
+                    --paper: #161513;
+                    --ink: #ebe7df;
+                    --soft: #a39e94;
+                    --rule: #36332e;
+                    --tint: #201e1b;
+                    --mark: #e0775c;
+                    --mark-tint: #3d1f17;
+                    --ok: #7fbf8a;
+                    --ok-tint: #1c2e1f;
+                    --warn: #e2b35a;
+                    --warn-tint: #3a2d12;
+                    --none: #2a2824;
+                }
+            }
+            :root[data-theme='dark'] {
+                --paper: #161513;
+                --ink: #ebe7df;
+                --soft: #a39e94;
+                --rule: #36332e;
+                --tint: #201e1b;
+                --mark: #e0775c;
+                --mark-tint: #3d1f17;
+                --ok: #7fbf8a;
+                --ok-tint: #1c2e1f;
+                --warn: #e2b35a;
+                --warn-tint: #3a2d12;
+                --none: #2a2824;
+            }
+            * {
+                box-sizing: border-box;
+            }
+            html {
+                -webkit-text-size-adjust: 100%;
+            }
+            body {
+                margin: 0;
+                background: var(--paper);
+                color: var(--ink);
+                font: 17px/1.6 var(--serif);
+                font-optical-sizing: auto;
+            }
+            .page {
+                max-width: 1040px;
+                margin: 0 auto;
+                padding: 56px max(5vw, 18px, env(safe-area-inset-right, 0px))
+                    72px max(5vw, 18px, env(safe-area-inset-left, 0px));
+            }
+            code,
+            .mono {
+                font-family: var(--mono);
+                font-size: 0.84em;
+            }
+
+            /* masthead */
+            .masthead {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
+                gap: 48px;
+                padding-bottom: 32px;
+                border-bottom: 2px solid var(--ink);
+            }
+            .kicker {
+                margin: 0 0 14px;
+                font-size: 15px;
+                color: var(--soft);
+            }
+            h1 {
+                margin: 0;
+                font-family: var(--mono);
+                font-weight: 500;
+                font-size: clamp(30px, 4.6vw, 46px);
+                line-height: 1.05;
+                letter-spacing: -0.02em;
+            }
+            .standfirst {
+                margin: 18px 0 0;
+                font-size: 20px;
+                line-height: 1.45;
+                max-width: 34em;
+            }
+            .facts {
+                margin: 4px 0 0;
+                font-size: 15px;
+            }
+            .facts div {
+                display: grid;
+                grid-template-columns: 6.5em minmax(0, 1fr);
+                gap: 10px;
+                padding: 7px 0;
+                border-top: 1px solid var(--rule);
+            }
+            .facts div:first-child {
+                border-top: 0;
+            }
+            .facts dt {
+                color: var(--soft);
+            }
+            .facts dd {
+                margin: 0;
+                overflow-wrap: anywhere;
+            }
+            .facts .bad {
+                color: var(--mark);
+                font-weight: 600;
+            }
+
+            /* board */
+            .board {
+                padding: 32px 0 8px;
+            }
+            .board-head {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: baseline;
+                justify-content: space-between;
+                gap: 8px 24px;
+                margin-bottom: 14px;
+            }
+            .board-head p {
+                margin: 0;
+                font-size: 15px;
+                color: var(--soft);
+            }
+            .tally {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 4px 20px;
+                font-size: 14.5px;
+            }
+            .tally span {
+                display: inline-flex;
+                align-items: center;
+                gap: 8px;
+                white-space: nowrap;
+            }
+            .tally b {
+                font-family: var(--mono);
+                font-weight: 500;
+            }
+            .sw {
+                display: inline-block;
+                width: 12px;
+                height: 12px;
+                border-radius: 2px;
+                border: 1px solid var(--rule);
+            }
+            .grp {
+                display: grid;
+                grid-template-columns: 9.5em minmax(0, 1fr);
+                gap: 12px;
+                align-items: start;
+                padding: 10px 0;
+                border-top: 1px solid var(--rule);
+            }
+            .grp h3 {
+                margin: 6px 0 0;
+                font-size: 15px;
+                font-weight: 600;
+            }
+            .grp h3 small {
+                display: block;
+                font-weight: 400;
+                color: var(--soft);
+                font-size: 14px;
+            }
+            .cells {
+                display: grid;
+                grid-template-columns: repeat(auto-fill, minmax(66px, 1fr));
+                gap: 6px;
+            }
+            .cell {
+                border-radius: 3px;
+                padding: 7px 8px 6px;
+                min-height: 58px;
+                background: var(--none);
+                color: var(--soft);
+                font-size: 13px;
+                line-height: 1.25;
+            }
+            .cell b {
+                display: block;
+                font-family: var(--mono);
+                font-weight: 500;
+                font-size: 13.5px;
+                color: var(--ink);
+            }
+            .cell.ok {
+                background: var(--ok-tint);
+                color: var(--ok);
+                box-shadow: inset 0 0 0 1px var(--ok);
+            }
+            .cell.bad {
+                background: var(--mark-tint);
+                color: var(--mark);
+                box-shadow: inset 0 0 0 2px var(--mark);
+            }
+            .cell.void {
+                background: var(--warn-tint);
+                color: var(--warn);
+                box-shadow: inset 0 0 0 1px var(--warn);
+            }
+            .sw.ok {
+                background: var(--ok-tint);
+                border-color: var(--ok);
+            }
+            .sw.bad {
+                background: var(--mark-tint);
+                border-color: var(--mark);
+            }
+            .sw.void {
+                background: var(--warn-tint);
+                border-color: var(--warn);
+            }
+            .sw.none {
+                background: var(--none);
+            }
+
+            /* sections */
+            section {
+                display: grid;
+                grid-template-columns: 56px minmax(0, 1fr);
+                gap: 0 24px;
+                padding-top: 44px;
+            }
+            .no {
+                font-family: var(--mono);
+                font-size: 14px;
+                color: var(--mark);
+                padding-top: 9px;
+            }
+            h2 {
+                margin: 0 0 14px;
+                font-size: 27px;
+                line-height: 1.2;
+                font-weight: 600;
+                letter-spacing: -0.01em;
+            }
+            p {
+                margin: 0 0 14px;
+                max-width: 40em;
+            }
+            .aside {
+                font-size: 15px;
+                color: var(--soft);
+            }
+
+            /* log vs outcome */
+            .pair {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+                gap: 16px;
+                margin: 18px 0 16px;
+            }
+            .evidence {
+                border: 1px solid var(--rule);
+                border-radius: 4px;
+                padding: 14px 16px;
+                background: var(--tint);
+            }
+            .evidence .label {
+                margin: 0 0 8px;
+                font-size: 14px;
+                color: var(--soft);
+            }
+            .evidence pre {
+                margin: 0;
+                font-family: var(--mono);
+                font-size: 13.5px;
+                line-height: 1.55;
+                white-space: pre-wrap;
+                overflow-wrap: anywhere;
+            }
+            .evidence .says {
+                font-family: var(--mono);
+                font-size: 13.5px;
+                margin: 10px 0 0;
+            }
+            .evidence .says b {
+                color: var(--ok);
+                font-weight: 500;
+            }
+            .evidence.out .says b {
+                color: var(--mark);
+            }
+            .scroll {
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+            }
+            table {
+                width: 100%;
+                border-collapse: collapse;
+                font-size: 15px;
+                line-height: 1.45;
+            }
+            th,
+            td {
+                text-align: left;
+                vertical-align: top;
+                padding: 10px 12px 10px 0;
+                border-top: 1px solid var(--rule);
+            }
+            thead th {
+                border-top: 0;
+                border-bottom: 1px solid var(--ink);
+                font-weight: 600;
+                font-size: 14px;
+            }
+            td.case {
+                font-family: var(--mono);
+                font-size: 14px;
+                white-space: nowrap;
+            }
+            .verdict {
+                display: inline-block;
+                font-size: 13px;
+                font-weight: 600;
+                padding: 1px 7px;
+                border-radius: 3px;
+                white-space: nowrap;
+            }
+            .verdict.ok {
+                color: var(--ok);
+                background: var(--ok-tint);
+            }
+            .verdict.bad {
+                color: var(--mark);
+                background: var(--mark-tint);
+            }
+            .verdict.void {
+                color: var(--warn);
+                background: var(--warn-tint);
+            }
+            td ul {
+                margin: 0;
+                padding-left: 1.1em;
+            }
+            td li + li {
+                margin-top: 4px;
+            }
+            .issues,
+            .steps {
+                margin: 0;
+                padding-left: 1.3em;
+                max-width: 44em;
+            }
+            .issues li,
+            .steps li {
+                margin-bottom: 12px;
+            }
+            .issues b,
+            .steps b {
+                font-weight: 600;
+            }
+            footer {
+                margin-top: 56px;
+                padding-top: 16px;
+                border-top: 1px solid var(--rule);
+                font-size: 14px;
+                color: var(--soft);
+            }
+            footer p {
+                max-width: none;
+            }
+
+            @media (max-width: 760px) {
+                .masthead {
+                    grid-template-columns: minmax(0, 1fr);
+                    gap: 24px;
+                }
+                .pair {
+                    grid-template-columns: minmax(0, 1fr);
+                }
+            }
+            @media (max-width: 600px) {
+                .page {
+                    padding-top: 36px;
+                }
+                section {
+                    grid-template-columns: minmax(0, 1fr);
+                }
+                .no {
+                    padding: 0 0 4px;
+                }
+                .grp {
+                    grid-template-columns: minmax(0, 1fr);
+                }
+                .standfirst {
+                    font-size: 18px;
+                }
+                .stack thead {
+                    display: none;
+                }
+                .stack tr,
+                .stack td {
+                    display: block;
+                }
+                .stack tr {
+                    border-top: 1px solid var(--rule);
+                    padding: 8px 0;
+                }
+                .stack td {
+                    border: 0;
+                    padding: 4px 0;
+                }
+                .stack td[data-l]::before {
+                    content: attr(data-l);
+                    display: block;
+                    font-size: 13px;
+                    color: var(--soft);
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <div class="page">
+            <header class="masthead">
+                <div>
+                    <p class="kicker">
+                        City of Carmel · CCS Operation · Test review
+                    </p>
+                    <h1>CmSevCanFee testing review</h1>
+                    <p class="standfirst">
+                        The Testing Document is not ready for sign-off. Seven of
+                        28 cases were run. Two of them show the severance
+                        process being canceled while the script still reports
+                        money owed, and the document does not mark either one as
+                        failed.
+                    </p>
+                </div>
+                <dl class="facts">
+                    <div>
+                        <dt>Script</dt>
+                        <dd class="mono">CmSevCanFee</dd>
+                    </div>
+                    <div>
+                        <dt>Spot</dt>
+                        <dd>Severance Process Template Cancel Criteria</dd>
+                    </div>
+                    <div>
+                        <dt>Document</dt>
+                        <dd>Testing Document, dated Oct 30, 2026</dd>
+                    </div>
+                    <div>
+                        <dt>Reviewed</dt>
+                        <dd>Dec 11, 2026</dd>
+                    </div>
+                    <div>
+                        <dt>Executed</dt>
+                        <dd><span class="mono">7</span> of 28 cases</dd>
+                    </div>
+                    <div>
+                        <dt>Verdict</dt>
+                        <dd class="bad">Not ready: likely defect</dd>
+                    </div>
+                </dl>
+            </header>
+
+            <div class="board" aria-label="Case board">
+                <div class="board-head">
+                    <p>
+                        Every case in the document, coloured by what its
+                        screenshots show.
+                    </p>
+                    <div class="tally">
+                        <span><i class="sw ok"></i>Supported <b>4</b></span>
+                        <span
+                            ><i class="sw bad"></i>Likely defect <b>2</b></span
+                        >
+                        <span
+                            ><i class="sw void"></i>Invalid test <b>1</b></span
+                        >
+                        <span><i class="sw none"></i>Not run <b>21</b></span>
+                    </div>
+                </div>
+                <div class="grp">
+                    <h3>Happy path<small>should cancel</small></h3>
+                    <div class="cells">
+                        <div class="cell bad"><b>HP-01</b>Defect</div>
+                        <div class="cell ok"><b>HP-02</b>Supported</div>
+                        <div class="cell ok"><b>HP-03</b>Supported</div>
+                        <div class="cell ok"><b>HP-04</b>Supported</div>
+                        <div class="cell void"><b>HP-05</b>Invalid</div>
+                        <div class="cell"><b>HP-06</b>Not run</div>
+                        <div class="cell"><b>HP-07</b>Not run</div>
+                        <div class="cell"><b>HP-08</b>Not run</div>
+                        <div class="cell ok"><b>HP-09</b>Supported</div>
+                        <div class="cell bad"><b>HP-10</b>Defect</div>
+                    </div>
+                </div>
+                <div class="grp">
+                    <h3>Negative<small>should stay active</small></h3>
+                    <div class="cells">
+                        <div class="cell"><b>NG-01</b>Not run</div>
+                        <div class="cell"><b>NG-02</b>Not run</div>
+                        <div class="cell"><b>NG-03</b>Not run</div>
+                        <div class="cell"><b>NG-04</b>Not run</div>
+                        <div class="cell"><b>NG-05</b>Not run</div>
+                        <div class="cell"><b>NG-06</b>Not run</div>
+                        <div class="cell"><b>NG-07</b>Not run</div>
+                        <div class="cell"><b>NG-08</b>Not run</div>
+                        <div class="cell"><b>NG-09</b>Not run</div>
+                        <div class="cell"><b>NG-10</b>Not run</div>
+                        <div class="cell"><b>NG-11</b>Not run</div>
+                        <div class="cell"><b>NG-12</b>Not run</div>
+                    </div>
+                </div>
+                <div class="grp">
+                    <h3>Config and edge<small>record the result</small></h3>
+                    <div class="cells">
+                        <div class="cell"><b>CF-01</b>Not run</div>
+                        <div class="cell"><b>CF-02</b>Not run</div>
+                        <div class="cell"><b>CF-03</b>Not run</div>
+                        <div class="cell"><b>CF-04</b>Not run</div>
+                        <div class="cell"><b>CF-05</b>Not run</div>
+                        <div class="cell"><b>CF-06</b>Not run</div>
+                    </div>
+                </div>
+            </div>
+
+            <section>
+                <div class="no">01</div>
+                <div>
+                    <h2>
+                        The severance cancels while the script says money is
+                        owed
+                    </h2>
+                    <p>
+                        The script's decision is right. When the remaining
+                        delinquent debt plus disconnection fee is above the
+                        threshold, it keeps the service agreement eligible and
+                        logs <code>STILL ELIGIBLE true</code>. In HP-01 and
+                        HP-10 the severance process was canceled anyway, so
+                        something other than this script canceled it.
+                    </p>
+                    <div class="pair">
+                        <div class="evidence">
+                            <p class="label">HP-10 · what the script logged</p>
+                            <pre>
+CMSEVCANFEE ... ARS DT 2025-12-27
+REMAINING 144.00  THRESHOLD 0.00</pre>
+                            <p class="says">Decision: <b>keep severance</b></p>
+                        </div>
+                        <div class="evidence out">
+                            <p class="label">HP-10 · what happened</p>
+                            <pre>
+Severance process: Inactive
+Reason: Canceled by System
+Reconnect service process created</pre>
+                            <p class="says">Outcome: <b>canceled</b></p>
+                        </div>
+                    </div>
+                    <p>
+                        HP-10 is the main business case: the delinquent amount
+                        is paid and the $144.00 fee is not. The rule exists to
+                        keep the severance active here, and it did not stay
+                        active. HP-01 shows the same pattern with
+                        <code>REMAINING 17.89</code>. Under the document's own
+                        Defect Criteria #1, both cases fail.
+                    </p>
+                    <p>
+                        In all seven executed cases, the disconnect event was
+                        already completed before the payment was posted. The
+                        payment then appears to trigger the delivered reconnect
+                        path, which cancels the severance whatever the cancel
+                        criteria returns. None of the executed cases tests a
+                        payment made <em>before</em> the disconnect.
+                    </p>
+                    <p class="aside">
+                        To check: the other cancel criteria and the
+                        payment/reconnect algorithms on the Carmel Standard
+                        utility severance – Water template. Then retest with a
+                        severance process whose disconnect event is still
+                        pending.
+                    </p>
+                </div>
+            </section>
+
+            <section>
+                <div class="no">02</div>
+                <div>
+                    <h2>Each executed case against its screenshots</h2>
+                    <div class="scroll">
+                        <table class="stack">
+                            <thead>
+                                <tr>
+                                    <th>Case</th>
+                                    <th>Verdict</th>
+                                    <th>What the screenshots show</th>
+                                    <th>Problems in the document</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td class="case">HP-01</td>
+                                    <td data-l="Verdict">
+                                        <span class="verdict bad"
+                                            >Likely defect</span
+                                        >
+                                    </td>
+                                    <td data-l="Screenshots">
+                                        Log shows remaining 17.89, threshold
+                                        0.00, yet the process is Canceled by
+                                        System and a reconnect was created.
+                                    </td>
+                                    <td data-l="Document">
+                                        <ul>
+                                            <li>
+                                                Verification SQL run with
+                                                arrears date 2026-11-24; the log
+                                                uses 2025-10-11.
+                                            </li>
+                                            <li>
+                                                The SQL result (98.57) has no
+                                                fee in it.
+                                            </li>
+                                            <li>
+                                                The TD1 fee screenshot is from a
+                                                different account.
+                                            </li>
+                                            <li>
+                                                Paid $300, which is HP-02's
+                                                overpayment scenario, not an
+                                                exact payment.
+                                            </li>
+                                            <li>
+                                                "Expected 17.89" copied from the
+                                                actual result; the case expects
+                                                0.00.
+                                            </li>
+                                        </ul>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="case">HP-02</td>
+                                    <td data-l="Verdict">
+                                        <span class="verdict ok"
+                                            >Supported</span
+                                        >
+                                    </td>
+                                    <td data-l="Screenshots">
+                                        Log shows remaining 0.00, not eligible;
+                                        process canceled. SQL 324.79 = 180.79
+                                        debt + 144.00 fee.
+                                    </td>
+                                    <td data-l="Document">
+                                        <ul>
+                                            <li>
+                                                Records remaining as
+                                                <b>-14.71 "Passed"</b>. -14.71
+                                                is the credit on the No
+                                                collection/severance service
+                                                agreement, not the script's
+                                                result.
+                                            </li>
+                                            <li>
+                                                The TD2 severance process ID
+                                                doesn't match the screenshot.
+                                            </li>
+                                            <li>
+                                                The reconnect shows "Canceled by
+                                                User"; the text says one is
+                                                created. No explanation.
+                                            </li>
+                                        </ul>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="case">HP-03</td>
+                                    <td data-l="Verdict">
+                                        <span class="verdict ok"
+                                            >Supported</span
+                                        >
+                                    </td>
+                                    <td data-l="Screenshots">
+                                        After the $50 payment: remaining 262.37,
+                                        still active. After the $307.88 payment:
+                                        remaining 0.00, Canceled by System.
+                                    </td>
+                                    <td data-l="Document">
+                                        <ul>
+                                            <li>
+                                                TD3 lists the service agreement
+                                                ID as the severance process ID.
+                                            </li>
+                                            <li>
+                                                The scenario table still says
+                                                "pay 150 / 109.94 → 109.94",
+                                                which doesn't match the detail.
+                                            </li>
+                                            <li>
+                                                Disconnect already completed at
+                                                the start.
+                                            </li>
+                                        </ul>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="case">HP-04</td>
+                                    <td data-l="Verdict">
+                                        <span class="verdict ok"
+                                            >Supported</span
+                                        >
+                                    </td>
+                                    <td data-l="Screenshots">
+                                        Log shows remaining 0.00. The 78.09 bill
+                                        dated after the arrears date is
+                                        correctly left out.
+                                    </td>
+                                    <td data-l="Document">
+                                        <ul>
+                                            <li>
+                                                "SA balance shows 78.09": 78.09
+                                                is the account's whole new bill;
+                                                the water service agreement's
+                                                share is 55.21.
+                                            </li>
+                                            <li>
+                                                TD4 debt says 87.33; the
+                                                screenshots show 87.83.
+                                            </li>
+                                            <li>
+                                                No screenshot after the
+                                                evaluation.
+                                            </li>
+                                        </ul>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="case">HP-05</td>
+                                    <td data-l="Verdict">
+                                        <span class="verdict void"
+                                            >Invalid test</span
+                                        >
+                                    </td>
+                                    <td data-l="Screenshots">
+                                        The DISCFEE adjustment is
+                                        <b>Freezable, not Frozen</b>, so no fee
+                                        was in the balance. The CRADJ "credit"
+                                        of +$20.00 raised the balance from
+                                        129.96 to 149.96, so it was a charge.
+                                    </td>
+                                    <td data-l="Document">
+                                        <ul>
+                                            <li>
+                                                The -20.00 remaining is a side
+                                                effect of the +$20 charge, not a
+                                                credit result.
+                                            </li>
+                                            <li>
+                                                Expected value changed to "-20"
+                                                to match the actual result.
+                                            </li>
+                                            <li>
+                                                Redo with a frozen fee and a
+                                                negative credit adjustment.
+                                            </li>
+                                        </ul>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="case">HP-09</td>
+                                    <td data-l="Verdict">
+                                        <span class="verdict ok"
+                                            >Supported</span
+                                        >
+                                    </td>
+                                    <td data-l="Screenshots">
+                                        Fee canceled (offsetting −144.00
+                                        transaction), 66.76 paid, log shows
+                                        remaining 0.00.
+                                    </td>
+                                    <td data-l="Document">
+                                        <ul>
+                                            <li>
+                                                The starting SQL (26.05)
+                                                excludes the frozen fee. It was
+                                                probably run before the fee was
+                                                posted, but the screenshot order
+                                                doesn't show that.
+                                            </li>
+                                            <li>
+                                                No screenshot after the
+                                                evaluation.
+                                            </li>
+                                        </ul>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="case">HP-10</td>
+                                    <td data-l="Verdict">
+                                        <span class="verdict bad"
+                                            >Likely defect</span
+                                        >
+                                    </td>
+                                    <td data-l="Screenshots">
+                                        After the 186.69 payment the log shows
+                                        remaining 144.00 (still eligible), but
+                                        the process is Canceled by System and a
+                                        reconnect was created.
+                                    </td>
+                                    <td data-l="Document">
+                                        <ul>
+                                            <li>
+                                                Actual result written down
+                                                ("canceled after the 1st
+                                                payment") but not marked as
+                                                failed or raised as a defect.
+                                            </li>
+                                            <li>
+                                                The second payment was never
+                                                evaluated.
+                                            </li>
+                                        </ul>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <section>
+                <div class="no">03</div>
+                <div>
+                    <h2>Issues across the whole document</h2>
+                    <ol class="issues">
+                        <li>
+                            <b>Execution and sign-off.</b> 21 of 28 cases have
+                            no evidence: HP-06 to HP-08, all of NG-01 to NG-12
+                            and all of CF-01 to CF-06. Every Passed, Tested by
+                            and Date line is blank, including the seven cases
+                            that were run.
+                        </li>
+                        <li>
+                            <b>Arrears date.</b> The test data tables give the
+                            disconnect event date as the "Arrears Date". The
+                            script actually uses the severance process's
+                            Severance Amount Base Date, and every log line
+                            confirms it.
+                        </li>
+                        <li>
+                            <b>Fee amount.</b> The worked example uses 139.94
+                            throughout. The DISCFEE adjustment's Amount field
+                            shows 139.94, but its Calculated Amount and
+                            financial transaction are both 144.00. The script
+                            sums the financial transactions, so expected values
+                            should use 144.00.
+                        </li>
+                        <li>
+                            <b>Expected values copied from actuals.</b> HP-01
+                            (17.89) and HP-05 (−20). An expected result must
+                            come from the rule, not from what happened.
+                        </li>
+                        <li>
+                            <b>Missing evidence.</b> HP-04, HP-05 and HP-09 have
+                            no severance process screenshot after the
+                            evaluation.
+                        </li>
+                        <li>
+                            <b>Starting SQL results not comparable.</b> Some
+                            were taken before the fee existed (HP-03, HP-09) and
+                            one used the wrong date (HP-01).
+                        </li>
+                    </ol>
+                </div>
+            </section>
+
+            <section>
+                <div class="no">04</div>
+                <div>
+                    <h2>What to do before sign-off</h2>
+                    <ol class="steps">
+                        <li>
+                            <b>Raise HP-01 and HP-10 as a defect</b> and find
+                            what cancels the severance outside the script: the
+                            template's other cancel criteria, and the payment
+                            and reconnect algorithms.
+                        </li>
+                        <li>
+                            <b>Rerun HP-01, HP-05, HP-10 and NG-01</b> on
+                            severance processes whose disconnect event is still
+                            pending.
+                        </li>
+                        <li>
+                            <b>Correct the document:</b> the TD2 and TD3 IDs,
+                            arrears dates set to the Severance Amount Base Date,
+                            the fee as 144.00, and HP-02's actual value as 0.00.
+                        </li>
+                        <li>
+                            <b>Run the remaining 21 cases</b> and complete the
+                            Passed, Tested by and Date fields for every case.
+                        </li>
+                    </ol>
+                </div>
+            </section>
+
+            <footer>
+                <p>
+                    This review checks the Testing Document against its own
+                    screenshots and the CmSevCanFee script's logic. Account,
+                    service agreement, severance process and premise numbers,
+                    customer names and addresses are left out on purpose; test
+                    data is referred to only as TD1 to TD10.
+                </p>
+            </footer>
+        </div>
+    </body>
+</html>
