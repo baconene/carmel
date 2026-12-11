@@ -312,17 +312,128 @@
                 overflow-wrap: normal;
             }
             table.iws {
-                min-width: 1360px;
-            }
-            table.iws.qp {
-                min-width: 960px;
+                width: 100%;
+                table-layout: auto;
             }
             table.iws td:first-child {
                 padding-left: 10px;
             }
             table.iws td.m {
-                white-space: nowrap;
                 overflow-wrap: normal;
+                word-break: normal;
+            }
+            tr.opRow {
+                cursor: pointer;
+            }
+            tr.opRow:hover td,
+            tr.opRow:focus-visible td {
+                background: var(--new-tint);
+            }
+            tr.opRow:focus-visible {
+                outline: 2px solid var(--new);
+                outline-offset: -2px;
+            }
+            @media (max-width: 900px) {
+                .scroll table,
+                .scroll thead,
+                .scroll tbody,
+                .scroll tr,
+                .scroll td {
+                    display: block;
+                    width: 100%;
+                }
+                .scroll thead {
+                    display: none;
+                }
+                .scroll tr {
+                    border-top: 1px solid var(--rule, #ccc);
+                    padding: 8px 0;
+                }
+                .scroll td {
+                    border: 0;
+                    padding: 4px 10px;
+                    overflow-wrap: anywhere;
+                }
+                .scroll td::before {
+                    content: attr(data-l);
+                    display: block;
+                    font-family: var(--serif);
+                    font-size: 12.5px;
+                    line-height: 1.3;
+                    color: var(--soft, #666);
+                }
+                .scroll td:empty {
+                    display: none;
+                }
+                table.iws tr.new td:first-child {
+                    box-shadow: none;
+                }
+            }
+            dialog#opDlg {
+                max-width: min(980px, 94vw);
+                width: 100%;
+                max-height: 88vh;
+                border: 1px solid var(--new);
+                border-radius: 6px;
+                padding: 18px 20px;
+                background: var(--paper, #fff);
+                color: inherit;
+            }
+            dialog#opDlg::backdrop {
+                background: rgba(0, 0, 0, 0.45);
+            }
+            .dlgHead {
+                display: flex;
+                justify-content: space-between;
+                gap: 12px;
+                align-items: flex-start;
+            }
+            .dlgHead h3 {
+                margin: 0;
+            }
+            .dlgX {
+                font-size: 22px;
+                line-height: 1;
+                background: none;
+                border: 1px solid currentColor;
+                border-radius: 4px;
+                width: 34px;
+                height: 34px;
+                cursor: pointer;
+                color: inherit;
+            }
+            .dlgEx {
+                margin-top: 14px;
+            }
+            .dlgEx h4 {
+                margin: 0 0 6px;
+                font-family: var(--mono);
+                font-size: 13.5px;
+                overflow-wrap: anywhere;
+            }
+            .dlgGrid {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+                gap: 12px;
+            }
+            .dlgGrid.one {
+                grid-template-columns: minmax(0, 1fr);
+            }
+            .dlgGrid pre {
+                max-height: 52vh;
+                overflow: auto;
+                margin: 0;
+                white-space: pre-wrap;
+                overflow-wrap: anywhere;
+            }
+            .dlgGrid .lbl {
+                font-size: 12.5px;
+                margin: 0 0 4px;
+            }
+            @media (max-width: 760px) {
+                .dlgGrid {
+                    grid-template-columns: minmax(0, 1fr);
+                }
             }
             table.iws tr.new td {
                 background: var(--new-tint);
@@ -591,8 +702,7 @@
                         operation that already owns that kind of data. Three
                         blocks repeated work another CM-MyAccounts operation
                         already does, so they now point there instead. A few
-                        fields that only repeated other data are dropped
-                        (OI-11).
+                        fields that only repeated other data are dropped.
                     </p>
                     <div class="scroll">
                         <table>
@@ -860,9 +970,9 @@
                         body. <code>payments</code> and
                         <code>linkedAccounts</code> point at today’s operations,
                         which stay <code>POST</code> with
-                        <code>{"input": {"accountId": ...}}</code> (OI-12). The
-                        ids are also returned as separate fields for callers
-                        that prefer them.
+                        <code>{"input": {"accountId": ...}}</code>. The ids are
+                        also returned as separate fields for callers that prefer
+                        them.
                     </p>
                     <pre>
 {
@@ -1501,7 +1611,7 @@ No request body. The ids are in the path.</pre>
                         it shows, and the first page load gets much lighter. If
                         HUB’s service picker needs the address text in the list
                         itself, add <code>serviceAddress</code> back to
-                        getAddress (OI-02). It comes from the same query.
+                        getAddress. It comes from the same query.
                     </p>
                 </div>
             </section>
@@ -1543,9 +1653,18 @@ No request body. The ids are in the path.</pre>
                                 </tr>
                             </thead>
                             <tbody>
-                                <tr>
+                                <tr
+                                    class="opRow"
+                                    data-op="AccountsAndServices"
+                                    tabindex="0"
+                                    role="button"
+                                    aria-haspopup="dialog"
+                                    title="Show a sample request and response"
+                                >
                                     <td class="id">1</td>
-                                    <td class="m">AccountsAndServices</td>
+                                    <td class="m">
+                                        Accounts<wbr />And<wbr />Services
+                                    </td>
                                     <td>Accounts and Services</td>
                                     <td>
                                         Portal - Linked Accounts and Its
@@ -1554,13 +1673,24 @@ No request body. The ids are in the path.</pre>
                                         >
                                     </td>
                                     <td>Post</td>
-                                    <td class="m">/accountsAndServices</td>
+                                    <td class="m">
+                                        /<wbr />accounts<wbr />And<wbr />Services
+                                    </td>
                                     <td class="m"></td>
                                     <td></td>
                                 </tr>
-                                <tr>
+                                <tr
+                                    class="opRow"
+                                    data-op="GetLinkedAccounts"
+                                    tabindex="0"
+                                    role="button"
+                                    aria-haspopup="dialog"
+                                    title="Show a sample request and response"
+                                >
                                     <td class="id">2</td>
-                                    <td class="m">GetLinkedAccounts</td>
+                                    <td class="m">
+                                        Get<wbr />Linked<wbr />Accounts
+                                    </td>
                                     <td>Get Linked Accounts</td>
                                     <td>
                                         Portal - Linked Accounts API v2<br /><span
@@ -1569,13 +1699,22 @@ No request body. The ids are in the path.</pre>
                                         >
                                     </td>
                                     <td>Post</td>
-                                    <td class="m">/getLinkedAccounts</td>
+                                    <td class="m">
+                                        /<wbr />get<wbr />Linked<wbr />Accounts
+                                    </td>
                                     <td class="m"></td>
                                     <td></td>
                                 </tr>
-                                <tr>
+                                <tr
+                                    class="opRow"
+                                    data-op="HistoricalBills"
+                                    tabindex="0"
+                                    role="button"
+                                    aria-haspopup="dialog"
+                                    title="Show a sample request and response"
+                                >
                                     <td class="id">3</td>
-                                    <td class="m">HistoricalBills</td>
+                                    <td class="m">Historical<wbr />Bills</td>
                                     <td>Historical Bills</td>
                                     <td>
                                         Portal - Get Account's Historical
@@ -1584,13 +1723,20 @@ No request body. The ids are in the path.</pre>
                                         >
                                     </td>
                                     <td>Post</td>
-                                    <td class="m">/bills</td>
+                                    <td class="m">/<wbr />bills</td>
                                     <td class="m"></td>
                                     <td></td>
                                 </tr>
-                                <tr>
+                                <tr
+                                    class="opRow"
+                                    data-op="HistoricalPayments"
+                                    tabindex="0"
+                                    role="button"
+                                    aria-haspopup="dialog"
+                                    title="Show a sample request and response"
+                                >
                                     <td class="id">4</td>
-                                    <td class="m">HistoricalPayments</td>
+                                    <td class="m">Historical<wbr />Payments</td>
                                     <td>Historical Payments</td>
                                     <td>
                                         Portal - Get Account's Historical
@@ -1599,13 +1745,20 @@ No request body. The ids are in the path.</pre>
                                         >
                                     </td>
                                     <td>Post</td>
-                                    <td class="m">/payments</td>
+                                    <td class="m">/<wbr />payments</td>
                                     <td class="m"></td>
                                     <td></td>
                                 </tr>
-                                <tr>
+                                <tr
+                                    class="opRow"
+                                    data-op="UpdateDetails"
+                                    tabindex="0"
+                                    role="button"
+                                    aria-haspopup="dialog"
+                                    title="Show a sample request and response"
+                                >
                                     <td class="id">5</td>
-                                    <td class="m">UpdateDetails</td>
+                                    <td class="m">Update<wbr />Details</td>
                                     <td>Update Account/Person Details</td>
                                     <td>
                                         Portal - Update Service for
@@ -1615,14 +1768,21 @@ No request body. The ids are in the path.</pre>
                                         >
                                     </td>
                                     <td>Post</td>
-                                    <td class="m">/updateInfo</td>
+                                    <td class="m">/<wbr />update<wbr />Info</td>
                                     <td class="m"></td>
                                     <td></td>
                                 </tr>
-                                <tr>
+                                <tr
+                                    class="opRow"
+                                    data-op="UpdateEmailAddressAfterLinking"
+                                    tabindex="0"
+                                    role="button"
+                                    aria-haspopup="dialog"
+                                    title="Show a sample request and response"
+                                >
                                     <td class="id">6</td>
                                     <td class="m">
-                                        UpdateEmailAddressAfterLinking
+                                        Update<wbr />Email<wbr />Address<wbr />After<wbr />Linking
                                     </td>
                                     <td>Update Email Address After Linking</td>
                                     <td>
@@ -1632,13 +1792,24 @@ No request body. The ids are in the path.</pre>
                                         >
                                     </td>
                                     <td>Post</td>
-                                    <td class="m">/updateEmailAfterLink</td>
+                                    <td class="m">
+                                        /<wbr />update<wbr />Email<wbr />After<wbr />Link
+                                    </td>
                                     <td class="m"></td>
                                     <td></td>
                                 </tr>
-                                <tr>
+                                <tr
+                                    class="opRow"
+                                    data-op="UpdateMailingAddress"
+                                    tabindex="0"
+                                    role="button"
+                                    aria-haspopup="dialog"
+                                    title="Show a sample request and response"
+                                >
                                     <td class="id">7</td>
-                                    <td class="m">UpdateMailingAddress</td>
+                                    <td class="m">
+                                        Update<wbr />Mailing<wbr />Address
+                                    </td>
                                     <td>UpdateMailingAddress</td>
                                     <td>
                                         Portal - Update Mailing Service for
@@ -1648,13 +1819,22 @@ No request body. The ids are in the path.</pre>
                                         >
                                     </td>
                                     <td>Post</td>
-                                    <td class="m">/updateMailingAddress</td>
+                                    <td class="m">
+                                        /<wbr />update<wbr />Mailing<wbr />Address
+                                    </td>
                                     <td class="m"></td>
                                     <td></td>
                                 </tr>
-                                <tr>
+                                <tr
+                                    class="opRow"
+                                    data-op="VerifyAccount"
+                                    tabindex="0"
+                                    role="button"
+                                    aria-haspopup="dialog"
+                                    title="Show a sample request and response"
+                                >
                                     <td class="id">8</td>
-                                    <td class="m">VerifyAccount</td>
+                                    <td class="m">Verify<wbr />Account</td>
                                     <td>Verify Account</td>
                                     <td>
                                         Portal - Verify Account for Customer
@@ -1664,13 +1844,24 @@ No request body. The ids are in the path.</pre>
                                         >
                                     </td>
                                     <td>Post</td>
-                                    <td class="m">/verifyAccount</td>
+                                    <td class="m">
+                                        /<wbr />verify<wbr />Account
+                                    </td>
                                     <td class="m"></td>
                                     <td></td>
                                 </tr>
-                                <tr>
+                                <tr
+                                    class="opRow"
+                                    data-op="VerifyAccountToLink"
+                                    tabindex="0"
+                                    role="button"
+                                    aria-haspopup="dialog"
+                                    title="Show a sample request and response"
+                                >
                                     <td class="id">9</td>
-                                    <td class="m">VerifyAccountToLink</td>
+                                    <td class="m">
+                                        Verify<wbr />Account<wbr />To<wbr />Link
+                                    </td>
                                     <td>Verify the Account to Link</td>
                                     <td>
                                         Portal Verify Account for Linking<br /><span
@@ -1679,13 +1870,24 @@ No request body. The ids are in the path.</pre>
                                         >
                                     </td>
                                     <td>Post</td>
-                                    <td class="m">/verifyAccountToLink</td>
+                                    <td class="m">
+                                        /<wbr />verify<wbr />Account<wbr />To<wbr />Link
+                                    </td>
                                     <td class="m"></td>
                                     <td></td>
                                 </tr>
-                                <tr class="new">
+                                <tr
+                                    class="opRow new"
+                                    data-op="AccountsAndServicesV2"
+                                    tabindex="0"
+                                    role="button"
+                                    aria-haspopup="dialog"
+                                    title="Show a sample request and response"
+                                >
                                     <td class="id">10</td>
-                                    <td class="m">AccountsAndServicesV2</td>
+                                    <td class="m">
+                                        Accounts<wbr />And<wbr />Services<wbr />V2
+                                    </td>
                                     <td>Account Summary with Links</td>
                                     <td>
                                         Portal - Account Summary with Links<br /><span
@@ -1695,16 +1897,25 @@ No request body. The ids are in the path.</pre>
                                     </td>
                                     <td>Get</td>
                                     <td class="m">
-                                        /accountsAndServicesV2/{accountId}
+                                        /<wbr />accounts<wbr />And<wbr />Services<wbr />V2/<wbr /><wbr />{account<wbr />Id}
                                     </td>
                                     <td class="m">
-                                        accountId (Path) → input/accountId
+                                        account<wbr />Id (Path) → input/<wbr />account<wbr />Id
                                     </td>
                                     <td></td>
                                 </tr>
-                                <tr class="new">
+                                <tr
+                                    class="opRow new"
+                                    data-op="GetMailingAddress"
+                                    tabindex="0"
+                                    role="button"
+                                    aria-haspopup="dialog"
+                                    title="Show a sample request and response"
+                                >
                                     <td class="id">11</td>
-                                    <td class="m">GetMailingAddress</td>
+                                    <td class="m">
+                                        Get<wbr />Mailing<wbr />Address
+                                    </td>
                                     <td>Get Mailing Address</td>
                                     <td>
                                         Portal - Get Account Mailing Address<br /><span
@@ -1714,16 +1925,23 @@ No request body. The ids are in the path.</pre>
                                     </td>
                                     <td>Get</td>
                                     <td class="m">
-                                        /getMailingAddress/{accountId}
+                                        /<wbr />get<wbr />Mailing<wbr />Address/<wbr /><wbr />{account<wbr />Id}
                                     </td>
                                     <td class="m">
-                                        accountId (Path) → input/accountId
+                                        account<wbr />Id (Path) → input/<wbr />account<wbr />Id
                                     </td>
                                     <td></td>
                                 </tr>
-                                <tr class="new">
+                                <tr
+                                    class="opRow new"
+                                    data-op="GetAddress"
+                                    tabindex="0"
+                                    role="button"
+                                    aria-haspopup="dialog"
+                                    title="Show a sample request and response"
+                                >
                                     <td class="id">12</td>
-                                    <td class="m">GetAddress</td>
+                                    <td class="m">Get<wbr />Address</td>
                                     <td>Get Service Addresses</td>
                                     <td>
                                         Portal - Get Account Service
@@ -1732,15 +1950,26 @@ No request body. The ids are in the path.</pre>
                                         >
                                     </td>
                                     <td>Get</td>
-                                    <td class="m">/getAddress/{accountId}</td>
                                     <td class="m">
-                                        accountId (Path) → input/accountId
+                                        /<wbr />get<wbr />Address/<wbr /><wbr />{account<wbr />Id}
+                                    </td>
+                                    <td class="m">
+                                        account<wbr />Id (Path) → input/<wbr />account<wbr />Id
                                     </td>
                                     <td></td>
                                 </tr>
-                                <tr class="new">
+                                <tr
+                                    class="opRow new"
+                                    data-op="GetAddressDetails"
+                                    tabindex="0"
+                                    role="button"
+                                    aria-haspopup="dialog"
+                                    title="Show a sample request and response"
+                                >
                                     <td class="id">13</td>
-                                    <td class="m">GetAddressDetails</td>
+                                    <td class="m">
+                                        Get<wbr />Address<wbr />Details
+                                    </td>
                                     <td>Get Service Address Details</td>
                                     <td>
                                         Portal - Get Service Address Details<br /><span
@@ -1750,17 +1979,26 @@ No request body. The ids are in the path.</pre>
                                     </td>
                                     <td>Get</td>
                                     <td class="m">
-                                        /getAddressDetails/{accountId}/{premiseId}
+                                        /<wbr />get<wbr />Address<wbr />Details/<wbr /><wbr />{account<wbr />Id}/<wbr /><wbr />{premise<wbr />Id}
                                     </td>
                                     <td class="m">
-                                        accountId (Path) → input/accountId<br />premiseId
-                                        (Path) → input/premiseId
+                                        account<wbr />Id (Path) → input/<wbr />account<wbr />Id<br />premise<wbr />Id
+                                        (Path) → input/<wbr />premise<wbr />Id
                                     </td>
                                     <td></td>
                                 </tr>
-                                <tr class="new">
+                                <tr
+                                    class="opRow new"
+                                    data-op="AccountFinancialDetails"
+                                    tabindex="0"
+                                    role="button"
+                                    aria-haspopup="dialog"
+                                    title="Show a sample request and response"
+                                >
                                     <td class="id">14</td>
-                                    <td class="m">AccountFinancialDetails</td>
+                                    <td class="m">
+                                        Account<wbr />Financial<wbr />Details
+                                    </td>
                                     <td>Account Financial Details</td>
                                     <td>
                                         Portal - Get Account Financial
@@ -1770,16 +2008,25 @@ No request body. The ids are in the path.</pre>
                                     </td>
                                     <td>Get</td>
                                     <td class="m">
-                                        /accountFinancialDetails/{accountId}
+                                        /<wbr />account<wbr />Financial<wbr />Details/<wbr /><wbr />{account<wbr />Id}
                                     </td>
                                     <td class="m">
-                                        accountId (Path) → input/accountId
+                                        account<wbr />Id (Path) → input/<wbr />account<wbr />Id
                                     </td>
                                     <td></td>
                                 </tr>
-                                <tr class="new">
+                                <tr
+                                    class="opRow new"
+                                    data-op="GetAccountBills"
+                                    tabindex="0"
+                                    role="button"
+                                    aria-haspopup="dialog"
+                                    title="Show a sample request and response"
+                                >
                                     <td class="id">15</td>
-                                    <td class="m">GetAccountBills</td>
+                                    <td class="m">
+                                        Get<wbr />Account<wbr />Bills
+                                    </td>
                                     <td>Get Account Bills</td>
                                     <td>
                                         Portal - Get Account Bills with Links<br /><span
@@ -1789,19 +2036,28 @@ No request body. The ids are in the path.</pre>
                                     </td>
                                     <td>Get</td>
                                     <td class="m">
-                                        /getAccountBills/{accountId}
+                                        /<wbr />get<wbr />Account<wbr />Bills/<wbr /><wbr />{account<wbr />Id}
                                     </td>
                                     <td class="m">
-                                        accountId (Path) → input/accountId<br />startDt
-                                        (Query) → input/startDt<br />endDt
-                                        (Query) → input/endDt<br />page (Query)
-                                        → input/page
+                                        account<wbr />Id (Path) → input/<wbr />account<wbr />Id<br />start<wbr />Dt
+                                        (Query) → input/<wbr />start<wbr />Dt<br />end<wbr />Dt
+                                        (Query) → input/<wbr />end<wbr />Dt<br />page
+                                        (Query) → input/<wbr />page
                                     </td>
                                     <td></td>
                                 </tr>
-                                <tr class="new">
+                                <tr
+                                    class="opRow new"
+                                    data-op="GetBillDetails"
+                                    tabindex="0"
+                                    role="button"
+                                    aria-haspopup="dialog"
+                                    title="Show a sample request and response"
+                                >
                                     <td class="id">16</td>
-                                    <td class="m">GetBillDetails</td>
+                                    <td class="m">
+                                        Get<wbr />Bill<wbr />Details
+                                    </td>
                                     <td>Get Bill Details</td>
                                     <td>
                                         Portal - Get Bill Details<br /><span
@@ -1811,11 +2067,11 @@ No request body. The ids are in the path.</pre>
                                     </td>
                                     <td>Get</td>
                                     <td class="m">
-                                        /getBillDetails/{accountId}/{billId}
+                                        /<wbr />get<wbr />Bill<wbr />Details/<wbr /><wbr />{account<wbr />Id}/<wbr /><wbr />{bill<wbr />Id}
                                     </td>
                                     <td class="m">
-                                        accountId (Path) → input/accountId<br />billId
-                                        (Path) → input/billId
+                                        account<wbr />Id (Path) → input/<wbr />account<wbr />Id<br />bill<wbr />Id
+                                        (Path) → input/<wbr />bill<wbr />Id
                                     </td>
                                     <td></td>
                                 </tr>
@@ -1823,12 +2079,13 @@ No request body. The ids are in the path.</pre>
                         </table>
                     </div>
                     <p class="note">
+                        <b>Click any row</b> for a sample request and response.
                         Shaded rows are new. Rows 1 to 9 are today’s
                         configuration and don’t change: /accountsAndServices
                         (CM-ScmLkdAcc) keeps serving HUB until it moves to v2,
-                        and is retired only after that (OI-01). After saving,
-                        open View Specification to check the seven new paths and
-                        their generated request and response schemas.
+                        and is retired only after that. After saving, open View
+                        Specification to check the seven new paths and their
+                        generated request and response schemas.
                     </p>
                     <h3>Operation parameters</h3>
                     <p>
@@ -1857,7 +2114,9 @@ No request body. The ids are in the path.</pre>
                             </thead>
                             <tbody>
                                 <tr>
-                                    <td class="m">AccountsAndServicesV2</td>
+                                    <td class="m">
+                                        Accounts<wbr />And<wbr />Services<wbr />V2
+                                    </td>
                                     <td class="m">accountId</td>
                                     <td>Path</td>
                                     <td class="m">input/accountId</td>
@@ -1865,7 +2124,9 @@ No request body. The ids are in the path.</pre>
                                     <td>Account id.</td>
                                 </tr>
                                 <tr>
-                                    <td class="m">GetMailingAddress</td>
+                                    <td class="m">
+                                        Get<wbr />Mailing<wbr />Address
+                                    </td>
                                     <td class="m">accountId</td>
                                     <td>Path</td>
                                     <td class="m">input/accountId</td>
@@ -1873,7 +2134,7 @@ No request body. The ids are in the path.</pre>
                                     <td>Account id.</td>
                                 </tr>
                                 <tr>
-                                    <td class="m">GetAddress</td>
+                                    <td class="m">Get<wbr />Address</td>
                                     <td class="m">accountId</td>
                                     <td>Path</td>
                                     <td class="m">input/accountId</td>
@@ -1881,7 +2142,9 @@ No request body. The ids are in the path.</pre>
                                     <td>Account id.</td>
                                 </tr>
                                 <tr>
-                                    <td class="m">GetAddressDetails</td>
+                                    <td class="m">
+                                        Get<wbr />Address<wbr />Details
+                                    </td>
                                     <td class="m">accountId</td>
                                     <td>Path</td>
                                     <td class="m">input/accountId</td>
@@ -1889,7 +2152,9 @@ No request body. The ids are in the path.</pre>
                                     <td>Account id.</td>
                                 </tr>
                                 <tr>
-                                    <td class="m">GetAddressDetails</td>
+                                    <td class="m">
+                                        Get<wbr />Address<wbr />Details
+                                    </td>
                                     <td class="m">premiseId</td>
                                     <td>Path</td>
                                     <td class="m">input/premiseId</td>
@@ -1900,7 +2165,9 @@ No request body. The ids are in the path.</pre>
                                     </td>
                                 </tr>
                                 <tr>
-                                    <td class="m">AccountFinancialDetails</td>
+                                    <td class="m">
+                                        Account<wbr />Financial<wbr />Details
+                                    </td>
                                     <td class="m">accountId</td>
                                     <td>Path</td>
                                     <td class="m">input/accountId</td>
@@ -1908,7 +2175,9 @@ No request body. The ids are in the path.</pre>
                                     <td>Account id.</td>
                                 </tr>
                                 <tr>
-                                    <td class="m">GetAccountBills</td>
+                                    <td class="m">
+                                        Get<wbr />Account<wbr />Bills
+                                    </td>
                                     <td class="m">accountId</td>
                                     <td>Path</td>
                                     <td class="m">input/accountId</td>
@@ -1916,7 +2185,9 @@ No request body. The ids are in the path.</pre>
                                     <td>Account id.</td>
                                 </tr>
                                 <tr class="new">
-                                    <td class="m">GetAccountBills</td>
+                                    <td class="m">
+                                        Get<wbr />Account<wbr />Bills
+                                    </td>
                                     <td class="m">startDt</td>
                                     <td>Query</td>
                                     <td class="m">input/startDt</td>
@@ -1927,7 +2198,9 @@ No request body. The ids are in the path.</pre>
                                     </td>
                                 </tr>
                                 <tr class="new">
-                                    <td class="m">GetAccountBills</td>
+                                    <td class="m">
+                                        Get<wbr />Account<wbr />Bills
+                                    </td>
                                     <td class="m">endDt</td>
                                     <td>Query</td>
                                     <td class="m">input/endDt</td>
@@ -1935,7 +2208,9 @@ No request body. The ids are in the path.</pre>
                                     <td>YYYY-MM-DD. With startDt.</td>
                                 </tr>
                                 <tr class="new">
-                                    <td class="m">GetAccountBills</td>
+                                    <td class="m">
+                                        Get<wbr />Account<wbr />Bills
+                                    </td>
                                     <td class="m">page</td>
                                     <td>Query</td>
                                     <td class="m">input/page</td>
@@ -1946,7 +2221,9 @@ No request body. The ids are in the path.</pre>
                                     </td>
                                 </tr>
                                 <tr>
-                                    <td class="m">GetBillDetails</td>
+                                    <td class="m">
+                                        Get<wbr />Bill<wbr />Details
+                                    </td>
                                     <td class="m">accountId</td>
                                     <td>Path</td>
                                     <td class="m">input/accountId</td>
@@ -1954,7 +2231,9 @@ No request body. The ids are in the path.</pre>
                                     <td>Account id.</td>
                                 </tr>
                                 <tr>
-                                    <td class="m">GetBillDetails</td>
+                                    <td class="m">
+                                        Get<wbr />Bill<wbr />Details
+                                    </td>
                                     <td class="m">billId</td>
                                     <td>Path</td>
                                     <td class="m">input/billId</td>
@@ -3655,8 +3934,7 @@ class CMAcctBlLst extends GenericGroovyObject {
                                         <code>billDisplayURL</code> is a
                                         pre-authenticated object-storage link.
                                         It now leaves CCS only from
-                                        getBillDetails, for one bill at a time
-                                        (OI-08).
+                                        getBillDetails, for one bill at a time.
                                     </td>
                                 </tr>
                                 <tr>
@@ -3666,7 +3944,7 @@ class CMAcctBlLst extends GenericGroovyObject {
                                         sends. The ownership checks stop
                                         guessing at premise and bill ids, not a
                                         caller that already lies about the
-                                        account (OI-09).
+                                        account.
                                     </td>
                                 </tr>
                                 <tr>
@@ -3692,10 +3970,10 @@ class CMAcctBlLst extends GenericGroovyObject {
                                     <td>Not yet verified</td>
                                     <td>
                                         <code>CI_BSEG</code> period columns in
-                                        CMChkBillAct and CMAcctBlLst (OI-06),
-                                        the CMGetAcctBls data area paths
-                                        (OI-04), and the bill services with a
-                                        bill other than the latest (OI-05).
+                                        CMChkBillAct and CMAcctBlLst, the
+                                        CMGetAcctBls data area paths, and the
+                                        bill services with a bill other than the
+                                        latest.
                                     </td>
                                 </tr>
                             </tbody>
@@ -3704,175 +3982,912 @@ class CMAcctBlLst extends GenericGroovyObject {
                 </div>
             </section>
 
-            <section>
-                <div class="no">09</div>
-                <div>
-                    <h2>Open items before approval</h2>
-                    <div class="scroll">
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th>ID</th>
-                                    <th>Item</th>
-                                    <th>Owner</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr>
-                                    <td class="m id">OI-01</td>
-                                    <td>
-                                        Cutover: v2 alongside v1 (recommended),
-                                        or replace /accountsAndServices in place
-                                        in a coordinated HUB release.
-                                    </td>
-                                    <td>Carmel / HUB</td>
-                                </tr>
-                                <tr>
-                                    <td class="m id">OI-02</td>
-                                    <td>
-                                        getAddress and getAddressDetails use
-                                        CMLinkedAcct (ACAR-1410 rules) instead
-                                        of CM-AcctPremSPs, so the list and the
-                                        details always agree. Confirm the rule,
-                                        and whether a HUB picker needs
-                                        serviceAddress in the list.
-                                    </td>
-                                    <td>Carmel / HUB</td>
-                                </tr>
-                                <tr>
-                                    <td class="m id">OI-03</td>
-                                    <td>
-                                        Links use relative href. Confirm HUB
-                                        resolves them against its base URL.
-                                    </td>
-                                    <td>HUB</td>
-                                </tr>
-                                <tr>
-                                    <td class="m id">OI-04</td>
-                                    <td>
-                                        CMGetAcctBls data area paths. /bills
-                                        builds a PDF URL per bill, so
-                                        getAccountBills still pays that cost.
-                                    </td>
-                                    <td>CCS dev</td>
-                                </tr>
-                                <tr>
-                                    <td class="m id">OI-05</td>
-                                    <td>
-                                        CMGetPrevBal, CMGetBillPayments and
-                                        CMGetBillAdj have only been used for the
-                                        latest bill. Test them with an older
-                                        bill.
-                                    </td>
-                                    <td>CCS dev / QA</td>
-                                </tr>
-                                <tr>
-                                    <td class="m id">OI-06</td>
-                                    <td>
-                                        CMChkBillAct’s and CMAcctBlLst’s CI_BSEG
-                                        period columns. For the latest bill,
-                                        compare with CMGetLatestComBill.
-                                    </td>
-                                    <td>CCS dev</td>
-                                </tr>
-                                <tr>
-                                    <td class="m id">OI-07</td>
-                                    <td>
-                                        Parallel run: every figure must match
-                                        today’s response, except the B1-B4
-                                        fixes.
-                                    </td>
-                                    <td>QA</td>
-                                </tr>
-                                <tr>
-                                    <td class="m id">OI-08</td>
-                                    <td>
-                                        Pre-authenticated bill PDF links:
-                                        consider shorter-lived links or a proxy.
-                                    </td>
-                                    <td>Carmel / security</td>
-                                </tr>
-                                <tr>
-                                    <td class="m id">OI-09</td>
-                                    <td>
-                                        Caller authorization stays with HUB.
-                                    </td>
-                                    <td>Carmel / HUB</td>
-                                </tr>
-                                <tr>
-                                    <td class="m id">OI-10</td>
-                                    <td>
-                                        Name collision check for 9 scripts and 7
-                                        operations.
-                                    </td>
-                                    <td>CCS dev</td>
-                                </tr>
-                                <tr>
-                                    <td class="m id">OI-11</td>
-                                    <td>
-                                        Dropped:
-                                        serviceAddresses/legacyAcctNumber, the
-                                        linked accounts’ paperless, autopay and
-                                        notification preferences, and
-                                        latestPaymentReceived (B4). Confirm HUB
-                                        doesn’t need them.
-                                    </td>
-                                    <td>HUB</td>
-                                </tr>
-                                <tr>
-                                    <td class="m id">OI-12</td>
-                                    <td>
-                                        Links to payments and getLinkedAccounts
-                                        stay POST with a body, because those
-                                        operations are unchanged. To make every
-                                        link a GET, add GET aliases
-                                        (/payments/{accountId},
-                                        /getLinkedAccounts/{accountId}) on the
-                                        same scripts after checking
-                                        CMGetAccPays’ input path. Account ids in
-                                        GET URLs appear in server and proxy
-                                        logs; HUB already sends them, so confirm
-                                        this is acceptable.
-                                    </td>
-                                    <td>Carmel / HUB</td>
-                                </tr>
-                            </tbody>
-                        </table>
+            <dialog id="opDlg" aria-labelledby="opDlgTitle">
+                <div class="dlgHead">
+                    <div>
+                        <h3 id="opDlgTitle"></h3>
+                        <p class="soft mono" id="opDlgCode"></p>
                     </div>
-                    <h2 style="margin-top: 28px; font-size: 22px">Test plan</h2>
-                    <ol class="flow">
-                        <li>
-                            Each operation with a valid account, a missing
-                            accountId and an unknown account.
-                        </li>
-                        <li>
-                            getAddressDetails with a premise of another account:
-                            must say “not found”.
-                        </li>
-                        <li>
-                            getBillDetails with another account’s bill id, and
-                            with a non-completed bill: must say “not found”.
-                        </li>
-                        <li>
-                            Account with a portal-linked premise:
-                            getAddressDetails shows <code>PORTAL_LINK</code> and
-                            the linked account’s service points.
-                        </li>
-                        <li>
-                            Parallel run on at least ten accounts, including one
-                            with a linked account, one with no completed bill
-                            and one with more than three bill segments: v1 and
-                            v2 + detail calls give identical figures, apart from
-                            the B1-B4 fixes (OI-07).
-                        </li>
-                        <li>
-                            Response time of v1 against v2’s first call, on the
-                            same accounts.
-                        </li>
-                    </ol>
+                    <button type="button" class="dlgX" aria-label="Close">
+                        ×
+                    </button>
                 </div>
-            </section>
-
+                <p class="note" id="opDlgSrc"></p>
+                <div id="opDlgBody"></div>
+            </dialog>
+            <script type="application/json" id="iwsSamples">
+                {
+                    "AccountsAndServices": {
+                        "title": "Accounts and Services",
+                        "code": "CM-ScmLkdAcc",
+                        "source": "Existing operation. Shape from the IWS View Specification; values invented.",
+                        "examples": [
+                            {
+                                "label": "POST",
+                                "line": "POST {{baseUrl}}/rest/apis/cm/customers/accounts/accountsAndServices",
+                                "req": {
+                                    "input": { "accountId": "1000000001" }
+                                },
+                                "res": {
+                                    "input": { "accountId": "1000000001" },
+                                    "output": {
+                                        "myAccount": {
+                                            "accountId": "1000000001",
+                                            "newAccountId": "1000000001",
+                                            "accountStatus": "Sample",
+                                            "isRegisteredToPortal": true,
+                                            "accountType": "RES",
+                                            "isCollectiveChild": true,
+                                            "colMasterToTBal": "0.00",
+                                            "collMasterAcctId": "",
+                                            "cisDivision": "Sample",
+                                            "personName": "Example,Pat",
+                                            "mobileNumber": "555-0100",
+                                            "alternateNumber": "555-0101",
+                                            "portalPhone": "555-0100",
+                                            "email": "pat@example.com",
+                                            "customerType": "Sample",
+                                            "mailingAddress": {
+                                                "addressLine1": "100 Example St",
+                                                "addressLine2": "",
+                                                "city": "Carmel",
+                                                "state": "IN",
+                                                "postal": "46032",
+                                                "country": "USA"
+                                            },
+                                            "paperlessFlg": "N",
+                                            "autoPayFlg": "N",
+                                            "paymentusAutoPayFlg": "N",
+                                            "pickADateFlg": "2026-11-25",
+                                            "pabDateSelected": "2026-11-25",
+                                            "budgetBillFlg": "N",
+                                            "budgetDetails": {
+                                                "budgetPlan": "Sample",
+                                                "description": "Sample",
+                                                "totalBudgetAmount": 0,
+                                                "monthsForTrueUp": "Sample",
+                                                "saList": [
+                                                    {
+                                                        "saId": "6000000001",
+                                                        "saInfo": "Sample",
+                                                        "startDate": "2026-11-25",
+                                                        "endDate": "2026-11-25",
+                                                        "lastChangedDate": "2026-11-25",
+                                                        "budgetAmount": 0
+                                                    }
+                                                ],
+                                                "prev12MnthAccDiff": "Sample",
+                                                "prev12MnthBillAmt": "0.00"
+                                            },
+                                            "payArrangFlg": "N",
+                                            "payArrangDetails": {
+                                                "paymentArrangement": [
+                                                    {
+                                                        "paymentArrangementSA": "Sample",
+                                                        "entityName": "Sample",
+                                                        "saType": "Sample",
+                                                        "startDate": "2026-11-25",
+                                                        "status": "05",
+                                                        "statusDesc": "Sample",
+                                                        "saTypeInfo": "Sample",
+                                                        "paCurBal": 0,
+                                                        "paTotBal": 0,
+                                                        "frzAdjTotAmt": 0,
+                                                        "paRqstId": "Sample",
+                                                        "paRqstDt": "2026-11-25",
+                                                        "paRqstReason": "Sample",
+                                                        "paRqstTotAmt": "0.00",
+                                                        "paRqstDownPayAmt": "0.00",
+                                                        "paRqstDownPayDueDt": "2026-11-25",
+                                                        "paRqstNbrInstallment": "Sample",
+                                                        "paRqstInstallmentAmt": "0.00"
+                                                    }
+                                                ]
+                                            },
+                                            "payExtensionFlg": "N",
+                                            "payExtensionDetails": {
+                                                "billDueDate": "2026-11-25",
+                                                "extendedPaymentDate": "2026-11-25",
+                                                "outstandingBalance": "0.00",
+                                                "eligibleForExtension": "Sample"
+                                            },
+                                            "notificationPreferences": [
+                                                {
+                                                    "notificationType": "Sample",
+                                                    "notificationChannels": [
+                                                        {
+                                                            "deliveryType": "Sample"
+                                                        }
+                                                    ]
+                                                }
+                                            ],
+                                            "serviceAddresses": [
+                                                {
+                                                    "legacyAcctNumber": "L-0001",
+                                                    "premiseId": "2000000001",
+                                                    "serviceAddress": "100 Example St, Carmel, IN, 46032"
+                                                }
+                                            ],
+                                            "previousBalance": "0.00",
+                                            "latestPayment": "Sample",
+                                            "latestPaymentReceived": "Sample",
+                                            "adjustments": "Sample",
+                                            "latestBillAmount": "0.00",
+                                            "endingBalOnBill": "Sample",
+                                            "accountBalance": "0.00",
+                                            "billStartDt": "2026-11-25",
+                                            "billEndDt": "2026-11-25",
+                                            "dueDate": "2026-12-13",
+                                            "lateFees": "0.00",
+                                            "billSegments": [
+                                                {
+                                                    "billSegmentId": "Sample",
+                                                    "saType": "Sample",
+                                                    "saTypeDescription": "Sample",
+                                                    "billSegmentAmount": "0.00"
+                                                }
+                                            ],
+                                            "wastewaterTreatmentCharge": "0.00",
+                                            "wastewaterBaseCharge": "0.00",
+                                            "wastewaterCitySanitarySewerCharge": "0.00",
+                                            "billDisplayURL": "https://objectstorage.example.com/bills/sample.pdf",
+                                            "unbilledCharges": {
+                                                "payments": "Sample",
+                                                "adjustments": "Sample",
+                                                "lateFees": "0.00"
+                                            },
+                                            "isAMI": "N",
+                                            "isPropertyManager": "N"
+                                        },
+                                        "perAcctList": [
+                                            {
+                                                "accountId": "1000000001",
+                                                "mailingAddress": {
+                                                    "addressLine1": "100 Example St",
+                                                    "addressLine2": "",
+                                                    "city": "Carmel",
+                                                    "state": "IN",
+                                                    "postal": "46032",
+                                                    "country": "USA"
+                                                },
+                                                "paperlessFlg": "N",
+                                                "autoPayFlg": "N",
+                                                "notificationPreferences": [
+                                                    {
+                                                        "notificationType": "Sample",
+                                                        "notificationChannels": [
+                                                            {
+                                                                "deliveryType": "Sample"
+                                                            }
+                                                        ]
+                                                    }
+                                                ],
+                                                "serviceAddresses": [
+                                                    {
+                                                        "legacyAcctNumber": "L-0001",
+                                                        "premiseId": "2000000001",
+                                                        "serviceAddress": "100 Example St, Carmel, IN, 46032"
+                                                    }
+                                                ],
+                                                "accountBalance": "0.00",
+                                                "dueDate": "2026-12-13",
+                                                "lateFees": "0.00"
+                                            }
+                                        ],
+                                        "perAcctPropertyList": [
+                                            {
+                                                "accountId": "1000000001",
+                                                "isPropertyManager": "N",
+                                                "serviceAddress": "100 Example St, Carmel, IN, 46032"
+                                            }
+                                        ],
+                                        "secondaryPersonList": [
+                                            {
+                                                "personId": "5000000001",
+                                                "personName": "Example,Pat",
+                                                "phoneNumber": "555-0100",
+                                                "email": "pat@example.com",
+                                                "status": "SUCCESS",
+                                                "activationChar": "Sample",
+                                                "deactivationChar": "Sample"
+                                            }
+                                        ]
+                                    },
+                                    "errorInformation": {
+                                        "isInError": false,
+                                        "errorReference": {
+                                            "category": 0,
+                                            "number": 0
+                                        },
+                                        "errorMessage": "Sample"
+                                    }
+                                }
+                            }
+                        ]
+                    },
+                    "GetLinkedAccounts": {
+                        "title": "Get Linked Accounts",
+                        "code": "CMLinkedAcct",
+                        "source": "Existing operation. Shape from the IWS View Specification; values invented.",
+                        "examples": [
+                            {
+                                "label": "POST",
+                                "line": "POST {{baseUrl}}/rest/apis/cm/customers/accounts/getLinkedAccounts",
+                                "req": {
+                                    "input": {
+                                        "accountId": "1000000001",
+                                        "errorMessage": "Sample"
+                                    }
+                                },
+                                "res": {
+                                    "input": {
+                                        "accountId": "1000000001",
+                                        "errorMessage": "Sample"
+                                    },
+                                    "output": {
+                                        "linkedList": [
+                                            {
+                                                "accountId": "1000000001",
+                                                "premiseId": "2000000001",
+                                                "serviceAddress": "100 Example St, Carmel, IN, 46032",
+                                                "servicePoints": [
+                                                    {
+                                                        "servicePointId": "300000000001",
+                                                        "servicePointType": "W-RES"
+                                                    }
+                                                ]
+                                            }
+                                        ]
+                                    }
+                                }
+                            }
+                        ]
+                    },
+                    "HistoricalBills": {
+                        "title": "Historical Bills",
+                        "code": "CMGetAcctBls",
+                        "source": "Existing operation. Shape from the IWS View Specification; values invented.",
+                        "examples": [
+                            {
+                                "label": "POST",
+                                "line": "POST {{baseUrl}}/rest/apis/cm/customers/accounts/bills",
+                                "req": {
+                                    "input": {
+                                        "accountId": "1000000001",
+                                        "startDt": "2026-01-01",
+                                        "endDt": "2026-11-30"
+                                    }
+                                },
+                                "res": {
+                                    "input": {
+                                        "accountId": "1000000001",
+                                        "startDt": "2026-01-01",
+                                        "endDt": "2026-11-30"
+                                    },
+                                    "output": {
+                                        "accountId": "1000000001",
+                                        "startDt": "2026-01-01",
+                                        "endDt": "2026-11-30",
+                                        "message": "",
+                                        "status": "SUCCESS",
+                                        "billData": [
+                                            {
+                                                "billId": "400000000002",
+                                                "billDate": "2026-11-25",
+                                                "dueDate": "2026-12-13",
+                                                "billAmount": "94.83",
+                                                "readDate": "2026-11-20",
+                                                "billDisplayURL": "https://objectstorage.example.com/bills/sample.pdf"
+                                            }
+                                        ]
+                                    }
+                                }
+                            }
+                        ]
+                    },
+                    "HistoricalPayments": {
+                        "title": "Historical Payments",
+                        "code": "CMGetAccPays",
+                        "source": "Existing operation. Shape from the IWS View Specification; values invented.",
+                        "examples": [
+                            {
+                                "label": "POST",
+                                "line": "POST {{baseUrl}}/rest/apis/cm/customers/accounts/payments",
+                                "req": {
+                                    "input": {
+                                        "accountId": "1000000001",
+                                        "startDt": "2026-01-01",
+                                        "endDt": "2026-11-30"
+                                    }
+                                },
+                                "res": {
+                                    "input": {
+                                        "accountId": "1000000001",
+                                        "startDt": "2026-01-01",
+                                        "endDt": "2026-11-30"
+                                    },
+                                    "output": {
+                                        "accountId": "1000000001",
+                                        "startDt": "2026-01-01",
+                                        "endDt": "2026-11-30",
+                                        "message": "",
+                                        "status": "SUCCESS",
+                                        "paymentData": [
+                                            {
+                                                "paymentDate": "2026-11-02",
+                                                "paymentAmount": "60.20",
+                                                "paymentTenderType": "Sample",
+                                                "paymentTenderSource": "Sample"
+                                            }
+                                        ]
+                                    }
+                                }
+                            }
+                        ]
+                    },
+                    "UpdateDetails": {
+                        "title": "Update Account/Person Details",
+                        "code": "CMUpdSvc",
+                        "source": "Existing operation. Shape from the IWS View Specification; values invented.",
+                        "examples": [
+                            {
+                                "label": "POST",
+                                "line": "POST {{baseUrl}}/rest/apis/cm/customers/accounts/updateInfo",
+                                "req": {
+                                    "input": {
+                                        "accountId": "1000000001",
+                                        "updates": [
+                                            {
+                                                "object": "Sample",
+                                                "value": "Sample",
+                                                "value2": "Sample"
+                                            }
+                                        ],
+                                        "addRemoveAcctUpdates": [
+                                            {
+                                                "accountPropertyManager": "Sample",
+                                                "accountPropertyOwner": "Sample",
+                                                "addRemoveAcctFlag": "Sample"
+                                            }
+                                        ]
+                                    }
+                                },
+                                "res": {
+                                    "input": {
+                                        "accountId": "1000000001",
+                                        "updates": [
+                                            {
+                                                "object": "Sample",
+                                                "value": "Sample",
+                                                "value2": "Sample"
+                                            }
+                                        ],
+                                        "addRemoveAcctUpdates": [
+                                            {
+                                                "accountPropertyManager": "Sample",
+                                                "accountPropertyOwner": "Sample",
+                                                "addRemoveAcctFlag": "Sample"
+                                            }
+                                        ]
+                                    },
+                                    "output": {
+                                        "updateFlg": "Y",
+                                        "message": ""
+                                    }
+                                }
+                            }
+                        ]
+                    },
+                    "UpdateEmailAddressAfterLinking": {
+                        "title": "Update Email Address After Linking",
+                        "code": "CMPRUPEMAIL",
+                        "source": "Existing operation. Shape from the IWS View Specification; values invented.",
+                        "examples": [
+                            {
+                                "label": "POST",
+                                "line": "POST {{baseUrl}}/rest/apis/cm/customers/accounts/updateEmailAfterLink",
+                                "req": {
+                                    "input": { "accountId": "1000000001" }
+                                },
+                                "res": {
+                                    "input": { "accountId": "1000000001" },
+                                    "output": {
+                                        "update_status": true,
+                                        "message": ""
+                                    }
+                                }
+                            }
+                        ]
+                    },
+                    "UpdateMailingAddress": {
+                        "title": "UpdateMailingAddress",
+                        "code": "CMUpdMailSvc",
+                        "source": "Existing operation. Shape from the IWS View Specification; values invented.",
+                        "examples": [
+                            {
+                                "label": "POST",
+                                "line": "POST {{baseUrl}}/rest/apis/cm/customers/accounts/updateMailingAddress",
+                                "req": {
+                                    "input": {
+                                        "accountId": "1000000001",
+                                        "addressLine1": "100 Example St",
+                                        "addressLine2": "",
+                                        "postal": "46032",
+                                        "city": "Carmel",
+                                        "state": "IN"
+                                    }
+                                },
+                                "res": {
+                                    "input": {
+                                        "accountId": "1000000001",
+                                        "addressLine1": "100 Example St",
+                                        "addressLine2": "",
+                                        "postal": "46032",
+                                        "city": "Carmel",
+                                        "state": "IN"
+                                    },
+                                    "output": {
+                                        "updateFlg": "Y",
+                                        "message": ""
+                                    }
+                                }
+                            }
+                        ]
+                    },
+                    "VerifyAccount": {
+                        "title": "Verify Account",
+                        "code": "CMVerifyAct",
+                        "source": "Existing operation. Shape from the IWS View Specification; values invented.",
+                        "examples": [
+                            {
+                                "label": "POST",
+                                "line": "POST {{baseUrl}}/rest/apis/cm/customers/accounts/verifyAccount",
+                                "req": {
+                                    "input": {
+                                        "accountId": "1000000001",
+                                        "email": "pat@example.com",
+                                        "idType": "SSN",
+                                        "lastFourId": "0000",
+                                        "zipCode": "46032",
+                                        "serviceAddress": "100 Example St, Carmel, IN, 46032",
+                                        "accountType": "RES"
+                                    }
+                                },
+                                "res": {
+                                    "input": {
+                                        "accountId": "1000000001",
+                                        "email": "pat@example.com",
+                                        "idType": "SSN",
+                                        "lastFourId": "0000",
+                                        "zipCode": "46032",
+                                        "serviceAddress": "100 Example St, Carmel, IN, 46032",
+                                        "accountType": "RES"
+                                    },
+                                    "output": { "verified": "Y", "message": "" }
+                                }
+                            }
+                        ]
+                    },
+                    "VerifyAccountToLink": {
+                        "title": "Verify the Account to Link",
+                        "code": "CMVerActLink",
+                        "source": "Existing operation. Shape from the IWS View Specification; values invented.",
+                        "examples": [
+                            {
+                                "label": "POST",
+                                "line": "POST {{baseUrl}}/rest/apis/cm/customers/accounts/verifyAccountToLink",
+                                "req": {
+                                    "input": {
+                                        "accountId": "1000000001",
+                                        "serviceAddress": "100 Example St, Carmel, IN, 46032"
+                                    }
+                                },
+                                "res": {
+                                    "input": {
+                                        "accountId": "1000000001",
+                                        "serviceAddress": "100 Example St, Carmel, IN, 46032"
+                                    },
+                                    "output": { "verified": "Y", "message": "" }
+                                }
+                            }
+                        ]
+                    },
+                    "AccountsAndServicesV2": {
+                        "title": "Account Summary with Links",
+                        "code": "CMAcctSvcV2",
+                        "source": "New operation (draft r2). GET: no request body; ids in the path, options in the query.",
+                        "examples": [
+                            {
+                                "label": "GET",
+                                "line": "GET {{baseUrl}}/rest/apis/cm/customers/accounts/accountsAndServicesV2/1000000001",
+                                "req": null,
+                                "res": {
+                                    "output": {
+                                        "myAccount": {
+                                            "accountId": "1000000001",
+                                            "isGuestAccount": false,
+                                            "personName": "Example,Pat",
+                                            "mobileNumber": "555-0100",
+                                            "email": "pat@example.com",
+                                            "customerType": "Residential",
+                                            "paperlessFlg": "Y",
+                                            "autoPayFlg": "N",
+                                            "notificationPreferences": [
+                                                {
+                                                    "notificationType": "BILL",
+                                                    "notificationChannels": [
+                                                        {
+                                                            "deliveryType": "EMAIL"
+                                                        }
+                                                    ]
+                                                }
+                                            ],
+                                            "isAMI": "Y",
+                                            "isPropertyManager": "N",
+                                            "links": [
+                                                {
+                                                    "rel": "mailingAddress",
+                                                    "href": "/rest/apis/cm/customers/accounts/getMailingAddress/1000000001",
+                                                    "method": "GET",
+                                                    "accountId": "1000000001"
+                                                },
+                                                {
+                                                    "rel": "serviceAddresses",
+                                                    "href": "/rest/apis/cm/customers/accounts/getAddress/1000000001",
+                                                    "method": "GET",
+                                                    "accountId": "1000000001"
+                                                },
+                                                {
+                                                    "rel": "financialDetails",
+                                                    "href": "/rest/apis/cm/customers/accounts/accountFinancialDetails/1000000001",
+                                                    "method": "GET",
+                                                    "accountId": "1000000001"
+                                                },
+                                                {
+                                                    "rel": "bills",
+                                                    "href": "/rest/apis/cm/customers/accounts/getAccountBills/1000000001",
+                                                    "method": "GET",
+                                                    "accountId": "1000000001"
+                                                },
+                                                {
+                                                    "rel": "payments",
+                                                    "href": "/rest/apis/cm/customers/accounts/payments",
+                                                    "method": "POST",
+                                                    "accountId": "1000000001"
+                                                },
+                                                {
+                                                    "rel": "linkedAccounts",
+                                                    "href": "/rest/apis/cm/customers/accounts/getLinkedAccounts",
+                                                    "method": "POST",
+                                                    "accountId": "1000000001"
+                                                }
+                                            ]
+                                        },
+                                        "perAcctPropertyList": [],
+                                        "perAcctList": [
+                                            {
+                                                "accountId": "1000000002",
+                                                "links": [
+                                                    {
+                                                        "rel": "mailingAddress",
+                                                        "href": "/rest/apis/cm/customers/accounts/getMailingAddress/1000000002",
+                                                        "method": "GET",
+                                                        "accountId": "1000000002"
+                                                    },
+                                                    { "rel": "…", "href": "…" }
+                                                ]
+                                            }
+                                        ]
+                                    }
+                                }
+                            }
+                        ]
+                    },
+                    "GetMailingAddress": {
+                        "title": "Get Mailing Address",
+                        "code": "CMAcctMail",
+                        "source": "New operation (draft r2). GET: no request body; ids in the path, options in the query.",
+                        "examples": [
+                            {
+                                "label": "GET",
+                                "line": "GET {{baseUrl}}/rest/apis/cm/customers/accounts/getMailingAddress/1000000001",
+                                "req": null,
+                                "res": {
+                                    "output": {
+                                        "accountId": "1000000001",
+                                        "mailingAddress": {
+                                            "addressLine1": "100 Example St",
+                                            "city": "Carmel",
+                                            "state": "IN",
+                                            "postal": "46032",
+                                            "country": "USA"
+                                        }
+                                    }
+                                },
+                                "note": "CM-ScmLkdAcc lines 29-50 unchanged: CMCHECKMAIL, then C1-ReturnMailingAddress (ACAR-1097 rule kept)."
+                            }
+                        ]
+                    },
+                    "GetAddress": {
+                        "title": "Get Service Addresses",
+                        "code": "CMAcctAddr",
+                        "source": "New operation (draft r2). GET: no request body; ids in the path, options in the query.",
+                        "examples": [
+                            {
+                                "label": "GET",
+                                "line": "GET {{baseUrl}}/rest/apis/cm/customers/accounts/getAddress/1000000001",
+                                "req": null,
+                                "res": {
+                                    "output": {
+                                        "accountId": "1000000001",
+                                        "premiseCount": "2",
+                                        "serviceAddresses": [
+                                            {
+                                                "premiseId": "2000000001",
+                                                "links": [
+                                                    {
+                                                        "rel": "addressDetails",
+                                                        "href": "/rest/apis/cm/customers/accounts/getAddressDetails/1000000001/2000000001",
+                                                        "method": "GET",
+                                                        "accountId": "1000000001",
+                                                        "premiseId": "2000000001"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "premiseId": "2000000002",
+                                                "links": [
+                                                    {
+                                                        "rel": "addressDetails",
+                                                        "href": "/rest/apis/cm/customers/accounts/getAddressDetails/1000000001/2000000002",
+                                                        "method": "GET",
+                                                        "accountId": "1000000001",
+                                                        "premiseId": "2000000002"
+                                                    }
+                                                ]
+                                            }
+                                        ]
+                                    }
+                                },
+                                "note": "Own premises only, from CMLinkedAcct (getLinkedAccounts), as premise ids with a link each."
+                            }
+                        ]
+                    },
+                    "GetAddressDetails": {
+                        "title": "Get Service Address Details",
+                        "code": "CMAddrDtl",
+                        "source": "New operation (draft r2). GET: no request body; ids in the path, options in the query.",
+                        "examples": [
+                            {
+                                "label": "GET",
+                                "line": "GET {{baseUrl}}/rest/apis/cm/customers/accounts/getAddressDetails/1000000001/2000000001",
+                                "req": null,
+                                "res": {
+                                    "output": {
+                                        "accountId": "1000000001",
+                                        "premiseId": "2000000001",
+                                        "serviceAddress": "100 Example St, Carmel, IN, 46032",
+                                        "accounts": [
+                                            {
+                                                "accountId": "1000000001",
+                                                "linkType": "OWN",
+                                                "servicePoints": [
+                                                    {
+                                                        "servicePointId": "300000000001",
+                                                        "servicePointType": "W-RES"
+                                                    }
+                                                ]
+                                            }
+                                        ]
+                                    }
+                                },
+                                "note": "CMLinkedAcct rows for this premise: address and water service points. A premise that is not the account’s or a linked account’s returns “not found”."
+                            }
+                        ]
+                    },
+                    "AccountFinancialDetails": {
+                        "title": "Account Financial Details",
+                        "code": "CMAcctFin",
+                        "source": "New operation (draft r2). GET: no request body; ids in the path, options in the query.",
+                        "examples": [
+                            {
+                                "label": "GET",
+                                "line": "GET {{baseUrl}}/rest/apis/cm/customers/accounts/accountFinancialDetails/1000000001",
+                                "req": null,
+                                "res": {
+                                    "output": {
+                                        "accountId": "1000000001",
+                                        "accountBalance": "94.83",
+                                        "endingBalOnBill": "94.83",
+                                        "latestBillId": "400000000002",
+                                        "latestBillAmount": "94.83",
+                                        "dueDate": "2026-12-13",
+                                        "billStartDt": "2026-10-31",
+                                        "billEndDt": "2026-11-30",
+                                        "unbilledCharges": {
+                                            "payments": "0",
+                                            "adjustments": "0",
+                                            "lateFees": "0"
+                                        },
+                                        "links": [
+                                            {
+                                                "rel": "latestBill",
+                                                "href": "/rest/apis/cm/customers/accounts/getBillDetails/1000000001/400000000002",
+                                                "method": "GET",
+                                                "accountId": "1000000001",
+                                                "billId": "400000000002"
+                                            },
+                                            {
+                                                "rel": "bills",
+                                                "href": "/rest/apis/cm/customers/accounts/getAccountBills/1000000001",
+                                                "method": "GET",
+                                                "accountId": "1000000001"
+                                            },
+                                            {
+                                                "rel": "payments",
+                                                "href": "/rest/apis/cm/customers/accounts/payments",
+                                                "method": "POST",
+                                                "accountId": "1000000001"
+                                            }
+                                        ]
+                                    }
+                                },
+                                "note": "Same services and order as today (C1-GetAccountBalance, CMGetAcctEndBal, CMGetLatestComBill, C1-BILLBSFT, CMGetLPC, CMGetAcctUbldChg). Bill-level detail is one link away."
+                            }
+                        ]
+                    },
+                    "GetAccountBills": {
+                        "title": "Get Account Bills",
+                        "code": "CMAcctBlls",
+                        "source": "New operation (draft r2). GET: no request body; ids in the path, options in the query.",
+                        "examples": [
+                            {
+                                "label": "?startDt=2026-01-01&endDt=2026-11-30",
+                                "line": "GET {{baseUrl}}/rest/apis/cm/customers/accounts/getAccountBills/1000000001?startDt=2026-01-01&endDt=2026-11-30",
+                                "req": null,
+                                "res": {
+                                    "output": {
+                                        "accountId": "1000000001",
+                                        "startDt": "2026-01-01",
+                                        "endDt": "2026-11-30",
+                                        "status": "SUCCESS",
+                                        "bills": [
+                                            {
+                                                "billId": "400000000002",
+                                                "billDate": "2026-11-25",
+                                                "dueDate": "2026-12-13",
+                                                "billAmount": "94.83",
+                                                "links": [
+                                                    {
+                                                        "rel": "billDetails",
+                                                        "href": "/rest/apis/cm/customers/accounts/getBillDetails/1000000001/400000000002",
+                                                        "method": "GET",
+                                                        "accountId": "1000000001",
+                                                        "billId": "400000000002"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "billId": "400000000001",
+                                                "billDate": "2026-10-27",
+                                                "dueDate": "2026-11-14",
+                                                "billAmount": "60.20",
+                                                "links": [
+                                                    {
+                                                        "rel": "billDetails",
+                                                        "href": "/rest/apis/cm/customers/accounts/getBillDetails/1000000001/400000000001",
+                                                        "method": "GET",
+                                                        "accountId": "1000000001",
+                                                        "billId": "400000000001"
+                                                    }
+                                                ]
+                                            }
+                                        ]
+                                    }
+                                },
+                                "note": "With startDt and endDt: calls the existing CMGetAcctBls (/bills) and adds a link per bill. The PDF link is left out of the list."
+                            },
+                            {
+                                "label": "?page=2",
+                                "line": "GET {{baseUrl}}/rest/apis/cm/customers/accounts/getAccountBills/1000000001?page=2",
+                                "req": null,
+                                "res": {
+                                    "output": {
+                                        "accountId": "1000000001",
+                                        "status": "SUCCESS",
+                                        "page": 2,
+                                        "pageSize": 10,
+                                        "totalBills": 23,
+                                        "totalPages": 3,
+                                        "hasNextPage": true,
+                                        "links": [
+                                            {
+                                                "rel": "previousPage",
+                                                "href": "/rest/apis/cm/customers/accounts/getAccountBills/1000000001?page=1",
+                                                "method": "GET",
+                                                "accountId": "1000000001"
+                                            },
+                                            {
+                                                "rel": "nextPage",
+                                                "href": "/rest/apis/cm/customers/accounts/getAccountBills/1000000001?page=3",
+                                                "method": "GET",
+                                                "accountId": "1000000001"
+                                            }
+                                        ],
+                                        "bills": [
+                                            {
+                                                "billId": "400000000002",
+                                                "startDt": "2026-10-31",
+                                                "endDt": "2026-11-30",
+                                                "dueDt": "2026-12-13",
+                                                "billDt": "2026-11-25",
+                                                "links": [
+                                                    {
+                                                        "rel": "billDetails",
+                                                        "href": "/rest/apis/cm/customers/accounts/getBillDetails/1000000001/400000000002",
+                                                        "method": "GET",
+                                                        "accountId": "1000000001",
+                                                        "billId": "400000000002"
+                                                    }
+                                                ]
+                                            },
+                                            {
+                                                "billId": "400000000001",
+                                                "startDt": "2026-09-30",
+                                                "endDt": "2026-10-30",
+                                                "dueDt": "2026-11-14",
+                                                "billDt": "2026-10-27",
+                                                "links": [
+                                                    {
+                                                        "rel": "billDetails",
+                                                        "href": "/rest/apis/cm/customers/accounts/getBillDetails/1000000001/400000000001",
+                                                        "method": "GET",
+                                                        "accountId": "1000000001",
+                                                        "billId": "400000000001"
+                                                    }
+                                                ]
+                                            }
+                                        ]
+                                    }
+                                },
+                                "note": "Without startDt and endDt, CMGetAcctBls finds nothing, so CMAcctBlls calls CMAcctBlLst: the completed bills, newest first, 10 per page, with billId, startDt, endDt, dueDt and billDt only (two of page 2’s ten shown). page (Query) picks the page, default 1; previousPage and nextPage links open the neighbouring pages."
+                            }
+                        ]
+                    },
+                    "GetBillDetails": {
+                        "title": "Get Bill Details",
+                        "code": "CMBillDtl",
+                        "source": "New operation (draft r2). GET: no request body; ids in the path, options in the query.",
+                        "examples": [
+                            {
+                                "label": "GET",
+                                "line": "GET {{baseUrl}}/rest/apis/cm/customers/accounts/getBillDetails/1000000001/400000000002",
+                                "req": null,
+                                "res": {
+                                    "output": {
+                                        "accountId": "1000000001",
+                                        "billId": "400000000002",
+                                        "billDate": "2026-11-25",
+                                        "dueDate": "2026-12-13",
+                                        "billStartDt": "2026-10-31",
+                                        "billEndDt": "2026-11-30",
+                                        "billAmount": "94.83",
+                                        "previousBalance": "60.20",
+                                        "payment": "-60.20",
+                                        "adjustments": "0",
+                                        "lateFees": "0",
+                                        "wastewaterTreatmentCharge": "21.40",
+                                        "wastewaterBaseCharge": "12.00",
+                                        "wastewaterCitySanitarySewerCharge": "3.10",
+                                        "billDisplayURL": "https://objectstorage.example.com/bills/2026/11/1000000001_400000000002_20261125.pdf"
+                                    }
+                                },
+                                "note": "Today’s bill block (CMGetBillAdj with CM-LPC,LPC, C1-BILLBSFT, CMGetPrevBal, CMGetBillPayments, C1-BILLSEGM, CmOnlBillDsp) for any one bill. CMChkBillAct first checks it is a completed bill of the account."
+                            }
+                        ]
+                    }
+                }
+            </script>
             <footer>
                 <p>
                     Design revision 2, for review before any build. Built from
@@ -3920,6 +4935,102 @@ class CMAcctBlLst extends GenericGroovyObject {
                     });
                 });
             });
+
+            // Narrow screens stack table cells; each cell shows its column name.
+            document.querySelectorAll('.scroll table').forEach(function (tbl) {
+                var heads = Array.prototype.map.call(
+                    tbl.querySelectorAll('thead th'),
+                    function (th) {
+                        return th.textContent.trim();
+                    },
+                );
+                tbl.querySelectorAll('tbody tr').forEach(function (tr) {
+                    Array.prototype.forEach.call(tr.children, function (td, i) {
+                        if (heads[i]) td.setAttribute('data-l', heads[i]);
+                    });
+                });
+            });
+
+            // IWS grid: click a row for a sample request and response.
+            (function () {
+                var dlg = document.getElementById('opDlg');
+                var data = JSON.parse(
+                    document.getElementById('iwsSamples').textContent,
+                );
+                var body = document.getElementById('opDlgBody');
+                var lastRow = null;
+                function el(tag, cls, text) {
+                    var e = document.createElement(tag);
+                    if (cls) e.className = cls;
+                    if (text != null) e.textContent = text;
+                    return e;
+                }
+                function open(row) {
+                    var s = data[row.getAttribute('data-op')];
+                    if (!s) return;
+                    lastRow = row;
+                    document.getElementById('opDlgTitle').textContent = s.title;
+                    document.getElementById('opDlgCode').textContent =
+                        row.getAttribute('data-op') + ' · ' + s.code;
+                    document.getElementById('opDlgSrc').textContent = s.source;
+                    body.textContent = '';
+                    s.examples.forEach(function (x) {
+                        var box = el('div', 'dlgEx');
+                        box.appendChild(el('h4', null, x.line));
+                        if (x.note)
+                            box.appendChild(el('p', 'note soft', x.note));
+                        var grid = el('div', 'dlgGrid' + (x.req ? '' : ' one'));
+                        if (x.req) {
+                            var a = el('div');
+                            a.appendChild(el('p', 'lbl soft', 'Request body'));
+                            a.appendChild(
+                                el('pre', null, JSON.stringify(x.req, null, 2)),
+                            );
+                            grid.appendChild(a);
+                        }
+                        var b = el('div');
+                        b.appendChild(
+                            el(
+                                'p',
+                                'lbl soft',
+                                x.req
+                                    ? 'Response'
+                                    : 'Response (GET, no request body)',
+                            ),
+                        );
+                        b.appendChild(
+                            el('pre', null, JSON.stringify(x.res, null, 2)),
+                        );
+                        grid.appendChild(b);
+                        box.appendChild(grid);
+                        body.appendChild(box);
+                    });
+                    if (dlg.showModal) dlg.showModal();
+                    else dlg.setAttribute('open', '');
+                }
+                function close() {
+                    if (dlg.close) dlg.close();
+                    else dlg.removeAttribute('open');
+                }
+                dlg.addEventListener('close', function () {
+                    if (lastRow) lastRow.focus();
+                });
+                dlg.querySelector('.dlgX').addEventListener('click', close);
+                dlg.addEventListener('click', function (e) {
+                    if (e.target === dlg) close();
+                });
+                document.querySelectorAll('tr.opRow').forEach(function (row) {
+                    row.addEventListener('click', function () {
+                        open(row);
+                    });
+                    row.addEventListener('keydown', function (e) {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            open(row);
+                        }
+                    });
+                });
+            })();
         </script>
     </body>
 </html>

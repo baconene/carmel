@@ -173,21 +173,26 @@ class PresentationLibraryTest extends TestCase
             ->assertSee('accountsAndServices, split into links', false)
             ->assertSee('CMChkBillAct', false)
             ->assertSee('How CM-MyAccounts is set up after the change', false)
-            ->assertSee('/getBillDetails/{accountId}/{billId}', false)
             ->assertSee('/accountsAndServicesV2', false)
             ->assertSee('Operation parameters', false)
-            ->assertSee('input/page', false);
+            ->assertSee('input/page', false)
+            ->assertSee('id="opDlg"', false);
+
+        // URI cells carry <wbr> break hints; the paths themselves must be intact.
+        $html = (string) preg_replace('#<wbr\s*/?>#', '', (string) file_get_contents(resource_path('presentations/cm-myaccounts-accountsandservices-redesign.html')));
+        $this->assertStringContainsString('/getBillDetails/{accountId}/{billId}', $html);
     }
 
     public function test_accountsandservices_redesign_uses_only_example_data(): void
     {
         $html = (string) file_get_contents(resource_path('presentations/cm-myaccounts-accountsandservices-redesign.html'));
 
-        // Accounts 1000000xxx, premises 2000000xxx, service points 300000000xxx, bills 400000000xxx.
+        // Accounts 1000000xxx, premises 2000000xxx, persons 5000000xxx, SAs 6000000xxx,
+        // service points 300000000xxx, bills 400000000xxx.
         preg_match_all('/(?<!\d)\d{10,}(?!\d)/', $html, $ids);
         $this->assertNotEmpty($ids[0]);
         foreach ($ids[0] as $id) {
-            $this->assertMatchesRegularExpression('/^(1000000\d{3}|2000000\d{3}|300000000\d{3}|400000000\d{3})$/', $id);
+            $this->assertMatchesRegularExpression('/^(1000000\d{3}|2000000\d{3}|5000000\d{3}|6000000\d{3}|300000000\d{3}|400000000\d{3})$/', $id);
         }
 
         preg_match_all('/\b\d+ ([A-Z][a-z]+) (?:Ave|Blvd|Cir|Ct|Dr|Rd|Ln|Trl|Way|St)\b/', $html, $streets);
