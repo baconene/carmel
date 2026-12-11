@@ -2018,6 +2018,10 @@ end-edit;
 
      //JBITIC r2 - premises/addresses of these accounts come from getLinkedAccounts
      //(ACAR-1410), which returns every premise, not one picked per account.
+
+     //JBITIC r2.2 - stop here on success; without this the script falls into
+     //step 15 and returns isInError=true with an empty message.
+     terminate;
 end-edit;
 
 15: edit data
@@ -2317,6 +2321,10 @@ end-edit;
        end-if;
 
        move &quot;C1-ReturnMailingAddress/output&quot; to &quot;parm/output/mailingAddress&quot;;
+
+     //JBITIC r2.2 - stop here on success; without this the script falls into
+     //step 15 and returns isInError=true with an empty message.
+     terminate;
 end-edit;
 
 15: edit data
