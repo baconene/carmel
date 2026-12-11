@@ -30,7 +30,7 @@ return [
             'title' => 'accountsAndServices redesign',
             'ticket' => null,
             'summary' => 'Design revision 2 for splitting the CM-MyAccounts accountsAndServices IWS into a slim summary with links to smaller operations, with the service script drafts. For review before build.',
-            'public' => false,
+            'public' => true,
         ],
     ],
 ];

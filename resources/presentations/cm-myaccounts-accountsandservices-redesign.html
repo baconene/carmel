@@ -311,6 +311,19 @@
                 white-space: nowrap;
                 overflow-wrap: normal;
             }
+            table.iws {
+                min-width: 1080px;
+            }
+            table.iws td.m {
+                white-space: nowrap;
+                overflow-wrap: normal;
+            }
+            table.iws tr.new td {
+                background: var(--new-tint);
+            }
+            table.iws tr.new td:first-child {
+                box-shadow: inset 3px 0 0 var(--new);
+            }
             .pair {
                 display: grid;
                 grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
@@ -1327,7 +1340,7 @@
                             Today’s bill block (CMGetBillAdj with CM-LPC,LPC,
                             C1-BILLBSFT, CMGetPrevBal, CMGetBillPayments,
                             C1-BILLSEGM, CmOnlBillDsp) for any one bill.
-                            CMChkBillAcct first checks it is a completed bill of
+                            CMChkBillAct first checks it is a completed bill of
                             the account.
                             <span class="mono soft"
                                 >Service script CMBillDtl</span
@@ -1429,75 +1442,294 @@
             <section>
                 <div class="no">06</div>
                 <div>
-                    <h2>IWS operations to add</h2>
+                    <h2>How CM-MyAccounts is set up after the change</h2>
                     <p>
-                        All are read-only operations on
-                        <span class="mono">CM-MyAccounts</span>,
-                        <span class="mono">POST</span>. The request and response
-                        schemas are generated from each service script’s schema.
+                        Inbound Web Service
+                        <span class="mono">CM-MyAccounts</span> (URI component
+                        <span class="mono">/accounts</span>, class REST,
+                        resource category Customer Information) keeps its header
+                        and its nine operations. Edit it and add rows 10 to 16.
+                        Each internal service is the service script from the
+                        bundle, shown by its description as the Operations grid
+                        shows it. HTTP method is Post. Parameters and
+                        transaction type stay blank, like the existing rows.
                     </p>
                     <div class="scroll">
-                        <table>
+                        <table class="iws">
                             <thead>
                                 <tr>
-                                    <th>Operation</th>
-                                    <th>URI</th>
-                                    <th>Internal service script</th>
-                                    <th>Calls</th>
+                                    <th></th>
+                                    <th>Operation Name</th>
+                                    <th>Description</th>
+                                    <th>Internal Service</th>
+                                    <th>HTTP Method</th>
+                                    <th>URI Component</th>
+                                    <th>Parameters</th>
+                                    <th>Transaction Type</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 <tr>
-                                    <td class="m">AccountsAndServicesV2</td>
-                                    <td class="m">/accountsAndServicesV2</td>
-                                    <td class="m">CMAcctSvcV2</td>
-                                    <td class="m">CMAcctLinks</td>
-                                </tr>
-                                <tr>
-                                    <td class="m">GetMailingAddress</td>
-                                    <td class="m">/getMailingAddress</td>
-                                    <td class="m">CMAcctMail</td>
-                                    <td class="m">CMCHECKMAIL</td>
-                                </tr>
-                                <tr>
-                                    <td class="m">GetAddress</td>
-                                    <td class="m">/getAddress</td>
-                                    <td class="m">CMAcctAddr</td>
-                                    <td class="m">CMLinkedAcct, CMAcctLinks</td>
-                                </tr>
-                                <tr>
-                                    <td class="m">GetAddressDetails</td>
-                                    <td class="m">/getAddressDetails</td>
-                                    <td class="m">CMAddrDtl</td>
-                                    <td class="m">CMLinkedAcct</td>
-                                </tr>
-                                <tr>
-                                    <td class="m">AccountFinancialDetails</td>
-                                    <td class="m">/accountFinancialDetails</td>
-                                    <td class="m">CMAcctFin</td>
-                                    <td class="m">CMAcctLinks</td>
-                                </tr>
-                                <tr>
-                                    <td class="m">GetAccountBills</td>
-                                    <td class="m">/getAccountBills</td>
-                                    <td class="m">CMAcctBlls</td>
-                                    <td class="m">CMGetAcctBls, CMAcctLinks</td>
-                                </tr>
-                                <tr>
-                                    <td class="m">GetBillDetails</td>
-                                    <td class="m">/getBillDetails</td>
-                                    <td class="m">CMBillDtl</td>
-                                    <td class="m">
-                                        CMChkBillAcct, today’s bill services
+                                    <td class="id">1</td>
+                                    <td class="m">AccountsAndServices</td>
+                                    <td>Accounts and Services</td>
+                                    <td>
+                                        Portal - Linked Accounts and Its
+                                        Services<br /><span class="mono soft"
+                                            >CM-ScmLkdAcc</span
+                                        >
                                     </td>
+                                    <td>Post</td>
+                                    <td class="m">/accountsAndServices</td>
+                                    <td></td>
+                                    <td></td>
+                                </tr>
+                                <tr>
+                                    <td class="id">2</td>
+                                    <td class="m">GetLinkedAccounts</td>
+                                    <td>Get Linked Accounts</td>
+                                    <td>
+                                        Portal - Linked Accounts API v2<br /><span
+                                            class="mono soft"
+                                            >CMLinkedAcct</span
+                                        >
+                                    </td>
+                                    <td>Post</td>
+                                    <td class="m">/getLinkedAccounts</td>
+                                    <td></td>
+                                    <td></td>
+                                </tr>
+                                <tr>
+                                    <td class="id">3</td>
+                                    <td class="m">HistoricalBills</td>
+                                    <td>Historical Bills</td>
+                                    <td>
+                                        Portal - Get Account's Historical
+                                        Bills<br /><span class="mono soft"
+                                            >CMGetAcctBls</span
+                                        >
+                                    </td>
+                                    <td>Post</td>
+                                    <td class="m">/bills</td>
+                                    <td></td>
+                                    <td></td>
+                                </tr>
+                                <tr>
+                                    <td class="id">4</td>
+                                    <td class="m">HistoricalPayments</td>
+                                    <td>Historical Payments</td>
+                                    <td>
+                                        Portal - Get Account's Historical
+                                        Payments<br /><span class="mono soft"
+                                            >CMGetAccPays</span
+                                        >
+                                    </td>
+                                    <td>Post</td>
+                                    <td class="m">/payments</td>
+                                    <td></td>
+                                    <td></td>
+                                </tr>
+                                <tr>
+                                    <td class="id">5</td>
+                                    <td class="m">UpdateDetails</td>
+                                    <td>Update Account/Person Details</td>
+                                    <td>
+                                        Portal - Update Service for
+                                        Account/Person<br /><span
+                                            class="mono soft"
+                                            >CMUpdSvc</span
+                                        >
+                                    </td>
+                                    <td>Post</td>
+                                    <td class="m">/updateInfo</td>
+                                    <td></td>
+                                    <td></td>
+                                </tr>
+                                <tr>
+                                    <td class="id">6</td>
+                                    <td class="m">
+                                        UpdateEmailAddressAfterLinking
+                                    </td>
+                                    <td>Update Email Address After Linking</td>
+                                    <td>
+                                        Portal - Update Person Email after
+                                        Linking<br /><span class="mono soft"
+                                            >CMPRUPEMAIL</span
+                                        >
+                                    </td>
+                                    <td>Post</td>
+                                    <td class="m">/updateEmailAfterLink</td>
+                                    <td></td>
+                                    <td></td>
+                                </tr>
+                                <tr>
+                                    <td class="id">7</td>
+                                    <td class="m">UpdateMailingAddress</td>
+                                    <td>UpdateMailingAddress</td>
+                                    <td>
+                                        Portal - Update Mailing Service for
+                                        Account/Person<br /><span
+                                            class="mono soft"
+                                            >CMUpdMailSvc</span
+                                        >
+                                    </td>
+                                    <td>Post</td>
+                                    <td class="m">/updateMailingAddress</td>
+                                    <td></td>
+                                    <td></td>
+                                </tr>
+                                <tr>
+                                    <td class="id">8</td>
+                                    <td class="m">VerifyAccount</td>
+                                    <td>Verify Account</td>
+                                    <td>
+                                        Portal - Verify Account for Customer
+                                        Portal Registration<br /><span
+                                            class="mono soft"
+                                            >CMVerifyAct</span
+                                        >
+                                    </td>
+                                    <td>Post</td>
+                                    <td class="m">/verifyAccount</td>
+                                    <td></td>
+                                    <td></td>
+                                </tr>
+                                <tr>
+                                    <td class="id">9</td>
+                                    <td class="m">VerifyAccountToLink</td>
+                                    <td>Verify the Account to Link</td>
+                                    <td>
+                                        Portal Verify Account for Linking<br /><span
+                                            class="mono soft"
+                                            >CMVerActLink</span
+                                        >
+                                    </td>
+                                    <td>Post</td>
+                                    <td class="m">/verifyAccountToLink</td>
+                                    <td></td>
+                                    <td></td>
+                                </tr>
+                                <tr class="new">
+                                    <td class="id">10</td>
+                                    <td class="m">AccountsAndServicesV2</td>
+                                    <td>Account Summary with Links</td>
+                                    <td>
+                                        Portal - Account Summary with Links<br /><span
+                                            class="mono soft"
+                                            >CMAcctSvcV2</span
+                                        >
+                                    </td>
+                                    <td>Post</td>
+                                    <td class="m">/accountsAndServicesV2</td>
+                                    <td></td>
+                                    <td></td>
+                                </tr>
+                                <tr class="new">
+                                    <td class="id">11</td>
+                                    <td class="m">GetMailingAddress</td>
+                                    <td>Get Mailing Address</td>
+                                    <td>
+                                        Portal - Get Account Mailing Address<br /><span
+                                            class="mono soft"
+                                            >CMAcctMail</span
+                                        >
+                                    </td>
+                                    <td>Post</td>
+                                    <td class="m">/getMailingAddress</td>
+                                    <td></td>
+                                    <td></td>
+                                </tr>
+                                <tr class="new">
+                                    <td class="id">12</td>
+                                    <td class="m">GetAddress</td>
+                                    <td>Get Service Addresses</td>
+                                    <td>
+                                        Portal - Get Account Service
+                                        Addresses<br /><span class="mono soft"
+                                            >CMAcctAddr</span
+                                        >
+                                    </td>
+                                    <td>Post</td>
+                                    <td class="m">/getAddress</td>
+                                    <td></td>
+                                    <td></td>
+                                </tr>
+                                <tr class="new">
+                                    <td class="id">13</td>
+                                    <td class="m">GetAddressDetails</td>
+                                    <td>Get Service Address Details</td>
+                                    <td>
+                                        Portal - Get Service Address Details<br /><span
+                                            class="mono soft"
+                                            >CMAddrDtl</span
+                                        >
+                                    </td>
+                                    <td>Post</td>
+                                    <td class="m">/getAddressDetails</td>
+                                    <td></td>
+                                    <td></td>
+                                </tr>
+                                <tr class="new">
+                                    <td class="id">14</td>
+                                    <td class="m">AccountFinancialDetails</td>
+                                    <td>Account Financial Details</td>
+                                    <td>
+                                        Portal - Get Account Financial
+                                        Details<br /><span class="mono soft"
+                                            >CMAcctFin</span
+                                        >
+                                    </td>
+                                    <td>Post</td>
+                                    <td class="m">/accountFinancialDetails</td>
+                                    <td></td>
+                                    <td></td>
+                                </tr>
+                                <tr class="new">
+                                    <td class="id">15</td>
+                                    <td class="m">GetAccountBills</td>
+                                    <td>Get Account Bills</td>
+                                    <td>
+                                        Portal - Get Account Bills with Links<br /><span
+                                            class="mono soft"
+                                            >CMAcctBlls</span
+                                        >
+                                    </td>
+                                    <td>Post</td>
+                                    <td class="m">/getAccountBills</td>
+                                    <td></td>
+                                    <td></td>
+                                </tr>
+                                <tr class="new">
+                                    <td class="id">16</td>
+                                    <td class="m">GetBillDetails</td>
+                                    <td>Get Bill Details</td>
+                                    <td>
+                                        Portal - Get Bill Details<br /><span
+                                            class="mono soft"
+                                            >CMBillDtl</span
+                                        >
+                                    </td>
+                                    <td>Post</td>
+                                    <td class="m">/getBillDetails</td>
+                                    <td></td>
+                                    <td></td>
                                 </tr>
                             </tbody>
                         </table>
                     </div>
                     <p class="note">
-                        /accountsAndServices (CM-ScmLkdAcc), /bills, /payments
-                        and /getLinkedAccounts stay as they are. v1 is retired
-                        only after HUB has moved to v2 (OI-01).
+                        Shaded rows are new. Rows 1 to 9 are today’s
+                        configuration and don’t change: /accountsAndServices
+                        (CM-ScmLkdAcc) keeps serving HUB until it moves to v2,
+                        and is retired only after that (OI-01). After saving,
+                        open View Specification to check the seven new paths and
+                        their generated request and response schemas.
+                    </p>
+                    <p class="note soft">
+                        CMAcctLinks (Portal - Build Account Drill-down Links)
+                        and CMChkBillAct (Portal - Check Bill Belongs to
+                        Account) are not operations. Other scripts call them, so
+                        they are in the bundle but not in this grid.
                     </p>
                 </div>
             </section>
@@ -1515,7 +1747,7 @@
                         with its original line numbers so it can be compared
                         side by side. They validate their input and return
                         <code>errorInformation</code>. The only Groovy, and the
-                        only new SQL, is CMChkBillAcct.
+                        only new SQL, is CMChkBillAct.
                     </p>
 
                     <div class="tabs" role="tablist" aria-label="code">
@@ -1602,12 +1834,12 @@
                         <button
                             type="button"
                             role="tab"
-                            id="code-t-cmchkbillacct"
-                            aria-controls="code-p-cmchkbillacct"
+                            id="code-t-cmchkbillact"
+                            aria-controls="code-p-cmchkbillact"
                             aria-selected="false"
                             tabindex="-1"
                         >
-                            CMChkBillAcct
+                            CMChkBillAct
                         </button>
                     </div>
                     <div
@@ -1881,7 +2113,7 @@ end-edit;
             &lt;category dataType=&quot;number&quot;/&gt;
             &lt;number dataType=&quot;number&quot;/&gt;
         &lt;/errorReference&gt;
-        &lt;errorMessage dataType=&quot;string&quot; maxLength=&quot;254&quot;/&gt;
+        &lt;errorMessage dataType=&quot;string&quot;/&gt;
     &lt;/errorInformation&gt;
 &lt;/schema&gt;
 </pre>
@@ -2122,7 +2354,7 @@ end-edit;
             &lt;category dataType=&quot;number&quot;/&gt;
             &lt;number dataType=&quot;number&quot;/&gt;
         &lt;/errorReference&gt;
-        &lt;errorMessage dataType=&quot;string&quot; maxLength=&quot;254&quot;/&gt;
+        &lt;errorMessage dataType=&quot;string&quot;/&gt;
     &lt;/errorInformation&gt;
 &lt;/schema&gt;
 </pre>
@@ -2215,7 +2447,7 @@ end-edit;
             &lt;category dataType=&quot;number&quot;/&gt;
             &lt;number dataType=&quot;number&quot;/&gt;
         &lt;/errorReference&gt;
-        &lt;errorMessage dataType=&quot;string&quot; maxLength=&quot;254&quot;/&gt;
+        &lt;errorMessage dataType=&quot;string&quot;/&gt;
     &lt;/errorInformation&gt;
 &lt;/schema&gt;
 </pre>
@@ -2315,7 +2547,7 @@ end-edit;
             &lt;category dataType=&quot;number&quot;/&gt;
             &lt;number dataType=&quot;number&quot;/&gt;
         &lt;/errorReference&gt;
-        &lt;errorMessage dataType=&quot;string&quot; maxLength=&quot;254&quot;/&gt;
+        &lt;errorMessage dataType=&quot;string&quot;/&gt;
     &lt;/errorInformation&gt;
 &lt;/schema&gt;
 </pre>
@@ -2451,7 +2683,7 @@ end-edit;
             &lt;category dataType=&quot;number&quot;/&gt;
             &lt;number dataType=&quot;number&quot;/&gt;
         &lt;/errorReference&gt;
-        &lt;errorMessage dataType=&quot;string&quot; maxLength=&quot;254&quot;/&gt;
+        &lt;errorMessage dataType=&quot;string&quot;/&gt;
     &lt;/errorInformation&gt;
 &lt;/schema&gt;
 </pre>
@@ -2559,7 +2791,7 @@ end-edit;
             &lt;category dataType=&quot;number&quot;/&gt;
             &lt;number dataType=&quot;number&quot;/&gt;
         &lt;/errorReference&gt;
-        &lt;errorMessage dataType=&quot;string&quot; maxLength=&quot;254&quot;/&gt;
+        &lt;errorMessage dataType=&quot;string&quot;/&gt;
     &lt;/errorInformation&gt;
 &lt;/schema&gt;
 </pre>
@@ -2583,14 +2815,14 @@ end-edit;
                             <pre class="code">
 // JBITIC - CM-MyAccounts redesign r2 - DRAFT, not compiled, not deployed.
 // Service Script CMBillDtl (plug-in script) -&gt; IWS operation getBillDetails.
-// Input accountId + billId. CMChkBillAcct first proves the bill is a completed
+// Input accountId + billId. CMChkBillAct first proves the bill is a completed
 // bill of this account; otherwise &quot;not found&quot;.
 // The bill figures use CM-ScmLkdAcc's services, unchanged: late fees [160-168],
 // adjustments [170-175], bill amount [177-181], previous balance [183-189],
 // payment [191-195], wastewater charges [217-262], PDF URL [264-279].
 // Fix: C1-BILLSEGM was read with rows 1-3 only [219-220], so a wastewater
 // segment beyond the third was never found. r2 reads up to 99 rows.
-// Data areas: CMChkBillAcct, CMGetBillAdj, C1-BILLBSFT, CMGetPrevBal,
+// Data areas: CMChkBillAct, CMGetBillAdj, C1-BILLBSFT, CMGetPrevBal,
 // CMGetBillPayments, C1-BILLSEGM, C1-BillSegmentPhysicalBO, CmOnlBillDsp,
 // F1-ExecuteScriptInNewSession.
 10: edit data
@@ -2603,11 +2835,11 @@ end-edit;
      end-if;
 
      //JBITIC r2 - ownership check and bill dates
-       move null to &quot;CMChkBillAcct&quot;;
-       move &quot;$accountId&quot; to &quot;CMChkBillAcct/input/accountId&quot;;
-       move &quot;$billId&quot; to &quot;CMChkBillAcct/input/billId&quot;;
-       invokeSS 'CMChkBillAcct' using &quot;CMChkBillAcct&quot;;
-       if(&quot;string(CMChkBillAcct/output/isAccountBill) != 'true'&quot;)
+       move null to &quot;CMChkBillAct&quot;;
+       move &quot;$accountId&quot; to &quot;CMChkBillAct/input/accountId&quot;;
+       move &quot;$billId&quot; to &quot;CMChkBillAct/input/billId&quot;;
+       invokeSS 'CMChkBillAct' using &quot;CMChkBillAct&quot;;
+       if(&quot;string(CMChkBillAct/output/isAccountBill) != 'true'&quot;)
            move 'Bill not found for this account' to &quot;parm/errorInformation/errorMessage&quot;;
            move 'true' to &quot;parm/errorInformation/isInError&quot;;
            terminate;
@@ -2615,10 +2847,10 @@ end-edit;
 
        move &quot;$accountId&quot; to &quot;parm/output/accountId&quot;;
        move &quot;$billId&quot; to &quot;parm/output/billId&quot;;
-       move &quot;CMChkBillAcct/output/billDate&quot; to &quot;parm/output/billDate&quot;;
-       move &quot;CMChkBillAcct/output/dueDate&quot; to &quot;parm/output/dueDate&quot;;
-       move &quot;CMChkBillAcct/output/billStartDt&quot; to &quot;parm/output/billStartDt&quot;;
-       move &quot;CMChkBillAcct/output/billEndDt&quot; to &quot;parm/output/billEndDt&quot;;
+       move &quot;CMChkBillAct/output/billDate&quot; to &quot;parm/output/billDate&quot;;
+       move &quot;CMChkBillAct/output/dueDate&quot; to &quot;parm/output/dueDate&quot;;
+       move &quot;CMChkBillAct/output/billStartDt&quot; to &quot;parm/output/billStartDt&quot;;
+       move &quot;CMChkBillAct/output/billEndDt&quot; to &quot;parm/output/billEndDt&quot;;
 
      // Late Fees                                                    [160-168]
        move &quot;$billId&quot; to &quot;CMGetBillAdj/billId&quot;;
@@ -2729,7 +2961,7 @@ end-edit;
             &lt;category dataType=&quot;number&quot;/&gt;
             &lt;number dataType=&quot;number&quot;/&gt;
         &lt;/errorReference&gt;
-        &lt;errorMessage dataType=&quot;string&quot; maxLength=&quot;254&quot;/&gt;
+        &lt;errorMessage dataType=&quot;string&quot;/&gt;
     &lt;/errorInformation&gt;
 &lt;/schema&gt;
 </pre>
@@ -2738,8 +2970,8 @@ end-edit;
                     <div
                         class="panel"
                         role="tabpanel"
-                        id="code-p-cmchkbillacct"
-                        aria-labelledby="code-t-cmchkbillacct"
+                        id="code-p-cmchkbillact"
+                        aria-labelledby="code-t-cmchkbillact"
                         hidden
                     >
                         <p class="note">
@@ -2750,7 +2982,7 @@ end-edit;
                             <summary>
                                 Groovy
                                 <span class="mono soft"
-                                    >scripts/CMChkBillAcct.groovy</span
+                                    >scripts/CMChkBillAct.groovy</span
                                 >
                             </summary>
                             <pre class="code">
@@ -2760,7 +2992,7 @@ import com.splwg.base.api.sql.SQLResultRow
 
 /*
  * JBITIC - CM-MyAccounts redesign r2 - DRAFT, not compiled, not deployed.
- * Service Script CMChkBillAcct (Groovy). Called by CMBillDtl.
+ * Service Script CMChkBillAct (Groovy). Called by CMBillDtl.
  * isAccountBill = true only when the bill is a completed bill (BILL_STAT_FLG 'C')
  * of the given account. Also returns the bill and due dates and the service
  * period. The only new SQL in this redesign: no existing business service
@@ -2769,7 +3001,7 @@ import com.splwg.base.api.sql.SQLResultRow
  * Verified: CI_BILL.BILL_ID/ACCT_ID/BILL_STAT_FLG/BILL_DT/DUE_DT (verified query
  * catalog). NOT verified: CI_BSEG.START_DT/END_DT/BSEG_STAT_FLG (OI-06).
  */
-class CMChkBillAcct extends GenericGroovyObject {
+class CMChkBillAct extends GenericGroovyObject {
 
     public void invoke() {
         move 'false', 'parm/output/isAccountBill'
@@ -2789,7 +3021,7 @@ class CMChkBillAcct extends GenericGroovyObject {
              WHERE B.BILL_ID = :billId
                AND B.ACCT_ID = :acctId
                AND B.BILL_STAT_FLG = 'C'
-        ''', 'CMChkBillAcct bill ownership')
+        ''', 'CMChkBillAct bill ownership')
         try {
             q.bindString('billId', billId, 'BILL_ID')
             q.bindString('acctId', accountId, 'ACCT_ID')
@@ -2815,7 +3047,7 @@ class CMChkBillAcct extends GenericGroovyObject {
                             <summary>
                                 Schema
                                 <span class="mono soft"
-                                    >schemas/CMChkBillAcct.schema.xml</span
+                                    >schemas/CMChkBillAct.schema.xml</span
                                 >
                             </summary>
                             <pre class="code">
@@ -2864,9 +3096,8 @@ class CMChkBillAcct extends GenericGroovyObject {
                                 <tr>
                                     <td>Bill ownership</td>
                                     <td>
-                                        getBillDetails first calls
-                                        CMChkBillAcct: the bill must be a
-                                        completed bill (<code
+                                        getBillDetails first calls CMChkBillAct:
+                                        the bill must be a completed bill (<code
                                             >BILL_STAT_FLG = 'C'</code
                                         >) of the same account.
                                     </td>
@@ -2908,7 +3139,7 @@ class CMChkBillAcct extends GenericGroovyObject {
                                     <td>
                                         Service names, data area paths and rules
                                         are copied from CM-ScmLkdAcc and
-                                        CMLinkedAcct. CMChkBillAcct’s Groovy
+                                        CMLinkedAcct. CMChkBillAct’s Groovy
                                         methods (<code>move</code>,
                                         <code>evalString</code>,
                                         <code>bindString</code>,
@@ -2923,7 +3154,7 @@ class CMChkBillAcct extends GenericGroovyObject {
                                     <td>Not yet verified</td>
                                     <td>
                                         <code>CI_BSEG</code> period columns in
-                                        CMChkBillAcct (OI-06), the CMGetAcctBls
+                                        CMChkBillAct (OI-06), the CMGetAcctBls
                                         data area paths (OI-04), and the bill
                                         services with a bill other than the
                                         latest (OI-05).
@@ -3000,7 +3231,7 @@ class CMChkBillAcct extends GenericGroovyObject {
                                 <tr>
                                     <td class="m id">OI-06</td>
                                     <td>
-                                        CMChkBillAcct’s CI_BSEG period columns.
+                                        CMChkBillAct’s CI_BSEG period columns.
                                         For the latest bill, compare with
                                         CMGetLatestComBill.
                                     </td>

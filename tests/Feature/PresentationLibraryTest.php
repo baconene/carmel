@@ -75,7 +75,7 @@ class PresentationLibraryTest extends TestCase
                 ->where('presentations.1.public', true)
                 ->where('presentations.1.slides', null)
                 ->where('presentations.2.slug', 'cm-myaccounts-accountsandservices-redesign')
-                ->where('presentations.2.public', false));
+                ->where('presentations.2.public', true));
     }
 
     public function test_toggle_validates_input_and_unknown_slugs(): void
@@ -166,15 +166,14 @@ class PresentationLibraryTest extends TestCase
         $this->assertStringNotContainsString('oracleindustry.com', $html);
     }
 
-    public function test_accountsandservices_redesign_is_private_by_default(): void
+    public function test_accountsandservices_redesign_is_public(): void
     {
-        $this->get('/docs/cm-myaccounts-accountsandservices-redesign')->assertNotFound();
-
-        $this->actingAs(User::factory()->create())
-            ->get('/docs/cm-myaccounts-accountsandservices-redesign')
+        $this->get('/docs/cm-myaccounts-accountsandservices-redesign')
             ->assertOk()
             ->assertSee('accountsAndServices, split into links', false)
-            ->assertSee('CMChkBillAcct', false);
+            ->assertSee('CMChkBillAct', false)
+            ->assertSee('How CM-MyAccounts is set up after the change', false)
+            ->assertSee('/accountsAndServicesV2', false);
     }
 
     public function test_accountsandservices_redesign_uses_only_example_data(): void
