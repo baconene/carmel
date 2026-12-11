@@ -3368,7 +3368,7 @@ class CMAcctBlLst extends GenericGroovyObject {
             q.bindBigInteger('fromRow', BigInteger.valueOf((page - 1) * 10L))
             q.bindBigInteger('toRow',   BigInteger.valueOf(page * 10L))
             int count = 0
-            long total = 0
+            long total = 0L
             for (SQLResultRow r : q.list()) {
                 total = Long.parseLong(clean(r.getString('TOTAL_BILLS')) ?: '0')
                 move clean(r.getString('BILL_ID')),  'parm/output/+bills/billId'
@@ -3379,7 +3379,8 @@ class CMAcctBlLst extends GenericGroovyObject {
                 count++
             }
             if (count == 0 &amp;&amp; page &gt; 1) total = countBills(accountId)
-            long pages = (total + 9) / 10
+            // Math.floorDiv keeps long: Groovy '/' returns BigDecimal (static type check)
+            long pages = Math.floorDiv(total + 9L, 10L)
             move String.valueOf(count), 'parm/output/billCount'
             move String.valueOf(total), 'parm/output/totalBills'
             move String.valueOf(pages), 'parm/output/totalPages'
@@ -3388,8 +3389,8 @@ class CMAcctBlLst extends GenericGroovyObject {
         } finally { q.close() }
     }
 
-    // A page past the end returns no rows, so the total comes from a count.
     private long countBills(String accountId) {
+        // A page past the end returns no rows, so the total comes from a count.
         PreparedStatementQuery c = createPreparedStatement('''
             SELECT COUNT(*) AS TOTAL_BILLS FROM CI_BILL B
              WHERE B.ACCT_ID = :acctId AND B.BILL_STAT_FLG = 'C'
@@ -3397,12 +3398,12 @@ class CMAcctBlLst extends GenericGroovyObject {
         try {
             c.bindString('acctId', accountId, 'ACCT_ID')
             SQLResultRow r = c.firstRow()
-            return r == null ? 0 : Long.parseLong(clean(r.getString('TOTAL_BILLS')) ?: '0')
+            return r == null ? 0L : Long.parseLong(clean(r.getString('TOTAL_BILLS')) ?: '0')
         } finally { c.close() }
     }
 
-    // page: 1-based, default 1, at most 9999.
     private int requestedPage() {
+        // page: 1-based, default 1, at most 9999.
         String raw = clean(evalString('parm/input/page'))
         if (raw == null || !(raw ==~ /\d{1,4}/)) return 1
         int n = Integer.parseInt(raw)
