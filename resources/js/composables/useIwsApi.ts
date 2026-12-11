@@ -6,6 +6,7 @@ import type {
     IwsRunSummary,
     IwsService,
     IwsTestCase,
+    KeyValue,
     TestCaseDraft,
 } from '@/types/iws';
 
@@ -59,13 +60,6 @@ async function request<T>(
     return data as T;
 }
 
-type EnvironmentPayload = Partial<
-    Omit<IwsEnvironment, 'id' | 'has_password'>
-> & {
-    password?: string | null;
-    clear_password?: boolean;
-};
-
 type ServicePayload = Partial<
     Omit<IwsService, 'id' | 'computed_path' | 'test_cases'>
 >;
@@ -74,12 +68,14 @@ export function useIwsApi() {
     return {
         bootstrap: () => request<IwsBootstrap>('GET', '/bootstrap'),
 
-        saveEnvironment: (id: number | null, payload: EnvironmentPayload) =>
-            id
-                ? request<IwsEnvironment>('PUT', `/environments/${id}`, payload)
-                : request<IwsEnvironment>('POST', '/environments', payload),
-        deleteEnvironment: (id: number) =>
-            request('DELETE', `/environments/${id}`),
+        // environments are managed in Settings > Environments; the tester
+        // only edits each environment's {{variables}}
+        saveVariables: (environmentId: number, variables: KeyValue | null) =>
+            request<IwsEnvironment>(
+                'PUT',
+                `/environments/${environmentId}/variables`,
+                { variables },
+            ),
 
         saveService: (id: number | null, payload: ServicePayload) =>
             id

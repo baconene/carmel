@@ -112,6 +112,7 @@ export interface IwsPreview {
 
 export interface IwsBootstrap {
     environments: IwsEnvironment[];
+    current_environment_id: number | null;
     services: IwsService[];
     runs: IwsRunSummary[];
     meta: {

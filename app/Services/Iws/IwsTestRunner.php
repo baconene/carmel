@@ -2,7 +2,7 @@
 
 namespace App\Services\Iws;
 
-use App\Models\IwsEnvironment;
+use App\Models\Environment;
 use App\Models\IwsService;
 use App\Models\IwsTestCase;
 use App\Models\IwsTestRun;
@@ -28,7 +28,7 @@ class IwsTestRunner
     public function run(
         IwsService $service,
         array $definition,
-        IwsEnvironment $environment,
+        Environment $environment,
         ?IwsTestCase $testCase = null,
         ?int $userId = null,
     ): IwsTestRun {

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Settings\EnvironmentController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
 use Illuminate\Auth\Middleware\RequirePassword;
@@ -24,6 +25,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('user-password.update');
 
     Route::inertia('settings/appearance', 'settings/Appearance')->name('appearance.edit');
+
+    // Environments: global CCS connection settings + the user's current environment
+    Route::get('settings/environments', [EnvironmentController::class, 'index'])->name('environments.index');
+    Route::put('settings/environments/active', [EnvironmentController::class, 'activate'])->name('environments.activate');
+    Route::post('settings/environments', [EnvironmentController::class, 'store'])->name('environments.store');
+    Route::put('settings/environments/{environment}', [EnvironmentController::class, 'update'])->name('environments.update');
+    Route::delete('settings/environments/{environment}', [EnvironmentController::class, 'destroy'])->name('environments.destroy');
 });
 
 Route::get('.well-known/passkey-endpoints', function () {

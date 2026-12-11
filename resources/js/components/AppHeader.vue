@@ -3,6 +3,7 @@ import { usePage } from '@inertiajs/vue3';
 import { Search } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import Breadcrumbs from '@/components/Breadcrumbs.vue';
+import EnvironmentSwitcher from '@/components/EnvironmentSwitcher.vue';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -59,8 +60,9 @@ async function handleSearch(query: string) {
                     </div>
                 </div>
 
-                <!-- User Menu -->
-                <div class="ml-auto">
+                <!-- Current environment + user menu -->
+                <div class="ml-auto flex items-center gap-3">
+                    <EnvironmentSwitcher />
                     <DropdownMenu>
                         <DropdownMenuTrigger :as-child="true">
                             <Button

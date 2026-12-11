@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Environment;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -41,6 +42,11 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user(),
             ],
+            // the CCS environment the user is working against (shown in the header)
+            'environment' => fn () => $request->user() ? [
+                'current' => Environment::current($request->user())?->summary(),
+                'options' => Environment::ordered()->get()->map->summary()->values(),
+            ] : null,
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }

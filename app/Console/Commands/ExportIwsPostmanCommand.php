@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\Models\IwsEnvironment;
+use App\Models\Environment;
 use App\Models\IwsService;
 use App\Support\Iws\PostmanExporter;
 use Illuminate\Console\Command;
@@ -38,7 +38,7 @@ class ExportIwsPostmanCommand extends Command
             ])->all();
 
             $files = ['Carmel-IWS.postman_collection.json' => PostmanExporter::collection($services)];
-            foreach (IwsEnvironment::orderBy('name')->get() as $env) {
+            foreach (Environment::orderBy('name')->get() as $env) {
                 $files[Str::slug($env->name).'.postman_environment.json'] = PostmanExporter::environment(
                     $env->only(['name', 'base_url', 'username', 'variables', 'is_production']),
                 );

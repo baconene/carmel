@@ -1,22 +1,28 @@
 <script setup lang="ts">
-import { Download, Plus, Save, Trash2 } from '@lucide/vue';
+import { CircleCheck, Plus, Save, Trash2 } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import KeyValueEditor from '@/components/iws/KeyValueEditor.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { ApiError, useIwsApi } from '@/composables/useIwsApi';
+import {
+    EnvironmentApiError,
+    useEnvironments,
+} from '@/composables/useEnvironments';
 import type { IwsEnvironment, KeyValue } from '@/types/iws';
 
-const props = defineProps<{ environments: IwsEnvironment[] }>();
+const props = defineProps<{
+    environments: IwsEnvironment[];
+    currentId: number | null;
+}>();
 const emit = defineEmits<{
     saved: [env: IwsEnvironment];
     deleted: [id: number];
+    activate: [id: number];
 }>();
 
-const api = useIwsApi();
-const VAR_TOKEN = '{' + '{name}' + '}';
+const api = useEnvironments();
 
 type Form = {
     id: number | null;
@@ -28,7 +34,6 @@ type Form = {
     has_password: boolean;
     verify_ssl: boolean;
     timeout_seconds: number;
-    variables: KeyValue | null;
     default_headers: KeyValue | null;
     notes: string;
     is_default: boolean;
@@ -45,14 +50,15 @@ const blank = (): Form => ({
     has_password: false,
     verify_ssl: true,
     timeout_seconds: 60,
-    variables: { personId: '', accountId: '' },
     default_headers: {},
     notes: '',
     is_default: false,
     is_production: false,
 });
 
-const selectedId = ref<number | null>(props.environments[0]?.id ?? null);
+const selectedId = ref<number | null>(
+    props.currentId ?? props.environments[0]?.id ?? null,
+);
 const form = ref<Form>(blank());
 const errors = ref<Record<string, string[]>>({});
 const saving = ref(false);
@@ -72,7 +78,6 @@ function load(env: IwsEnvironment | undefined) {
               has_password: env.has_password,
               verify_ssl: env.verify_ssl,
               timeout_seconds: env.timeout_seconds,
-              variables: { ...(env.variables ?? {}) },
               default_headers: { ...(env.default_headers ?? {}) },
               notes: env.notes ?? '',
               is_default: env.is_default,
@@ -92,15 +97,19 @@ async function save() {
     errors.value = {};
 
     try {
-        const { id, ...rest } = form.value;
-        const payload = { ...rest, has_password: undefined };
-        const env = await api.saveEnvironment(id, payload);
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        const { id, has_password, ...payload } = form.value;
+        const env = await api.save(id, {
+            ...payload,
+            username: payload.username || null,
+            notes: payload.notes || null,
+        });
         emit('saved', env);
         selectedId.value = env.id;
         load(env);
         message.value = 'Saved.';
     } catch (e) {
-        if (e instanceof ApiError) {
+        if (e instanceof EnvironmentApiError) {
             errors.value = e.errors;
             message.value = e.message;
         }
@@ -113,13 +122,13 @@ async function remove() {
     if (
         !form.value.id ||
         !confirm(
-            `Delete environment ${form.value.name}? Its run history is kept.`,
+            `Delete environment ${form.value.name}? Its IWS run history is kept.`,
         )
     ) {
         return;
     }
 
-    await api.deleteEnvironment(form.value.id);
+    await api.remove(form.value.id);
     emit('deleted', form.value.id);
     selectedId.value =
         props.environments.find((e) => e.id !== form.value.id)?.id ?? null;
@@ -142,7 +151,20 @@ function startNew() {
                 :class="{ 'bg-accent font-medium': env.id === selectedId }"
                 @click="selectedId = env.id"
             >
-                <span class="truncate">{{ env.name }}</span>
+                <span class="flex min-w-0 items-center gap-1.5">
+                    <span
+                        class="size-2 shrink-0 rounded-full"
+                        :class="
+                            env.id === currentId
+                                ? env.is_production
+                                    ? 'bg-red-500'
+                                    : 'bg-emerald-500'
+                                : 'bg-transparent'
+                        "
+                        :title="env.id === currentId ? 'In use' : undefined"
+                    />
+                    <span class="truncate">{{ env.name }}</span>
+                </span>
                 <Badge v-if="env.is_production" variant="destructive"
                     >PROD</Badge
                 >
@@ -240,20 +262,6 @@ function startNew() {
 
             <div class="space-y-1.5">
                 <Label
-                    >Variables
-                    <span class="font-normal text-muted-foreground"
-                        >used as {{ VAR_TOKEN }}</span
-                    ></Label
-                >
-                <KeyValueEditor
-                    v-model="form.variables"
-                    key-placeholder="personId"
-                    value-placeholder="1234567890"
-                />
-            </div>
-
-            <div class="space-y-1.5">
-                <Label
                     >Default headers
                     <span class="font-normal text-muted-foreground"
                         >sent on every request</span
@@ -281,13 +289,18 @@ function startNew() {
                     ><Save /> {{ isNew ? 'Create' : 'Save' }}</Button
                 >
                 <Button
-                    v-if="!isNew"
-                    as="a"
+                    v-if="!isNew && form.id !== currentId"
+                    type="button"
                     variant="outline"
-                    :href="api.environmentUrl(form.id!)"
+                    @click="emit('activate', form.id!)"
                 >
-                    <Download /> Postman environment
+                    <CircleCheck /> Use this environment
                 </Button>
+                <span
+                    v-else-if="!isNew"
+                    class="inline-flex items-center gap-1 text-sm text-emerald-600"
+                    ><CircleCheck class="size-4" /> In use</span
+                >
                 <Button
                     v-if="!isNew"
                     type="button"
@@ -301,7 +314,9 @@ function startNew() {
             </div>
             <p class="text-xs text-muted-foreground">
                 Passwords are stored encrypted, never sent back to the browser,
-                and never included in Postman exports.
+                and never included in Postman exports. Request variables
+                (personId, accountId, …) are edited per environment in the IWS
+                API Tester.
             </p>
         </form>
     </div>

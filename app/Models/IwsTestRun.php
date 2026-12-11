@@ -59,9 +59,9 @@ class IwsTestRun extends Model
         return $this->belongsTo(IwsTestCase::class, 'iws_test_case_id');
     }
 
-    /** @return BelongsTo<IwsEnvironment, $this> */
+    /** @return BelongsTo<Environment, $this> */
     public function environment(): BelongsTo
     {
-        return $this->belongsTo(IwsEnvironment::class, 'iws_environment_id');
+        return $this->belongsTo(Environment::class, 'iws_environment_id');
     }
 }

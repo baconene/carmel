@@ -2,7 +2,7 @@
 
 namespace Database\Seeders;
 
-use App\Models\IwsEnvironment;
+use App\Models\Environment;
 use App\Models\IwsService;
 use App\Models\IwsTestCase;
 use Illuminate\Database\Seeder;
@@ -20,7 +20,7 @@ class IwsTesterSeeder extends Seeder
         $seed = require database_path('data/iws_tester_seed.php');
 
         foreach ($seed['environments'] as $env) {
-            IwsEnvironment::firstOrCreate(
+            Environment::firstOrCreate(
                 ['name' => $env['name']],
                 $env + $seed['environment_defaults'],
             );

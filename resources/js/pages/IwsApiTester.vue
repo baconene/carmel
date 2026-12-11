@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head } from '@inertiajs/vue3';
+import { Head, Link } from '@inertiajs/vue3';
 import {
     CheckCircle2,
     ChevronDown,
@@ -13,6 +13,7 @@ import {
     PlayCircle,
     Plus,
     Save,
+    Settings2,
     Trash2,
     Upload,
     Webhook,
@@ -21,13 +22,13 @@ import {
 } from '@lucide/vue';
 import { computed, onMounted, ref, watch } from 'vue';
 import AssertionEditor from '@/components/iws/AssertionEditor.vue';
-import EnvironmentManager from '@/components/iws/EnvironmentManager.vue';
 import KeyValueEditor from '@/components/iws/KeyValueEditor.vue';
 import ResponseViewer from '@/components/iws/ResponseViewer.vue';
 import ServiceForm from '@/components/iws/ServiceForm.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { useEnvironments } from '@/composables/useEnvironments';
 import { ApiError, useIwsApi } from '@/composables/useIwsApi';
 import { linkToDraft } from '@/lib/iwsLinks';
 import type { ResponseLink } from '@/lib/iwsLinks';
@@ -39,6 +40,7 @@ import type {
     IwsRunSummary,
     IwsService,
     IwsTestCase,
+    KeyValue,
     TestCaseDraft,
 } from '@/types/iws';
 
@@ -51,6 +53,8 @@ defineOptions({
 });
 
 const api = useIwsApi();
+// the environment is a global setting, chosen in the app header
+const globalEnv = useEnvironments();
 
 // ---- state ------------------------------------------------------------
 const loading = ref(true);
@@ -59,8 +63,10 @@ const environments = ref<IwsEnvironment[]>([]);
 const services = ref<IwsService[]>([]);
 const runs = ref<IwsRunSummary[]>([]);
 
-const view = ref<'tester' | 'environments' | 'history'>('tester');
-const environmentId = ref<number | null>(null);
+const view = ref<'tester' | 'variables' | 'history'>('tester');
+const environmentId = computed<number | null>(
+    () => globalEnv.current.value?.id ?? null,
+);
 const serviceId = ref<number | null>(null);
 const expanded = ref<Record<number, boolean>>({});
 const editingService = ref<IwsService | 'new' | null>(null);
@@ -113,6 +119,7 @@ const activeTabKey = ref(1);
 const runningTabKey = ref<number | null>(null);
 
 const BASE_URL_TOKEN = '{' + '{baseUrl}' + '}';
+const VAR_TOKEN = '{' + '{name}' + '}';
 const METHODS: HttpMethod[] = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
 
 const currentService = computed(
@@ -258,10 +265,6 @@ async function load() {
         environments.value = data.environments;
         services.value = data.services;
         runs.value = data.runs;
-        environmentId.value ??=
-            data.environments.find((e) => e.is_default)?.id ??
-            data.environments[0]?.id ??
-            null;
 
         if (!serviceId.value && data.services[0]) {
             serviceId.value = data.services[0].id;
@@ -618,29 +621,61 @@ function onServiceDeleted(id: number) {
     editingService.value = null;
 }
 
-function onEnvSaved(env: IwsEnvironment) {
-    const i = environments.value.findIndex((e) => e.id === env.id);
+// ---- environment variables ------------------------------------------
+// Connection settings live in Settings > Environments; here we only edit the
+// {{variables}} of the environment currently in use.
+const varsDraft = ref<KeyValue | null>(null);
+const varsSaving = ref(false);
+const varsMessage = ref('');
+const varsDirty = computed(
+    () =>
+        JSON.stringify(varsDraft.value ?? {}) !==
+        JSON.stringify(currentEnv.value?.variables ?? {}),
+);
 
-    if (env.is_default) {
-        environments.value.forEach((e) => (e.is_default = false));
+// reset the editor when the environment in use changes (or first loads)
+watch(
+    () => currentEnv.value?.id,
+    () => {
+        varsDraft.value = { ...(currentEnv.value?.variables ?? {}) };
+        varsMessage.value = '';
+    },
+    { immediate: true },
+);
+
+async function saveVariables() {
+    if (!currentEnv.value) {
+        return;
     }
 
-    if (i >= 0) {
-        environments.value[i] = env;
-    } else {
-        environments.value.push(env);
-    }
+    varsSaving.value = true;
+    varsMessage.value = '';
 
-    environmentId.value ??= env.id;
+    try {
+        const saved = await api.saveVariables(
+            currentEnv.value.id,
+            varsDraft.value,
+        );
+        const i = environments.value.findIndex((e) => e.id === saved.id);
+
+        if (i >= 0) {
+            environments.value[i] = saved;
+        }
+
+        varsMessage.value = 'Saved.';
+    } catch (e) {
+        varsMessage.value = e instanceof ApiError ? e.message : 'Save failed';
+    } finally {
+        varsSaving.value = false;
+    }
 }
 
-function onEnvDeleted(id: number) {
-    environments.value = environments.value.filter((e) => e.id !== id);
-
-    if (environmentId.value === id) {
-        environmentId.value = environments.value[0]?.id ?? null;
+// an environment added in Settings (or another tab) isn't in our list yet
+watch(environmentId, async (id) => {
+    if (id && !loading.value && !currentEnv.value) {
+        environments.value = (await api.bootstrap()).environments;
     }
-}
+});
 
 function formatBody() {
     if (!draft.value?.body) {
@@ -716,18 +751,21 @@ const textareaClass =
             </div>
 
             <div class="ml-auto flex flex-wrap items-center gap-2">
-                <label class="text-xs text-muted-foreground" for="env-select"
-                    >Environment</label
+                <span class="text-xs text-muted-foreground"
+                    >Running against</span
                 >
-                <select
-                    id="env-select"
-                    v-model="environmentId"
-                    class="h-9 rounded-md border border-input bg-transparent px-3 text-sm shadow-xs dark:bg-input/30"
+                <span
+                    v-if="currentEnv"
+                    class="rounded-md border px-2 py-1 text-sm font-medium"
+                    :title="currentEnv.base_url"
+                    >{{ currentEnv.name }}</span
                 >
-                    <option v-for="e in environments" :key="e.id" :value="e.id">
-                        {{ e.name }}{{ e.is_production ? ' (PROD)' : '' }}
-                    </option>
-                </select>
+                <Link
+                    v-else
+                    href="/settings/environments"
+                    class="text-sm text-destructive underline"
+                    >Set up an environment</Link
+                >
                 <Badge v-if="currentEnv?.is_production" variant="destructive"
                     >PRODUCTION</Badge
                 >
@@ -757,8 +795,8 @@ const textareaClass =
                 v-for="t in [
                     { id: 'tester', label: 'Tester' },
                     {
-                        id: 'environments',
-                        label: `Environments (${environments.length})`,
+                        id: 'variables',
+                        label: `Variables (${Object.keys(currentEnv?.variables ?? {}).length})`,
                     },
                     { id: 'history', label: 'Run history' },
                 ] as const"
@@ -781,13 +819,55 @@ const textareaClass =
             {{ loadError }}
         </div>
 
-        <!-- ENVIRONMENTS -->
-        <EnvironmentManager
-            v-else-if="view === 'environments'"
-            :environments="environments"
-            @saved="onEnvSaved"
-            @deleted="onEnvDeleted"
-        />
+        <!-- VARIABLES (of the environment in use) -->
+        <div v-else-if="view === 'variables'" class="max-w-3xl space-y-4">
+            <div v-if="!currentEnv" class="text-sm text-muted-foreground">
+                No environment is in use.
+                <Link href="/settings/environments" class="underline"
+                    >Set one up in Settings</Link
+                >.
+            </div>
+            <template v-else>
+                <div class="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                        <h2 class="font-medium">
+                            Variables for {{ currentEnv.name }}
+                            <Badge
+                                v-if="currentEnv.is_production"
+                                variant="destructive"
+                                >PROD</Badge
+                            >
+                        </h2>
+                        <p class="text-xs text-muted-foreground">
+                            Used in requests as {{ VAR_TOKEN }}.
+                            {{ BASE_URL_TOKEN }} comes from the environment's
+                            base URL. Switch environments in the header to edit
+                            another environment's values.
+                        </p>
+                    </div>
+                    <Button as-child variant="ghost" size="sm">
+                        <Link href="/settings/environments"
+                            ><Settings2 /> Connection settings</Link
+                        >
+                    </Button>
+                </div>
+                <KeyValueEditor
+                    v-model="varsDraft"
+                    key-placeholder="personId"
+                    value-placeholder="1234567890"
+                />
+                <div class="flex items-center gap-2">
+                    <Button
+                        :disabled="varsSaving || !varsDirty"
+                        @click="saveVariables"
+                        ><Save /> Save variables</Button
+                    >
+                    <span class="text-sm text-muted-foreground">{{
+                        varsMessage
+                    }}</span>
+                </div>
+            </template>
+        </div>
 
         <!-- HISTORY -->
         <div

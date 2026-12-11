@@ -26,9 +26,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->group(function () {
             Route::get('bootstrap', 'bootstrap')->name('bootstrap');
 
-            Route::post('environments', 'storeEnvironment')->name('environments.store');
-            Route::put('environments/{environment}', 'updateEnvironment')->name('environments.update');
-            Route::delete('environments/{environment}', 'destroyEnvironment')->name('environments.destroy');
+            // environments themselves are managed in Settings > Environments;
+            // the tester only edits each environment's {{variables}}
+            Route::put('environments/{environment}/variables', 'updateVariables')->name('environments.variables');
 
             Route::post('services', 'storeService')->name('services.store');
             Route::put('services/{service}', 'updateService')->name('services.update');

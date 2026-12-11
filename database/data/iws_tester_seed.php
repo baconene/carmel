@@ -17,7 +17,7 @@ use App\Support\Iws\OpenApiImporter;
 $spec = json_decode((string) file_get_contents(__DIR__.'/../../docs/iws/openapi/CM-MyAccounts.json'), true);
 $imported = OpenApiImporter::import($spec);
 
-// No real hosts in this public repo: set the base URLs in the tool (Environments tab).
+// No real hosts in this public repo: set the base URLs in Settings > Environments.
 $host = 'https://ccs-host.example.invalid/TENANT';
 
 $noCrash = [

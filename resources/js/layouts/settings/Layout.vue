@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
+import { computed } from 'vue';
 import Heading from '@/components/Heading.vue';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
@@ -23,16 +24,23 @@ const sidebarNavItems: NavItem[] = [
         title: 'Appearance',
         href: editAppearance(),
     },
+    {
+        title: 'Environments',
+        href: '/settings/environments',
+    },
 ];
 
 const { isCurrentOrParentUrl } = useCurrentUrl();
+
+// Environments has a list + form side by side, so it needs more room
+const wide = computed(() => isCurrentOrParentUrl('/settings/environments'));
 </script>
 
 <template>
     <div class="px-4 py-6">
         <Heading
             title="Settings"
-            description="Manage your profile and account settings"
+            description="Manage your profile, account and application settings"
         />
 
         <div class="flex flex-col lg:flex-row lg:space-x-12">
@@ -61,8 +69,11 @@ const { isCurrentOrParentUrl } = useCurrentUrl();
 
             <Separator class="my-6 lg:hidden" />
 
-            <div class="flex-1 md:max-w-2xl">
-                <section class="max-w-xl space-y-12">
+            <div class="flex-1" :class="wide ? 'min-w-0' : 'md:max-w-2xl'">
+                <section
+                    class="space-y-12"
+                    :class="wide ? 'max-w-5xl' : 'max-w-xl'"
+                >
                     <slot />
                 </section>
             </div>

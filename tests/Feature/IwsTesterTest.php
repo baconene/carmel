@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\IwsEnvironment;
+use App\Models\Environment;
 use App\Models\IwsService;
 use App\Models\IwsTestCase;
 use App\Models\IwsTestRun;
@@ -12,7 +12,6 @@ use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -29,9 +28,9 @@ class IwsTesterTest extends TestCase
         $this->withoutMiddleware(ValidateCsrfToken::class);
     }
 
-    private function env(array $overrides = []): IwsEnvironment
+    private function env(array $overrides = []): Environment
     {
-        return IwsEnvironment::create($overrides + [
+        return Environment::create($overrides + [
             'name' => 'CARMEL-DEV',
             'base_url' => 'https://ccs.test/ouaf/',
             'username' => 'SYSUSER',
@@ -81,50 +80,35 @@ class IwsTesterTest extends TestCase
         $this->assertSame(1, IwsService::count());
         $this->assertSame(14, IwsTestCase::count());
         $this->assertSame(3, IwsTestCase::where('is_mutating', true)->count());
-        $this->assertTrue(IwsEnvironment::where('name', 'CARMEL-PROD')->value('is_production'));
-        $this->assertSame(2, IwsEnvironment::count());
+        $this->assertTrue(Environment::where('name', 'CARMEL-PROD')->value('is_production'));
+        $this->assertSame(2, Environment::count());
     }
 
-    public function test_environment_password_is_encrypted_hidden_and_preserved(): void
+    public function test_tester_edits_only_the_variables_of_an_environment(): void
     {
         $this->actingAs(User::factory()->create());
+        $env = $this->env();
 
-        $id = $this->postJson(self::API.'/environments', [
-            'name' => 'CARMEL-TEST',
-            'base_url' => 'https://ccs.test/ouaf',
-            'username' => 'SYSUSER',
-            'password' => 'p@ss',
-        ])->assertCreated()
-            ->assertJsonMissingPath('password')
-            ->assertJsonPath('has_password', true)
-            ->json('id');
+        $this->putJson(self::API."/environments/{$env->id}/variables", [
+            'variables' => ['personId' => '999', 'accountId' => '42'],
+            'base_url' => 'https://evil.test', // ignored: connection settings live in Settings
+        ])->assertOk()->assertJsonPath('variables.accountId', '42');
 
-        $raw = DB::table('iws_environments')->where('id', $id)->value('password');
-        $this->assertNotSame('p@ss', $raw);
-        $this->assertSame('p@ss', IwsEnvironment::find($id)->password);
-
-        // blank password keeps the stored one
-        $this->putJson(self::API."/environments/{$id}", [
-            'name' => 'CARMEL-TEST', 'base_url' => 'https://ccs.test/ouaf', 'username' => 'OTHER', 'password' => '',
-        ])->assertOk()->assertJsonPath('has_password', true);
-        $this->assertSame('p@ss', IwsEnvironment::find($id)->password);
-
-        // explicit clear
-        $this->putJson(self::API."/environments/{$id}", [
-            'name' => 'CARMEL-TEST', 'base_url' => 'https://ccs.test/ouaf', 'clear_password' => true,
-        ])->assertOk()->assertJsonPath('has_password', false);
+        $fresh = $env->fresh();
+        $this->assertSame(['personId' => '999', 'accountId' => '42'], $fresh->variables);
+        $this->assertSame('https://ccs.test/ouaf/', $fresh->base_url);
     }
 
-    public function test_only_one_default_environment(): void
+    public function test_bootstrap_reports_the_users_current_environment(): void
     {
-        $this->actingAs(User::factory()->create());
-        $a = $this->env(['is_default' => true]);
+        $user = User::factory()->create();
+        $this->env(['is_default' => true]);
+        $test = $this->env(['name' => 'CARMEL-TEST']);
+        $user->forceFill(['active_environment_id' => $test->id])->save();
 
-        $this->postJson(self::API.'/environments', [
-            'name' => 'CARMEL-TEST', 'base_url' => 'https://ccs.test/ouaf', 'is_default' => true,
-        ])->assertCreated();
-
-        $this->assertFalse($a->fresh()->is_default);
+        $this->actingAs($user)->getJson(self::API.'/bootstrap')
+            ->assertOk()
+            ->assertJsonPath('current_environment_id', $test->id);
     }
 
     public function test_run_calls_ccs_with_basic_auth_and_records_a_passing_run(): void
@@ -221,7 +205,7 @@ class IwsTesterTest extends TestCase
     {
         $this->actingAs(User::factory()->create());
         $this->seed(IwsTesterSeeder::class);
-        $env = IwsEnvironment::where('name', 'CARMEL-TEST')->first();
+        $env = Environment::where('name', 'CARMEL-TEST')->first();
         $env->update(['base_url' => 'https://ccs.test/tenant/test/ccs']);
 
         Http::fake(['*' => Http::response(['output' => ['accountId' => '1']], 200)]);
@@ -240,7 +224,7 @@ class IwsTesterTest extends TestCase
     {
         $this->actingAs(User::factory()->create());
         $this->seed(IwsTesterSeeder::class);
-        $prod = IwsEnvironment::where('name', 'CARMEL-PROD')->first();
+        $prod = Environment::where('name', 'CARMEL-PROD')->first();
 
         Http::fake(['*' => Http::response(['output' => []], 200)]);
 
@@ -344,7 +328,7 @@ class IwsTesterTest extends TestCase
     {
         $this->actingAs(User::factory()->create());
         $this->seed(IwsTesterSeeder::class);
-        $env = IwsEnvironment::first();
+        $env = Environment::first();
         $env->update(['password' => 'super-secret']);
 
         $collection = $this->getJson(self::API.'/export/postman/collection?inline=1')

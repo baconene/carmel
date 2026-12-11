@@ -11,7 +11,9 @@ It lives in the tools app at **`/tools/iws-tester`**, and the same test set is e
 | Server-side runner: the browser never talks to CCS and never sees the password | `app/Services/Iws/IwsTestRunner.php` |
 | URL building, `{{variable}}` substitution, assertions, Postman export (plain PHP) | `app/Support/Iws/` |
 | JSON endpoints | `app/Http/Controllers/IwsTesterController.php`, routes under `tools/iws-tester/api` in `routes/web.php` |
-| Tables `iws_environments`, `iws_services`, `iws_test_cases`, `iws_test_runs` | `database/migrations/2026_12_10_010000_create_iws_tester_tables.php` |
+| Tables `iws_services`, `iws_test_cases`, `iws_test_runs` | `database/migrations/2026_12_10_010000_create_iws_tester_tables.php` |
+| Global `environments` table + each user's current environment (`users.active_environment_id`) | `database/migrations/2026_12_12_000000_make_environments_global.php`, `app/Models/Environment.php` |
+| Settings > Environments (connection settings, shared by the whole app) | `app/Http/Controllers/Settings/EnvironmentController.php`, `resources/js/pages/settings/Environments.vue` |
 | CM-MyAccounts OpenAPI spec (from CCS *View Specification*) | `docs/iws/openapi/CM-MyAccounts.json` |
 | Starter set generated from that spec: 9 operations + 5 negative cases, CARMEL-TEST and CARMEL-PROD | `database/data/iws_tester_seed.php` → `IwsTesterSeeder` |
 | OpenAPI → service + test cases importer | `app/Support/Iws/OpenApiImporter.php` (also the *Import* button) |
@@ -28,12 +30,18 @@ php artisan db:seed --class=IwsTesterSeeder   # idempotent; never overwrites edi
 
 Then open **IWS API Tester** in the sidebar.
 
-1. **Environments tab.**
+Environments are a **global setting**, not part of the tester: every screen uses the environment shown in the
+app header, and you switch it there. Any feature that calls CCS (the tester, and IWS-driven screens) should use
+`Environment::current($user)`.
+
+1. **Settings > Environments** (or *Manage environments* in the header switcher).
    - **CARMEL-TEST** and **CARMEL-PROD:** set the real base URL, `https://{host}/{tenant}/{domain}/ccs`. The repo is
-     public, so real hosts are never committed: enter them in the tool only. CARMEL-PROD is marked **Production**.
-   - **Both:** add an OUAF user and password, then fill in the test data variables (`accountId`, `startDt`,
-     `endDt`, `serviceAddress`, `email`, `idType`, `lastFourId`, `zipCode`, …).
-2. **Run all** (▶ next to CM-MyAccounts) on CARMEL-TEST. Look at the real responses, then tighten the
+     public, so real hosts are never committed: enter them in the app only. CARMEL-PROD is marked **Production**.
+   - **Both:** add an OUAF user and password.
+2. **Tester > Variables tab.** With an environment selected in the header, fill in its test data variables
+   (`accountId`, `startDt`, `endDt`, `serviceAddress`, `email`, `idType`, `lastFourId`, `zipCode`, …). Variables
+   stay per environment and are edited only here.
+3. **Run all** (▶ next to CM-MyAccounts) on CARMEL-TEST. Look at the real responses, then tighten the
    assertions, for example the actual `output.verified` value for the negative Verify Account case.
 
 ## CM-MyAccounts operations

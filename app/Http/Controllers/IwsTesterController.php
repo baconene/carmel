@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\IwsEnvironment;
+use App\Models\Environment;
 use App\Models\IwsService;
 use App\Models\IwsTestCase;
 use App\Models\IwsTestRun;
@@ -23,10 +23,11 @@ class IwsTesterController extends Controller
     public function __construct(private readonly IwsTestRunner $runner) {}
 
     /** Everything the tester page needs in one call. */
-    public function bootstrap(): JsonResponse
+    public function bootstrap(Request $request): JsonResponse
     {
         return response()->json([
-            'environments' => IwsEnvironment::orderByDesc('is_default')->orderBy('name')->get(),
+            'environments' => Environment::ordered()->get(),
+            'current_environment_id' => Environment::current($request->user())?->id,
             'services' => IwsService::with('testCases')->orderBy('in_svc_name')->get()
                 ->map(fn (IwsService $s) => $s->toArray() + ['computed_path' => $s->computedPath()]),
             'runs' => $this->recentRuns(),
@@ -38,49 +39,20 @@ class IwsTesterController extends Controller
         ]);
     }
 
-    // ---- Environments -------------------------------------------------
+    // ---- Environment variables ----------------------------------------
+    // Environments are managed in Settings > Environments. The tester only
+    // edits the {{variables}} each environment carries.
 
-    public function storeEnvironment(Request $request): JsonResponse
+    public function updateVariables(Request $request, Environment $environment): JsonResponse
     {
-        $data = $this->validateEnvironment($request);
+        $data = $request->validate([
+            'variables' => ['nullable', 'array'],
+            'variables.*' => ['nullable', 'string', 'max:2000'],
+        ]);
 
-        $env = DB::transaction(function () use ($data) {
-            if (! empty($data['is_default'])) {
-                IwsEnvironment::query()->update(['is_default' => false]);
-            }
-
-            return IwsEnvironment::create($data);
-        });
-
-        return response()->json($env, 201);
-    }
-
-    public function updateEnvironment(Request $request, IwsEnvironment $environment): JsonResponse
-    {
-        $data = $this->validateEnvironment($request, $environment);
-
-        // blank password = keep the stored one; clear_password = remove it
-        if ($request->boolean('clear_password')) {
-            $data['password'] = null;
-        } elseif (blank($data['password'] ?? null)) {
-            unset($data['password']);
-        }
-
-        DB::transaction(function () use ($data, $environment) {
-            if (! empty($data['is_default'])) {
-                IwsEnvironment::whereKeyNot($environment->id)->update(['is_default' => false]);
-            }
-            $environment->update($data);
-        });
+        $environment->update(['variables' => $data['variables'] ?? []]);
 
         return response()->json($environment->fresh());
-    }
-
-    public function destroyEnvironment(IwsEnvironment $environment): JsonResponse
-    {
-        $environment->delete();
-
-        return response()->json(['deleted' => true]);
     }
 
     // ---- Services -----------------------------------------------------
@@ -153,14 +125,14 @@ class IwsTesterController extends Controller
     public function run(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'environment_id' => ['required', 'integer', 'exists:iws_environments,id'],
+            'environment_id' => ['required', 'integer', 'exists:environments,id'],
             'service_id' => ['required', 'integer', 'exists:iws_services,id'],
             'test_case_id' => ['nullable', 'integer', 'exists:iws_test_cases,id'],
             'definition' => ['required', 'array'],
         ]);
 
         $definition = validator($validated['definition'], $this->testCaseRules(false))->validate();
-        $environment = IwsEnvironment::findOrFail($validated['environment_id']);
+        $environment = Environment::findOrFail($validated['environment_id']);
         $testCase = isset($validated['test_case_id']) ? IwsTestCase::find($validated['test_case_id']) : null;
 
         // the saved flag counts too, so unticking it in the editor can't skip the guard
@@ -187,9 +159,9 @@ class IwsTesterController extends Controller
     public function runService(Request $request, IwsService $service): JsonResponse
     {
         $validated = $request->validate([
-            'environment_id' => ['required', 'integer', 'exists:iws_environments,id'],
+            'environment_id' => ['required', 'integer', 'exists:environments,id'],
         ]);
-        $environment = IwsEnvironment::findOrFail($validated['environment_id']);
+        $environment = Environment::findOrFail($validated['environment_id']);
 
         // never run write operations against production in a bulk run
         [$skipped, $cases] = $service->testCases->partition(
@@ -250,7 +222,7 @@ class IwsTesterController extends Controller
                 $added[] = $case['name'];
             }
 
-            foreach (IwsEnvironment::all() as $env) {
+            foreach (Environment::all() as $env) {
                 $vars = $env->variables ?? [];
                 foreach ($imported['variables'] as $name) {
                     $vars[$name] ??= '';
@@ -266,7 +238,7 @@ class IwsTesterController extends Controller
             'added' => $result['added'],
             'base_url' => $imported['base_url'],
             'variables' => $imported['variables'],
-            'environments' => IwsEnvironment::orderByDesc('is_default')->orderBy('name')->get(),
+            'environments' => Environment::ordered()->get(),
         ]);
     }
 
@@ -274,13 +246,13 @@ class IwsTesterController extends Controller
     public function preview(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'environment_id' => ['nullable', 'integer', 'exists:iws_environments,id'],
+            'environment_id' => ['nullable', 'integer', 'exists:environments,id'],
             'service_id' => ['required', 'integer', 'exists:iws_services,id'],
             'definition' => ['required', 'array'],
         ]);
 
         $service = IwsService::findOrFail($validated['service_id']);
-        $env = isset($validated['environment_id']) ? IwsEnvironment::find($validated['environment_id']) : null;
+        $env = isset($validated['environment_id']) ? Environment::find($validated['environment_id']) : null;
 
         return response()->json(IwsRequestBuilder::build(
             $service->computedPath(),
@@ -324,7 +296,7 @@ class IwsTesterController extends Controller
         return $this->jsonDownload($collection, 'Carmel-IWS.postman_collection.json', $request->boolean('inline'));
     }
 
-    public function exportEnvironment(Request $request, IwsEnvironment $environment): StreamedResponse|JsonResponse
+    public function exportEnvironment(Request $request, Environment $environment): StreamedResponse|JsonResponse
     {
         return $this->jsonDownload(
             PostmanExporter::environment($environment->only(['name', 'base_url', 'username', 'variables', 'is_production'])),
@@ -358,26 +330,6 @@ class IwsTesterController extends Controller
             $filename,
             ['Content-Type' => 'application/json'],
         );
-    }
-
-    /** @return array<string, mixed> */
-    private function validateEnvironment(Request $request, ?IwsEnvironment $env = null): array
-    {
-        return $request->validate([
-            'name' => ['required', 'string', 'max:100', Rule::unique('iws_environments')->ignore($env?->id)],
-            'base_url' => ['required', 'url:http,https', 'max:500'],
-            'username' => ['nullable', 'string', 'max:100'],
-            'password' => ['nullable', 'string', 'max:500'],
-            'verify_ssl' => ['boolean'],
-            'timeout_seconds' => ['integer', 'min:1', 'max:600'],
-            'variables' => ['nullable', 'array'],
-            'variables.*' => ['nullable', 'string', 'max:2000'],
-            'default_headers' => ['nullable', 'array'],
-            'default_headers.*' => ['nullable', 'string', 'max:2000'],
-            'notes' => ['nullable', 'string', 'max:5000'],
-            'is_default' => ['boolean'],
-            'is_production' => ['boolean'],
-        ]);
     }
 
     /** @return array<string, mixed> */
