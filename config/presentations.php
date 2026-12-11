@@ -26,5 +26,11 @@ return [
             'summary' => 'Review of the CmSevCanFee severance cancel criteria Testing Document against its screenshots: case verdicts, a likely defect and corrections needed before sign-off.',
             'public' => true,
         ],
+        'cm-myaccounts-accountsandservices-redesign' => [
+            'title' => 'accountsAndServices redesign',
+            'ticket' => null,
+            'summary' => 'Design revision 2 for splitting the CM-MyAccounts accountsAndServices IWS into a slim summary with links to smaller operations, with the service script drafts. For review before build.',
+            'public' => false,
+        ],
     ],
 ];

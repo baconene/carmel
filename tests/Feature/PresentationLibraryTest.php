@@ -65,7 +65,7 @@ class PresentationLibraryTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('presentations/Index')
-                ->has('presentations', 2)
+                ->has('presentations', 3)
                 ->where('presentations.0.slug', self::SLUG)
                 ->where('presentations.0.ticket', 'ACAR-1410')
                 ->where('presentations.0.public', false)
@@ -73,7 +73,9 @@ class PresentationLibraryTest extends TestCase
                 ->where('presentations.1.slug', 'cmsevcanfee-testing-review')
                 ->where('presentations.1.ticket', null)
                 ->where('presentations.1.public', true)
-                ->where('presentations.1.slides', null));
+                ->where('presentations.1.slides', null)
+                ->where('presentations.2.slug', 'cm-myaccounts-accountsandservices-redesign')
+                ->where('presentations.2.public', false));
     }
 
     public function test_toggle_validates_input_and_unknown_slugs(): void
@@ -161,6 +163,38 @@ class PresentationLibraryTest extends TestCase
 
         // No street addresses and no environment host.
         $this->assertDoesNotMatchRegularExpression('/\b\d+ [A-Z][a-z]+ (?:Ave|Blvd|Cir|Ct|Dr|Rd|Ln|Trl|Way|St)\b/', $html);
+        $this->assertStringNotContainsString('oracleindustry.com', $html);
+    }
+
+    public function test_accountsandservices_redesign_is_private_by_default(): void
+    {
+        $this->get('/docs/cm-myaccounts-accountsandservices-redesign')->assertNotFound();
+
+        $this->actingAs(User::factory()->create())
+            ->get('/docs/cm-myaccounts-accountsandservices-redesign')
+            ->assertOk()
+            ->assertSee('accountsAndServices, split into links', false)
+            ->assertSee('CMChkBillAcct', false);
+    }
+
+    public function test_accountsandservices_redesign_uses_only_example_data(): void
+    {
+        $html = (string) file_get_contents(resource_path('presentations/cm-myaccounts-accountsandservices-redesign.html'));
+
+        // Accounts 1000000xxx, premises 2000000xxx, service points 300000000xxx, bills 400000000xxx.
+        preg_match_all('/(?<!\d)\d{10,}(?!\d)/', $html, $ids);
+        $this->assertNotEmpty($ids[0]);
+        foreach ($ids[0] as $id) {
+            $this->assertMatchesRegularExpression('/^(1000000\d{3}|2000000\d{3}|300000000\d{3}|400000000\d{3})$/', $id);
+        }
+
+        preg_match_all('/\b\d+ ([A-Z][a-z]+) (?:Ave|Blvd|Cir|Ct|Dr|Rd|Ln|Trl|Way|St)\b/', $html, $streets);
+        foreach ($streets[1] as $street) {
+            $this->assertContains($street, ['Example', 'Sample']);
+        }
+
+        // No live object-storage links or environment hosts.
+        $this->assertStringNotContainsString('oraclecloud.com', $html);
         $this->assertStringNotContainsString('oracleindustry.com', $html);
     }
 

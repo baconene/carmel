@@ -1,0 +1,3139 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta
+            name="viewport"
+            content="width=device-width, initial-scale=1, viewport-fit=cover"
+        />
+        <meta name="robots" content="noindex, nofollow" />
+        <title>accountsAndServices redesign</title>
+        <meta
+            name="description"
+            content="Revision 2 design for splitting the CM-MyAccounts accountsAndServices web service into a slim summary with links to smaller operations."
+        />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+            href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap"
+            rel="stylesheet"
+        />
+        <style>
+            /* VOICE work: a design note for the Carmel CCS and HUB teams to approve
+   IDEA an engineering change notice: one fat response cut into labelled parts
+   PICTURE the call map: today's single response beside the summary and the operations its links open
+   COLOUR warm paper, black ink, blue for links/new, struck grey for what leaves
+   TYPE IBM Plex Mono for operations and code + Source Serif 4 for text
+   LAYOUT masthead + facts; call map full width; numbered sections below */
+            :root {
+                --paper: #fbfaf7;
+                --ink: #1c1b19;
+                --soft: #5f5c56;
+                --rule: #d8d4cb;
+                --tint: #f1eee7;
+                --mark: #a8321a;
+                --new: #1f5a8f;
+                --new-tint: #dfeaf5;
+                --old: #8d887e;
+                --serif: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+                --mono:
+                    'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
+            }
+            @media (prefers-color-scheme: dark) {
+                :root:not([data-theme='light']) {
+                    --paper: #161513;
+                    --ink: #ebe7df;
+                    --soft: #a39e94;
+                    --rule: #36332e;
+                    --tint: #201e1b;
+                    --mark: #e0775c;
+                    --new: #8ab8e6;
+                    --new-tint: #1b2c3d;
+                    --old: #7a756c;
+                }
+            }
+            :root[data-theme='dark'] {
+                --paper: #161513;
+                --ink: #ebe7df;
+                --soft: #a39e94;
+                --rule: #36332e;
+                --tint: #201e1b;
+                --mark: #e0775c;
+                --new: #8ab8e6;
+                --new-tint: #1b2c3d;
+                --old: #7a756c;
+            }
+            * {
+                box-sizing: border-box;
+            }
+            html {
+                -webkit-text-size-adjust: 100%;
+            }
+            body {
+                margin: 0;
+                background: var(--paper);
+                color: var(--ink);
+                font: 17px/1.6 var(--serif);
+            }
+            .page {
+                max-width: 1080px;
+                margin: 0 auto;
+                padding: 56px max(5vw, 18px, env(safe-area-inset-right, 0px))
+                    72px max(5vw, 18px, env(safe-area-inset-left, 0px));
+            }
+            code,
+            .mono {
+                font-family: var(--mono);
+                font-size: 0.84em;
+            }
+            .soft {
+                color: var(--soft);
+            }
+            .masthead {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
+                gap: 48px;
+                padding-bottom: 32px;
+                border-bottom: 2px solid var(--ink);
+            }
+            .kicker {
+                margin: 0 0 14px;
+                font-size: 15px;
+                color: var(--soft);
+            }
+            h1 {
+                margin: 0;
+                font-family: var(--mono);
+                font-weight: 500;
+                font-size: clamp(28px, 4.4vw, 44px);
+                line-height: 1.05;
+                letter-spacing: -0.02em;
+                overflow-wrap: anywhere;
+            }
+            .standfirst {
+                margin: 18px 0 0;
+                font-size: 20px;
+                line-height: 1.45;
+                max-width: 34em;
+            }
+            .facts {
+                margin: 4px 0 0;
+                font-size: 15px;
+            }
+            .facts div {
+                display: grid;
+                grid-template-columns: 6.5em minmax(0, 1fr);
+                gap: 10px;
+                padding: 7px 0;
+                border-top: 1px solid var(--rule);
+            }
+            .facts div:first-child {
+                border-top: 0;
+            }
+            .facts dt {
+                color: var(--soft);
+            }
+            .facts dd {
+                margin: 0;
+                overflow-wrap: anywhere;
+            }
+            .facts .warn {
+                color: var(--mark);
+                font-weight: 600;
+            }
+            /* call map */
+            .map {
+                display: grid;
+                grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+                gap: 28px;
+                padding: 32px 0 8px;
+            }
+            .map h3 {
+                margin: 0 0 10px;
+                font-size: 15px;
+                font-weight: 600;
+            }
+            .map h3 small {
+                font-weight: 400;
+                color: var(--soft);
+            }
+            .fat {
+                border: 1px solid var(--rule);
+                border-radius: 4px;
+                background: var(--tint);
+                padding: 6px;
+            }
+            .fat div {
+                font-family: var(--mono);
+                font-size: 13px;
+                padding: 7px 10px;
+                border-radius: 3px;
+                margin: 4px 0;
+                display: flex;
+                justify-content: space-between;
+                gap: 10px;
+            }
+            .fat .keep {
+                background: var(--paper);
+                color: var(--ink);
+            }
+            .fat .go {
+                color: var(--old);
+            }
+            .fat .go s {
+                text-decoration-thickness: 1px;
+            }
+            .fat .go span {
+                display: inline-block;
+                color: var(--new);
+                font-size: 12px;
+                white-space: nowrap;
+            }
+            .tree {
+                display: grid;
+                gap: 10px;
+            }
+            .root {
+                font-family: var(--mono);
+                font-size: 14px;
+                background: var(--new);
+                color: var(--paper);
+                padding: 10px 14px;
+                border-radius: 4px;
+            }
+            .root small {
+                display: block;
+                opacity: 0.85;
+                font-size: 12.5px;
+            }
+            .kids {
+                display: grid;
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                gap: 10px;
+                position: relative;
+                padding-top: 14px;
+                border-top: 2px solid var(--new);
+            }
+            .op {
+                border: 1px solid var(--new);
+                background: var(--new-tint);
+                border-radius: 4px;
+                padding: 9px 11px;
+                font-size: 14px;
+                line-height: 1.35;
+                min-width: 0;
+            }
+            .op b {
+                display: block;
+                font-family: var(--mono);
+                font-weight: 500;
+                font-size: 13px;
+                color: var(--new);
+                overflow-wrap: anywhere;
+            }
+            .op .sub {
+                margin-top: 8px;
+                padding: 6px 8px;
+                border: 1px dashed var(--new);
+                border-radius: 3px;
+                font-family: var(--mono);
+                font-size: 12px;
+                color: var(--new);
+                overflow-wrap: anywhere;
+            }
+            .op.reuse {
+                border-style: dashed;
+                background: transparent;
+            }
+            .legend {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 6px 18px;
+                font-size: 14px;
+                color: var(--soft);
+                margin-top: 12px;
+            }
+            /* sections */
+            section {
+                display: grid;
+                grid-template-columns: 56px minmax(0, 1fr);
+                gap: 0 24px;
+                padding-top: 44px;
+            }
+            .no {
+                font-family: var(--mono);
+                font-size: 14px;
+                color: var(--mark);
+                padding-top: 9px;
+            }
+            h2 {
+                margin: 0 0 14px;
+                font-size: 27px;
+                line-height: 1.2;
+                font-weight: 600;
+                letter-spacing: -0.01em;
+            }
+            p {
+                margin: 0 0 14px;
+                max-width: 42em;
+            }
+            .note {
+                font-size: 15.5px;
+            }
+            .scroll {
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+            }
+            table {
+                width: 100%;
+                border-collapse: collapse;
+                font-size: 15px;
+                line-height: 1.45;
+            }
+            th,
+            td {
+                text-align: left;
+                vertical-align: top;
+                padding: 9px 12px 9px 0;
+                border-top: 1px solid var(--rule);
+            }
+            thead th {
+                border-top: 0;
+                border-bottom: 1px solid var(--ink);
+                font-weight: 600;
+                font-size: 14px;
+            }
+            td.m {
+                font-family: var(--mono);
+                font-size: 13.5px;
+                overflow-wrap: anywhere;
+            }
+            td.id {
+                white-space: nowrap;
+                overflow-wrap: normal;
+            }
+            .pair {
+                display: grid;
+                grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+                gap: 16px;
+            }
+            .label {
+                margin: 0 0 6px;
+                font-size: 14px;
+                color: var(--soft);
+            }
+            pre {
+                margin: 0 0 14px;
+                background: var(--tint);
+                border: 1px solid var(--rule);
+                border-radius: 4px;
+                padding: 12px 14px;
+                font: 13px/1.5 var(--mono);
+                overflow-x: auto;
+                white-space: pre;
+            }
+            pre.code {
+                max-height: 560px;
+            }
+            .tabs {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 4px;
+                margin: 6px 0 14px;
+                border-bottom: 1px solid var(--rule);
+            }
+            .tabs button {
+                font: 13px var(--mono);
+                background: none;
+                border: 0;
+                border-bottom: 2px solid transparent;
+                padding: 8px 10px;
+                color: var(--soft);
+                cursor: pointer;
+                margin-bottom: -1px;
+            }
+            .tabs button[aria-selected='true'] {
+                color: var(--ink);
+                border-bottom-color: var(--mark);
+            }
+            .tabs button:focus-visible {
+                outline: 2px solid var(--new);
+                outline-offset: 2px;
+            }
+            details {
+                margin: 0 0 10px;
+            }
+            summary {
+                cursor: pointer;
+                font-size: 15px;
+                margin-bottom: 8px;
+            }
+            ol.flow {
+                margin: 0;
+                padding-left: 1.3em;
+                max-width: 44em;
+            }
+            ol.flow li {
+                margin-bottom: 10px;
+            }
+            .stamp {
+                display: inline-block;
+                font: 12px var(--mono);
+                border: 1px solid var(--mark);
+                color: var(--mark);
+                padding: 1px 6px;
+                border-radius: 3px;
+                vertical-align: middle;
+            }
+            footer {
+                margin-top: 56px;
+                padding-top: 16px;
+                border-top: 1px solid var(--rule);
+                font-size: 14px;
+                color: var(--soft);
+            }
+            footer p {
+                max-width: none;
+            }
+            @media (max-width: 820px) {
+                .masthead {
+                    grid-template-columns: minmax(0, 1fr);
+                    gap: 24px;
+                }
+                .map {
+                    grid-template-columns: minmax(0, 1fr);
+                }
+                .pair {
+                    grid-template-columns: minmax(0, 1fr);
+                }
+            }
+            @media (max-width: 600px) {
+                .page {
+                    padding-top: 36px;
+                }
+                section {
+                    grid-template-columns: minmax(0, 1fr);
+                }
+                .no {
+                    padding: 0 0 4px;
+                }
+                .kids {
+                    grid-template-columns: repeat(2, minmax(0, 1fr));
+                }
+                .standfirst {
+                    font-size: 18px;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <div class="page">
+            <header class="masthead">
+                <div>
+                    <p class="kicker">
+                        City of Carmel · CM-MyAccounts IWS · Design review
+                    </p>
+                    <h1>accountsAndServices, split into links</h1>
+                    <p class="standfirst">
+                        accountsAndServices keeps the account’s identity,
+                        contact and flags. Addresses, balances and bills move to
+                        small operations that HUB opens through links. They call
+                        the same business services as today, so the figures
+                        don’t change, and each one checks that what it returns
+                        belongs to the account.
+                    </p>
+                </div>
+                <dl class="facts">
+                    <div>
+                        <dt>IWS</dt>
+                        <dd class="mono">CM-MyAccounts</dd>
+                    </div>
+                    <div>
+                        <dt>Revision</dt>
+                        <dd>2 · draft</dd>
+                    </div>
+                    <div>
+                        <dt>Based on</dt>
+                        <dd>CM-ScmLkdAcc, 549 lines</dd>
+                    </div>
+                    <div>
+                        <dt>New</dt>
+                        <dd>7 operations, 9 service scripts</dd>
+                    </div>
+                    <div>
+                        <dt>New SQL</dt>
+                        <dd>
+                            1 ownership check; the rest reuses today’s services
+                        </dd>
+                    </div>
+                    <div>
+                        <dt>Built</dt>
+                        <dd>Not compiled, not deployed</dd>
+                    </div>
+                    <div>
+                        <dt>Approval</dt>
+                        <dd class="warn">Not yet approved</dd>
+                    </div>
+                </dl>
+            </header>
+
+            <div class="map" aria-label="Call map">
+                <div>
+                    <h3>
+                        Today
+                        <small
+                            >one call, about 20 lookups + 7 per linked
+                            account</small
+                        >
+                    </h3>
+                    <div class="fat">
+                        <div class="keep">identity · contact · flags</div>
+                        <div class="go">
+                            <s>mailingAddress</s>
+                            <span>→ getMailingAddress</span>
+                        </div>
+                        <div class="go">
+                            <s>serviceAddresses[]</s> <span>→ getAddress</span>
+                        </div>
+                        <div class="go">
+                            <s>balances · bill dates · late fees</s>
+                            <span>→ accountFinancialDetails</span>
+                        </div>
+                        <div class="go">
+                            <s>wastewater charges</s>
+                            <span>→ getBillDetails</span>
+                        </div>
+                        <div class="go">
+                            <s>billDisplayURL</s> <span>→ getAccountBills</span>
+                        </div>
+                        <div class="go">
+                            <s>perAcctList[] address · prefs · premises</s>
+                            <span>→ links</span>
+                        </div>
+                        <div class="go">
+                            <s>perAcctPropertyList[]</s>
+                            <span>→ getLinkedAccounts</span>
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <h3>
+                        Revision 2
+                        <small>summary first, detail on demand</small>
+                    </h3>
+                    <div class="tree">
+                        <div class="root">
+                            accountsAndServicesV2<small
+                                >identity, contact, flags, linked account ids,
+                                links[]</small
+                            >
+                        </div>
+                        <div class="kids">
+                            <div class="op">
+                                <b>getMailingAddress</b>mailing address
+                            </div>
+                            <div class="op">
+                                <b>getAddress</b>own premise ids
+                                <div class="sub">
+                                    → getAddressDetails<br />address + water SPs
+                                </div>
+                            </div>
+                            <div class="op">
+                                <b>accountFinancialDetails</b>balance, latest
+                                bill
+                                <div class="sub">→ getBillDetails</div>
+                            </div>
+                            <div class="op">
+                                <b>getAccountBills</b>bill list
+                                <div class="sub">
+                                    → getBillDetails<br />statement + PDF link
+                                </div>
+                            </div>
+                            <div class="op reuse">
+                                <b>payments</b>existing, unchanged
+                            </div>
+                            <div class="op reuse">
+                                <b>getLinkedAccounts</b>existing, ACAR-1410
+                            </div>
+                        </div>
+                    </div>
+                    <div class="legend">
+                        <span>Solid: new operation</span
+                        ><span>Dashed: existing operation, reused as is</span>
+                    </div>
+                </div>
+            </div>
+
+            <section>
+                <div class="no">01</div>
+                <div>
+                    <h2>Every block of today’s response has one new home</h2>
+                    <p>
+                        Each field either stays in the summary or moves to the
+                        operation that already owns that kind of data. Three
+                        blocks repeated work another CM-MyAccounts operation
+                        already does, so they now point there instead. A few
+                        fields that only repeated other data are dropped
+                        (OI-11).
+                    </p>
+                    <div class="scroll">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Today in accountsAndServices</th>
+                                    <th>Revision 2</th>
+                                    <th>Why</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td class="m">
+                                        accountId, personName, email, phones,
+                                        customerType, paperless/autopay,
+                                        notificationPreferences, isAMI,
+                                        isPropertyManager, isGuestAccount
+                                    </td>
+                                    <td class="m">accountsAndServicesV2</td>
+                                    <td>
+                                        Read from the account and person only;
+                                        cheap, and HUB needs them on every page.
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="m">
+                                        mailingAddress (myAccount and each
+                                        perAcctList)
+                                    </td>
+                                    <td class="m">getMailingAddress</td>
+                                    <td>
+                                        Asked for only on the profile screen.
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="m">
+                                        serviceAddresses[] premiseId
+                                    </td>
+                                    <td class="m">getAddress</td>
+                                    <td>Premise list with one link each.</td>
+                                </tr>
+                                <tr>
+                                    <td class="m">
+                                        serviceAddresses[] serviceAddress
+                                    </td>
+                                    <td class="m">getAddressDetails</td>
+                                    <td>
+                                        Address text sits with the premise’s
+                                        service points (ACAR-1410 rules).
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="m">
+                                        accountBalance, endingBalOnBill,
+                                        dueDate, billStartDt/EndDt,
+                                        latestBillAmount, unbilledCharges
+                                    </td>
+                                    <td class="m">accountFinancialDetails</td>
+                                    <td>
+                                        The account’s current position, same
+                                        services as today.
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="m">
+                                        lateFees, adjustments, previousBalance,
+                                        wastewater*Charge, billDisplayURL
+                                    </td>
+                                    <td class="m">getBillDetails</td>
+                                    <td>
+                                        They belong to one bill, and now work
+                                        for any bill, not only the latest.
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="m">
+                                        latestPayment, latestPaymentReceived
+                                    </td>
+                                    <td class="m">
+                                        getBillDetails
+                                        <span class="soft">payment</span>
+                                    </td>
+                                    <td>
+                                        Both came from the same
+                                        CMGetBillPayments call on the latest
+                                        bill (B4). Full history stays in
+                                        /payments.
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="m">(new)</td>
+                                    <td class="m">getAccountBills</td>
+                                    <td>
+                                        The bill list from /bills, each bill
+                                        with a getBillDetails link.
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="m">
+                                        perAcctList[] address, balance, contact
+                                    </td>
+                                    <td class="m">
+                                        perAcctList[] accountId + links
+                                    </td>
+                                    <td>
+                                        Same links as the main account. Also
+                                        removes the old contact re-read for
+                                        linked accounts.
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="m">
+                                        perAcctPropertyList[] premise, address
+                                    </td>
+                                    <td class="m">
+                                        perAcctPropertyList[] accountId,
+                                        isPropertyManager · /getLinkedAccounts
+                                    </td>
+                                    <td>
+                                        Ids and the manager flag stay; premises
+                                        come from getLinkedAccounts (ACAR-1410),
+                                        all of them instead of one per account
+                                        (B7).
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <section>
+                <div class="no">02</div>
+                <div>
+                    <h2>What reading CM-ScmLkdAcc turned up</h2>
+                    <p>
+                        Revision 2 is built from the current script. Reading it
+                        line by line found these problems. Most of them
+                        disappear simply because each block now runs in its own
+                        call.
+                    </p>
+                    <div class="scroll">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Lines</th>
+                                    <th>Issue</th>
+                                    <th>In v2</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td class="m id">B1</td>
+                                    <td class="m">298-300, 402-405</td>
+                                    <td>
+                                        <code>portalPhone</code> is set after
+                                        the linked-account loop has re-read the
+                                        contact details, so it takes the
+                                        <b>last linked account’s</b> phone.
+                                    </td>
+                                    <td>
+                                        Fixed: set right after the account’s own
+                                        contact read.
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="m id">B2</td>
+                                    <td class="m">218-221</td>
+                                    <td>
+                                        Bill segments are read with rows 1-3
+                                        only; a wastewater segment after the
+                                        third is never found.
+                                    </td>
+                                    <td>Fixed: rows 1-99.</td>
+                                </tr>
+                                <tr>
+                                    <td class="m id">B3</td>
+                                    <td class="m">150-152, 218, 265-279</td>
+                                    <td>
+                                        No completed bill: the due-date steps
+                                        are skipped, but the bill-segment and
+                                        PDF steps still run with an empty bill
+                                        id and can flag a PDF error on a valid
+                                        account.
+                                    </td>
+                                    <td>
+                                        Bill steps only run in getBillDetails,
+                                        which needs a real bill.
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="m id">B4</td>
+                                    <td class="m">191-195, 407-411</td>
+                                    <td>
+                                        The same payment service is called
+                                        twice; <code>latestPayment</code> and
+                                        <code>latestPaymentReceived</code> are
+                                        always equal.
+                                    </td>
+                                    <td>One call, one field.</td>
+                                </tr>
+                                <tr>
+                                    <td class="m id">B5</td>
+                                    <td class="m">123-125</td>
+                                    <td>
+                                        “No Active Premise/SP found” sets the
+                                        message but not <code>isInError</code>.
+                                    </td>
+                                    <td>Gone with the block.</td>
+                                </tr>
+                                <tr>
+                                    <td class="m id">B6</td>
+                                    <td class="m">377-381</td>
+                                    <td>
+                                        A linked account’s guest flag is written
+                                        only on its last service address.
+                                    </td>
+                                    <td>Gone with the block.</td>
+                                </tr>
+                                <tr>
+                                    <td class="m id">B7</td>
+                                    <td class="m">439, 496</td>
+                                    <td>
+                                        The property list shows one premise per
+                                        account.
+                                    </td>
+                                    <td>All premises via getLinkedAccounts.</td>
+                                </tr>
+                                <tr>
+                                    <td class="m id">B8</td>
+                                    <td class="m">301-322</td>
+                                    <td>
+                                        The mailing-address data area isn’t
+                                        cleared between linked accounts, so a
+                                        lookup that returns nothing may keep the
+                                        previous account’s address (possible,
+                                        not proven).
+                                    </td>
+                                    <td>
+                                        Each account’s address is its own call.
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <section>
+                <div class="no">03</div>
+                <div>
+                    <h2>The summary response</h2>
+                    <p>
+                        Every <code>links[]</code> entry says which operation to
+                        call and what to send: <code>href</code> is relative to
+                        the IWS base URL, the method is always
+                        <code>POST</code>, and <code>accountId</code>,
+                        <code>premiseId</code> or <code>billId</code> go into
+                        <code>{"input": {...}}</code> as they are.
+                    </p>
+                    <pre>
+{
+  &quot;output&quot;: {
+    &quot;myAccount&quot;: {
+      &quot;accountId&quot;: &quot;1000000001&quot;,
+      &quot;isGuestAccount&quot;: false,
+      &quot;personName&quot;: &quot;Example,Pat&quot;,
+      &quot;mobileNumber&quot;: &quot;555-0100&quot;,
+      &quot;email&quot;: &quot;pat@example.com&quot;,
+      &quot;customerType&quot;: &quot;Residential&quot;,
+      &quot;paperlessFlg&quot;: &quot;Y&quot;,
+      &quot;autoPayFlg&quot;: &quot;N&quot;,
+      &quot;notificationPreferences&quot;: [
+        {
+          &quot;notificationType&quot;: &quot;BILL&quot;,
+          &quot;notificationChannels&quot;: [
+            {
+              &quot;deliveryType&quot;: &quot;EMAIL&quot;
+            }
+          ]
+        }
+      ],
+      &quot;isAMI&quot;: &quot;Y&quot;,
+      &quot;isPropertyManager&quot;: &quot;N&quot;,
+      &quot;links&quot;: [
+        {
+          &quot;rel&quot;: &quot;mailingAddress&quot;,
+          &quot;href&quot;: &quot;/rest/apis/cm/customers/accounts/getMailingAddress&quot;,
+          &quot;method&quot;: &quot;POST&quot;,
+          &quot;accountId&quot;: &quot;1000000001&quot;
+        },
+        {
+          &quot;rel&quot;: &quot;serviceAddresses&quot;,
+          &quot;href&quot;: &quot;/rest/apis/cm/customers/accounts/getAddress&quot;,
+          &quot;method&quot;: &quot;POST&quot;,
+          &quot;accountId&quot;: &quot;1000000001&quot;
+        },
+        {
+          &quot;rel&quot;: &quot;financialDetails&quot;,
+          &quot;href&quot;: &quot;/rest/apis/cm/customers/accounts/accountFinancialDetails&quot;,
+          &quot;method&quot;: &quot;POST&quot;,
+          &quot;accountId&quot;: &quot;1000000001&quot;
+        },
+        {
+          &quot;rel&quot;: &quot;bills&quot;,
+          &quot;href&quot;: &quot;/rest/apis/cm/customers/accounts/getAccountBills&quot;,
+          &quot;method&quot;: &quot;POST&quot;,
+          &quot;accountId&quot;: &quot;1000000001&quot;
+        },
+        {
+          &quot;rel&quot;: &quot;payments&quot;,
+          &quot;href&quot;: &quot;/rest/apis/cm/customers/accounts/payments&quot;,
+          &quot;method&quot;: &quot;POST&quot;,
+          &quot;accountId&quot;: &quot;1000000001&quot;
+        },
+        {
+          &quot;rel&quot;: &quot;linkedAccounts&quot;,
+          &quot;href&quot;: &quot;/rest/apis/cm/customers/accounts/getLinkedAccounts&quot;,
+          &quot;method&quot;: &quot;POST&quot;,
+          &quot;accountId&quot;: &quot;1000000001&quot;
+        }
+      ]
+    },
+    &quot;perAcctPropertyList&quot;: [],
+    &quot;perAcctList&quot;: [
+      {
+        &quot;accountId&quot;: &quot;1000000002&quot;,
+        &quot;links&quot;: [
+          {
+            &quot;rel&quot;: &quot;mailingAddress&quot;,
+            &quot;href&quot;: &quot;/rest/apis/cm/customers/accounts/getMailingAddress&quot;,
+            &quot;method&quot;: &quot;POST&quot;,
+            &quot;accountId&quot;: &quot;1000000002&quot;
+          },
+          {
+            &quot;rel&quot;: &quot;…&quot;,
+            &quot;href&quot;: &quot;…&quot;
+          }
+        ]
+      }
+    ]
+  }
+}</pre>
+                </div>
+            </section>
+
+            <section>
+                <div class="no">04</div>
+                <div>
+                    <h2>Each operation, request and response</h2>
+
+                    <div class="tabs" role="tablist" aria-label="ops">
+                        <button
+                            type="button"
+                            role="tab"
+                            id="ops-t-mail"
+                            aria-controls="ops-p-mail"
+                            aria-selected="true"
+                            tabindex="0"
+                        >
+                            getMailingAddress
+                        </button>
+                        <button
+                            type="button"
+                            role="tab"
+                            id="ops-t-addr"
+                            aria-controls="ops-p-addr"
+                            aria-selected="false"
+                            tabindex="-1"
+                        >
+                            getAddress
+                        </button>
+                        <button
+                            type="button"
+                            role="tab"
+                            id="ops-t-addrdtl"
+                            aria-controls="ops-p-addrdtl"
+                            aria-selected="false"
+                            tabindex="-1"
+                        >
+                            getAddressDetails
+                        </button>
+                        <button
+                            type="button"
+                            role="tab"
+                            id="ops-t-fin"
+                            aria-controls="ops-p-fin"
+                            aria-selected="false"
+                            tabindex="-1"
+                        >
+                            accountFinancialDetails
+                        </button>
+                        <button
+                            type="button"
+                            role="tab"
+                            id="ops-t-bills"
+                            aria-controls="ops-p-bills"
+                            aria-selected="false"
+                            tabindex="-1"
+                        >
+                            getAccountBills
+                        </button>
+                        <button
+                            type="button"
+                            role="tab"
+                            id="ops-t-billdtl"
+                            aria-controls="ops-p-billdtl"
+                            aria-selected="false"
+                            tabindex="-1"
+                        >
+                            getBillDetails
+                        </button>
+                    </div>
+                    <div
+                        class="panel"
+                        role="tabpanel"
+                        id="ops-p-mail"
+                        aria-labelledby="ops-t-mail"
+                    >
+                        <p class="note">
+                            CM-ScmLkdAcc lines 29-50 unchanged: CMCHECKMAIL,
+                            then C1-ReturnMailingAddress (ACAR-1097 rule kept).
+                            <span class="mono soft"
+                                >Service script CMAcctMail</span
+                            >
+                        </p>
+                        <div class="pair">
+                            <div>
+                                <p class="label">
+                                    Request
+                                    <span class="mono"
+                                        >POST
+                                        {{baseUrl}}/rest/apis/cm/customers/accounts/getMailingAddress</span
+                                    >
+                                </p>
+                                <pre>
+{
+  &quot;input&quot;: {
+    &quot;accountId&quot;: &quot;1000000001&quot;
+  }
+}</pre>
+                            </div>
+                            <div>
+                                <p class="label">Response</p>
+                                <pre>
+{
+  &quot;output&quot;: {
+    &quot;accountId&quot;: &quot;1000000001&quot;,
+    &quot;mailingAddress&quot;: {
+      &quot;addressLine1&quot;: &quot;100 Example St&quot;,
+      &quot;city&quot;: &quot;Carmel&quot;,
+      &quot;state&quot;: &quot;IN&quot;,
+      &quot;postal&quot;: &quot;46032&quot;,
+      &quot;country&quot;: &quot;USA&quot;
+    }
+  }
+}</pre>
+                            </div>
+                        </div>
+                    </div>
+                    <div
+                        class="panel"
+                        role="tabpanel"
+                        id="ops-p-addr"
+                        aria-labelledby="ops-t-addr"
+                        hidden
+                    >
+                        <p class="note">
+                            Own premises only, from CMLinkedAcct
+                            (getLinkedAccounts), as premise ids with a link
+                            each.
+                            <span class="mono soft"
+                                >Service script CMAcctAddr</span
+                            >
+                        </p>
+                        <div class="pair">
+                            <div>
+                                <p class="label">
+                                    Request
+                                    <span class="mono"
+                                        >POST
+                                        {{baseUrl}}/rest/apis/cm/customers/accounts/getAddress</span
+                                    >
+                                </p>
+                                <pre>
+{
+  &quot;input&quot;: {
+    &quot;accountId&quot;: &quot;1000000001&quot;
+  }
+}</pre>
+                            </div>
+                            <div>
+                                <p class="label">Response</p>
+                                <pre>
+{
+  &quot;output&quot;: {
+    &quot;accountId&quot;: &quot;1000000001&quot;,
+    &quot;premiseCount&quot;: &quot;2&quot;,
+    &quot;serviceAddresses&quot;: [
+      {
+        &quot;premiseId&quot;: &quot;2000000001&quot;,
+        &quot;links&quot;: [
+          {
+            &quot;rel&quot;: &quot;addressDetails&quot;,
+            &quot;href&quot;: &quot;/rest/apis/cm/customers/accounts/getAddressDetails&quot;,
+            &quot;method&quot;: &quot;POST&quot;,
+            &quot;accountId&quot;: &quot;1000000001&quot;,
+            &quot;premiseId&quot;: &quot;2000000001&quot;
+          }
+        ]
+      },
+      {
+        &quot;premiseId&quot;: &quot;2000000002&quot;,
+        &quot;links&quot;: [
+          {
+            &quot;rel&quot;: &quot;addressDetails&quot;,
+            &quot;href&quot;: &quot;/rest/apis/cm/customers/accounts/getAddressDetails&quot;,
+            &quot;method&quot;: &quot;POST&quot;,
+            &quot;accountId&quot;: &quot;1000000001&quot;,
+            &quot;premiseId&quot;: &quot;2000000002&quot;
+          }
+        ]
+      }
+    ]
+  }
+}</pre>
+                            </div>
+                        </div>
+                    </div>
+                    <div
+                        class="panel"
+                        role="tabpanel"
+                        id="ops-p-addrdtl"
+                        aria-labelledby="ops-t-addrdtl"
+                        hidden
+                    >
+                        <p class="note">
+                            CMLinkedAcct rows for this premise: address and
+                            water service points. A premise that is not the
+                            account’s or a linked account’s returns “not found”.
+                            <span class="mono soft"
+                                >Service script CMAddrDtl</span
+                            >
+                        </p>
+                        <div class="pair">
+                            <div>
+                                <p class="label">
+                                    Request
+                                    <span class="mono"
+                                        >POST
+                                        {{baseUrl}}/rest/apis/cm/customers/accounts/getAddressDetails</span
+                                    >
+                                </p>
+                                <pre>
+{
+  &quot;input&quot;: {
+    &quot;accountId&quot;: &quot;1000000001&quot;,
+    &quot;premiseId&quot;: &quot;2000000001&quot;
+  }
+}</pre>
+                            </div>
+                            <div>
+                                <p class="label">Response</p>
+                                <pre>
+{
+  &quot;output&quot;: {
+    &quot;accountId&quot;: &quot;1000000001&quot;,
+    &quot;premiseId&quot;: &quot;2000000001&quot;,
+    &quot;serviceAddress&quot;: &quot;100 Example St, Carmel, IN, 46032&quot;,
+    &quot;accounts&quot;: [
+      {
+        &quot;accountId&quot;: &quot;1000000001&quot;,
+        &quot;linkType&quot;: &quot;OWN&quot;,
+        &quot;servicePoints&quot;: [
+          {
+            &quot;servicePointId&quot;: &quot;300000000001&quot;,
+            &quot;servicePointType&quot;: &quot;W-RES&quot;
+          }
+        ]
+      }
+    ]
+  }
+}</pre>
+                            </div>
+                        </div>
+                    </div>
+                    <div
+                        class="panel"
+                        role="tabpanel"
+                        id="ops-p-fin"
+                        aria-labelledby="ops-t-fin"
+                        hidden
+                    >
+                        <p class="note">
+                            Same services and order as today
+                            (C1-GetAccountBalance, CMGetAcctEndBal,
+                            CMGetLatestComBill, C1-BILLBSFT, CMGetLPC,
+                            CMGetAcctUbldChg). Bill-level detail is one link
+                            away.
+                            <span class="mono soft"
+                                >Service script CMAcctFin</span
+                            >
+                        </p>
+                        <div class="pair">
+                            <div>
+                                <p class="label">
+                                    Request
+                                    <span class="mono"
+                                        >POST
+                                        {{baseUrl}}/rest/apis/cm/customers/accounts/accountFinancialDetails</span
+                                    >
+                                </p>
+                                <pre>
+{
+  &quot;input&quot;: {
+    &quot;accountId&quot;: &quot;1000000001&quot;
+  }
+}</pre>
+                            </div>
+                            <div>
+                                <p class="label">Response</p>
+                                <pre>
+{
+  &quot;output&quot;: {
+    &quot;accountId&quot;: &quot;1000000001&quot;,
+    &quot;accountBalance&quot;: &quot;94.83&quot;,
+    &quot;endingBalOnBill&quot;: &quot;94.83&quot;,
+    &quot;latestBillId&quot;: &quot;400000000002&quot;,
+    &quot;latestBillAmount&quot;: &quot;94.83&quot;,
+    &quot;dueDate&quot;: &quot;2026-12-13&quot;,
+    &quot;billStartDt&quot;: &quot;2026-10-31&quot;,
+    &quot;billEndDt&quot;: &quot;2026-11-30&quot;,
+    &quot;unbilledCharges&quot;: {
+      &quot;payments&quot;: &quot;0&quot;,
+      &quot;adjustments&quot;: &quot;0&quot;,
+      &quot;lateFees&quot;: &quot;0&quot;
+    },
+    &quot;links&quot;: [
+      {
+        &quot;rel&quot;: &quot;latestBill&quot;,
+        &quot;href&quot;: &quot;/rest/apis/cm/customers/accounts/getBillDetails&quot;,
+        &quot;method&quot;: &quot;POST&quot;,
+        &quot;accountId&quot;: &quot;1000000001&quot;,
+        &quot;billId&quot;: &quot;400000000002&quot;
+      },
+      {
+        &quot;rel&quot;: &quot;bills&quot;,
+        &quot;href&quot;: &quot;/rest/apis/cm/customers/accounts/getAccountBills&quot;,
+        &quot;method&quot;: &quot;POST&quot;,
+        &quot;accountId&quot;: &quot;1000000001&quot;
+      },
+      {
+        &quot;rel&quot;: &quot;payments&quot;,
+        &quot;href&quot;: &quot;/rest/apis/cm/customers/accounts/payments&quot;,
+        &quot;method&quot;: &quot;POST&quot;,
+        &quot;accountId&quot;: &quot;1000000001&quot;
+      }
+    ]
+  }
+}</pre>
+                            </div>
+                        </div>
+                    </div>
+                    <div
+                        class="panel"
+                        role="tabpanel"
+                        id="ops-p-bills"
+                        aria-labelledby="ops-t-bills"
+                        hidden
+                    >
+                        <p class="note">
+                            Calls the existing CMGetAcctBls (/bills) and adds a
+                            link per bill. The PDF link is left out of the list.
+                            <span class="mono soft"
+                                >Service script CMAcctBlls</span
+                            >
+                        </p>
+                        <div class="pair">
+                            <div>
+                                <p class="label">
+                                    Request
+                                    <span class="mono"
+                                        >POST
+                                        {{baseUrl}}/rest/apis/cm/customers/accounts/getAccountBills</span
+                                    >
+                                </p>
+                                <pre>
+{
+  &quot;input&quot;: {
+    &quot;accountId&quot;: &quot;1000000001&quot;,
+    &quot;startDt&quot;: &quot;2026-01-01&quot;,
+    &quot;endDt&quot;: &quot;2026-11-30&quot;
+  }
+}</pre>
+                            </div>
+                            <div>
+                                <p class="label">Response</p>
+                                <pre>
+{
+  &quot;output&quot;: {
+    &quot;accountId&quot;: &quot;1000000001&quot;,
+    &quot;startDt&quot;: &quot;2026-01-01&quot;,
+    &quot;endDt&quot;: &quot;2026-11-30&quot;,
+    &quot;status&quot;: &quot;SUCCESS&quot;,
+    &quot;bills&quot;: [
+      {
+        &quot;billId&quot;: &quot;400000000002&quot;,
+        &quot;billDate&quot;: &quot;2026-11-25&quot;,
+        &quot;dueDate&quot;: &quot;2026-12-13&quot;,
+        &quot;billAmount&quot;: &quot;94.83&quot;,
+        &quot;links&quot;: [
+          {
+            &quot;rel&quot;: &quot;billDetails&quot;,
+            &quot;href&quot;: &quot;/rest/apis/cm/customers/accounts/getBillDetails&quot;,
+            &quot;method&quot;: &quot;POST&quot;,
+            &quot;accountId&quot;: &quot;1000000001&quot;,
+            &quot;billId&quot;: &quot;400000000002&quot;
+          }
+        ]
+      },
+      {
+        &quot;billId&quot;: &quot;400000000001&quot;,
+        &quot;billDate&quot;: &quot;2026-10-27&quot;,
+        &quot;dueDate&quot;: &quot;2026-11-14&quot;,
+        &quot;billAmount&quot;: &quot;60.20&quot;,
+        &quot;links&quot;: [
+          {
+            &quot;rel&quot;: &quot;billDetails&quot;,
+            &quot;href&quot;: &quot;/rest/apis/cm/customers/accounts/getBillDetails&quot;,
+            &quot;method&quot;: &quot;POST&quot;,
+            &quot;accountId&quot;: &quot;1000000001&quot;,
+            &quot;billId&quot;: &quot;400000000001&quot;
+          }
+        ]
+      }
+    ]
+  }
+}</pre>
+                            </div>
+                        </div>
+                    </div>
+                    <div
+                        class="panel"
+                        role="tabpanel"
+                        id="ops-p-billdtl"
+                        aria-labelledby="ops-t-billdtl"
+                        hidden
+                    >
+                        <p class="note">
+                            Today’s bill block (CMGetBillAdj with CM-LPC,LPC,
+                            C1-BILLBSFT, CMGetPrevBal, CMGetBillPayments,
+                            C1-BILLSEGM, CmOnlBillDsp) for any one bill.
+                            CMChkBillAcct first checks it is a completed bill of
+                            the account.
+                            <span class="mono soft"
+                                >Service script CMBillDtl</span
+                            >
+                        </p>
+                        <div class="pair">
+                            <div>
+                                <p class="label">
+                                    Request
+                                    <span class="mono"
+                                        >POST
+                                        {{baseUrl}}/rest/apis/cm/customers/accounts/getBillDetails</span
+                                    >
+                                </p>
+                                <pre>
+{
+  &quot;input&quot;: {
+    &quot;accountId&quot;: &quot;1000000001&quot;,
+    &quot;billId&quot;: &quot;400000000002&quot;
+  }
+}</pre>
+                            </div>
+                            <div>
+                                <p class="label">Response</p>
+                                <pre>
+{
+  &quot;output&quot;: {
+    &quot;accountId&quot;: &quot;1000000001&quot;,
+    &quot;billId&quot;: &quot;400000000002&quot;,
+    &quot;billDate&quot;: &quot;2026-11-25&quot;,
+    &quot;dueDate&quot;: &quot;2026-12-13&quot;,
+    &quot;billStartDt&quot;: &quot;2026-10-31&quot;,
+    &quot;billEndDt&quot;: &quot;2026-11-30&quot;,
+    &quot;billAmount&quot;: &quot;94.83&quot;,
+    &quot;previousBalance&quot;: &quot;60.20&quot;,
+    &quot;payment&quot;: &quot;-60.20&quot;,
+    &quot;adjustments&quot;: &quot;0&quot;,
+    &quot;lateFees&quot;: &quot;0&quot;,
+    &quot;wastewaterTreatmentCharge&quot;: &quot;21.40&quot;,
+    &quot;wastewaterBaseCharge&quot;: &quot;12.00&quot;,
+    &quot;wastewaterCitySanitarySewerCharge&quot;: &quot;3.10&quot;,
+    &quot;billDisplayURL&quot;: &quot;https://objectstorage.example.com/bills/2026/11/1000000001_400000000002_20261125.pdf&quot;
+  }
+}</pre>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section>
+                <div class="no">05</div>
+                <div>
+                    <h2>How HUB uses it</h2>
+                    <ol class="flow">
+                        <li>
+                            <b>Account page opens.</b> Call
+                            <code>accountsAndServicesV2</code>. About ten
+                            account and person lookups, the same for any number
+                            of linked accounts. Today it’s about twenty, plus
+                            seven per linked account. No bill, premise or
+                            service point lookups.
+                        </li>
+                        <li>
+                            <b>Billing tab.</b> Follow
+                            <code>financialDetails</code> →
+                            <code>accountFinancialDetails</code>. Show the
+                            balance and the latest bill.
+                        </li>
+                        <li>
+                            <b>View bill.</b> Follow <code>latestBill</code>, or
+                            a row from <code>bills</code> →
+                            <code>getBillDetails</code>. The PDF link arrives
+                            only here.
+                        </li>
+                        <li>
+                            <b>Services tab.</b> Follow
+                            <code>serviceAddresses</code> →
+                            <code>getAddress</code>, then each premise’s
+                            <code>addressDetails</code> for the address and
+                            service points.
+                        </li>
+                        <li>
+                            <b>Linked account.</b> Each
+                            <code>perAcctList</code> entry carries the same
+                            links, so the same steps apply to it.
+                        </li>
+                    </ol>
+                    <p class="note soft">
+                        More calls overall, but each screen asks only for what
+                        it shows, and the first page load gets much lighter. If
+                        HUB’s service picker needs the address text in the list
+                        itself, add <code>serviceAddress</code> back to
+                        getAddress (OI-02). It comes from the same query.
+                    </p>
+                </div>
+            </section>
+
+            <section>
+                <div class="no">06</div>
+                <div>
+                    <h2>IWS operations to add</h2>
+                    <p>
+                        All are read-only operations on
+                        <span class="mono">CM-MyAccounts</span>,
+                        <span class="mono">POST</span>. The request and response
+                        schemas are generated from each service script’s schema.
+                    </p>
+                    <div class="scroll">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Operation</th>
+                                    <th>URI</th>
+                                    <th>Internal service script</th>
+                                    <th>Calls</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td class="m">AccountsAndServicesV2</td>
+                                    <td class="m">/accountsAndServicesV2</td>
+                                    <td class="m">CMAcctSvcV2</td>
+                                    <td class="m">CMAcctLinks</td>
+                                </tr>
+                                <tr>
+                                    <td class="m">GetMailingAddress</td>
+                                    <td class="m">/getMailingAddress</td>
+                                    <td class="m">CMAcctMail</td>
+                                    <td class="m">CMCHECKMAIL</td>
+                                </tr>
+                                <tr>
+                                    <td class="m">GetAddress</td>
+                                    <td class="m">/getAddress</td>
+                                    <td class="m">CMAcctAddr</td>
+                                    <td class="m">CMLinkedAcct, CMAcctLinks</td>
+                                </tr>
+                                <tr>
+                                    <td class="m">GetAddressDetails</td>
+                                    <td class="m">/getAddressDetails</td>
+                                    <td class="m">CMAddrDtl</td>
+                                    <td class="m">CMLinkedAcct</td>
+                                </tr>
+                                <tr>
+                                    <td class="m">AccountFinancialDetails</td>
+                                    <td class="m">/accountFinancialDetails</td>
+                                    <td class="m">CMAcctFin</td>
+                                    <td class="m">CMAcctLinks</td>
+                                </tr>
+                                <tr>
+                                    <td class="m">GetAccountBills</td>
+                                    <td class="m">/getAccountBills</td>
+                                    <td class="m">CMAcctBlls</td>
+                                    <td class="m">CMGetAcctBls, CMAcctLinks</td>
+                                </tr>
+                                <tr>
+                                    <td class="m">GetBillDetails</td>
+                                    <td class="m">/getBillDetails</td>
+                                    <td class="m">CMBillDtl</td>
+                                    <td class="m">
+                                        CMChkBillAcct, today’s bill services
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="note">
+                        /accountsAndServices (CM-ScmLkdAcc), /bills, /payments
+                        and /getLinkedAccounts stay as they are. v1 is retired
+                        only after HUB has moved to v2 (OI-01).
+                    </p>
+                </div>
+            </section>
+
+            <section>
+                <div class="no">07</div>
+                <div>
+                    <h2>
+                        Service scripts and code
+                        <span class="stamp">draft r2</span>
+                    </h2>
+                    <p>
+                        The scripts are plug-in service scripts in the same step
+                        format as CM-ScmLkdAcc, and each kept block is marked
+                        with its original line numbers so it can be compared
+                        side by side. They validate their input and return
+                        <code>errorInformation</code>. The only Groovy, and the
+                        only new SQL, is CMChkBillAcct.
+                    </p>
+
+                    <div class="tabs" role="tablist" aria-label="code">
+                        <button
+                            type="button"
+                            role="tab"
+                            id="code-t-cmacctsvcv2"
+                            aria-controls="code-p-cmacctsvcv2"
+                            aria-selected="true"
+                            tabindex="0"
+                        >
+                            CMAcctSvcV2
+                        </button>
+                        <button
+                            type="button"
+                            role="tab"
+                            id="code-t-cmacctlinks"
+                            aria-controls="code-p-cmacctlinks"
+                            aria-selected="false"
+                            tabindex="-1"
+                        >
+                            CMAcctLinks
+                        </button>
+                        <button
+                            type="button"
+                            role="tab"
+                            id="code-t-cmacctmail"
+                            aria-controls="code-p-cmacctmail"
+                            aria-selected="false"
+                            tabindex="-1"
+                        >
+                            CMAcctMail
+                        </button>
+                        <button
+                            type="button"
+                            role="tab"
+                            id="code-t-cmacctaddr"
+                            aria-controls="code-p-cmacctaddr"
+                            aria-selected="false"
+                            tabindex="-1"
+                        >
+                            CMAcctAddr
+                        </button>
+                        <button
+                            type="button"
+                            role="tab"
+                            id="code-t-cmaddrdtl"
+                            aria-controls="code-p-cmaddrdtl"
+                            aria-selected="false"
+                            tabindex="-1"
+                        >
+                            CMAddrDtl
+                        </button>
+                        <button
+                            type="button"
+                            role="tab"
+                            id="code-t-cmacctfin"
+                            aria-controls="code-p-cmacctfin"
+                            aria-selected="false"
+                            tabindex="-1"
+                        >
+                            CMAcctFin
+                        </button>
+                        <button
+                            type="button"
+                            role="tab"
+                            id="code-t-cmacctblls"
+                            aria-controls="code-p-cmacctblls"
+                            aria-selected="false"
+                            tabindex="-1"
+                        >
+                            CMAcctBlls
+                        </button>
+                        <button
+                            type="button"
+                            role="tab"
+                            id="code-t-cmbilldtl"
+                            aria-controls="code-p-cmbilldtl"
+                            aria-selected="false"
+                            tabindex="-1"
+                        >
+                            CMBillDtl
+                        </button>
+                        <button
+                            type="button"
+                            role="tab"
+                            id="code-t-cmchkbillacct"
+                            aria-controls="code-p-cmchkbillacct"
+                            aria-selected="false"
+                            tabindex="-1"
+                        >
+                            CMChkBillAcct
+                        </button>
+                    </div>
+                    <div
+                        class="panel"
+                        role="tabpanel"
+                        id="code-p-cmacctsvcv2"
+                        aria-labelledby="code-t-cmacctsvcv2"
+                    >
+                        <p class="note">
+                            accountsAndServicesV2. Kept blocks are copied from
+                            CM-ScmLkdAcc with their original line numbers;
+                            removed blocks are listed at the end.
+                        </p>
+                        <details open>
+                            <summary>
+                                Plug-in script
+                                <span class="mono soft"
+                                    >scripts/CMAcctSvcV2.script</span
+                                >
+                            </summary>
+                            <pre class="code">
+// JBITIC - CM-MyAccounts redesign r2 - DRAFT, not compiled, not deployed.
+// Service Script CMAcctSvcV2 (plug-in script) -&gt; IWS operation accountsAndServicesV2.
+// Built from CM-ScmLkdAcc. Every block kept here is copied unchanged from it
+// (original line numbers in brackets). Removed blocks are listed at the end;
+// each now lives behind a link. CM-ScmLkdAcc itself is NOT changed.
+// Data areas: CM-GetPerContDtl, C1-AccountPerson, C1-CHKACAPY, C1-AccountBasic,
+// CMGetAcctNtfPrf, C1-ACCTCHAR, CM_LinkAcct, CM-CHECKAMI, C1-Account,
+// CM-GETPROLST, CMAcctLinks, F1-ReturnMessage.
+10: edit data
+     move &quot;parm/input/accountId&quot; to $accountId;
+
+     //Validate input values                                         [4-10]
+       if(&quot;string(parm/input/accountId) = $BLANK&quot;)
+         move null to &quot;F1-ReturnMessage&quot;;
+         move '3' to &quot;F1-ReturnMessage/input/messageCategory&quot;;
+         move '21301' to &quot;F1-ReturnMessage/input/messageNumber&quot;;
+         goto 15;
+       end-if;
+
+     //Get the account's main person's contact details              [12-27]
+       move &quot;string($accountId)&quot; to &quot;CM-GetPerContDtl/accountId&quot;;
+       invokeBS 'CM-GetPerContDtl' using &quot;CM-GetPerContDtl&quot;;
+
+       if(&quot;CM-GetPerContDtl/rowCount = 0&quot;)
+         move null to &quot;F1-ReturnMessage&quot;;
+         move '3' to &quot;F1-ReturnMessage/input/messageCategory&quot;;
+         move '59304' to &quot;F1-ReturnMessage/input/messageNumber&quot;;
+         move '1' to &quot;F1-ReturnMessage/input/messageParmCollCount&quot;;
+         move &quot;$accountId&quot; to &quot;F1-ReturnMessage/input/messageParms/messageParm1&quot;;
+         move 'MSG' to &quot;F1-ReturnMessage/input/messageParmTypes/messageParmType1&quot;;
+         goto 15;
+       end-if;
+
+       move &quot;CM-GetPerContDtl/results[1]&quot; to &quot;parm/output/myAccount&quot;;
+
+     //JBITIC r2 - portalPhone moved up from [402-405]. In CM-ScmLkdAcc it runs
+     //after the linked-account loop has re-read CM-GetPerContDtl, so it takes
+     //the LAST linked account's phone. Here it reads the account's own.
+       move &quot;CM-GetPerContDtl/results[1]/mobileNumber&quot; to &quot;parm/output/myAccount/portalPhone&quot;;
+       if(&quot;string(CM-GetPerContDtl/results[1]/mobileNumber) = $BLANK&quot;)
+           move &quot;CM-GetPerContDtl/results[1]/alternateNumber&quot; to &quot;parm/output/myAccount/portalPhone&quot;;
+       end-if;
+
+     // Check paperless flag                                         [52-60]
+       move &quot;string($accountId)&quot; to &quot;C1-AccountPerson/accountId&quot;;
+       invokeBO 'C1-AccountPerson' using &quot;C1-AccountPerson&quot; for read;
+       if(&quot;string(C1-AccountPerson/persons[isMainCustomer='true']/billRouteType) = 'POSTAL'&quot;)
+          move 'N' to &quot;parm/output/myAccount/paperlessFlg&quot;;
+       else
+          move 'Y' to &quot;parm/output/myAccount/paperlessFlg&quot;;
+       end-if;
+
+     // Check if autopay exists for account                          [62-71]
+       move &quot;string($accountId)&quot; to &quot;C1-CHKACAPY/accountId&quot;;
+       move &quot;$CURRENT-DATE&quot; to &quot;C1-CHKACAPY/eligibilityDate&quot;;
+       invokeBS 'C1-CHKACAPY' using &quot;C1-CHKACAPY&quot;;
+       if(&quot;C1-CHKACAPY/rowCount &gt; 0&quot;)
+          move 'Y' to &quot;parm/output/myAccount/autoPayFlg&quot;;
+       else
+          move 'N' to &quot;parm/output/myAccount/autoPayFlg&quot;;
+       end-if;
+
+     // Get Customer Class                                           [73-78]
+       move &quot;string($accountId)&quot; to &quot;C1-AccountBasic/accountId&quot;;
+       invokeBO 'C1-AccountBasic' using &quot;C1-AccountBasic&quot; for read;
+       move &quot;C1-AccountBasic/customerClass&quot; to &quot;parm/output/myAccount/customerType&quot;;
+
+     // Get Account Notification Preferences                         [81-97]
+       move &quot;string($accountId)&quot; to &quot;CMGetAcctNtfPrf/accountId&quot;;
+       move 'C1AC' to &quot;CMGetAcctNtfPrf/notiPrefStatus&quot;;
+       invokeBS 'CMGetAcctNtfPrf' using &quot;CMGetAcctNtfPrf&quot;;
+       if(&quot;CMGetAcctNtfPrf/rowCount &gt; 0&quot;)
+          move 'blank' to $ntfType;
+          for($ntfPref in &quot;CMGetAcctNtfPrf/results&quot;)
+            if(&quot;string($ntfPref/notificationType) != string($ntfType)&quot;)
+               move &quot;$ntfPref/notificationType&quot; to $ntfType;
+               move &quot;$ntfPref/notificationType&quot; to &quot;parm/output/myAccount/+notificationPreferences/notificationType&quot;;
+               move &quot;$ntfPref/deliveryType&quot; to &quot;parm/output/myAccount/notificationPreferences[last()]/+notificationChannels/deliveryType&quot;;
+            else
+               move &quot;$ntfPref/deliveryType&quot; to &quot;parm/output/myAccount/notificationPreferences[last()]/+notificationChannels/deliveryType&quot;;
+            end-if;
+          end-for;
+       end-if;
+
+     // Guest = account has a portal-admin link (CMACPMNG)            [99-112]
+       move &quot;$accountId&quot; to &quot;C1-ACCTCHAR/accountId&quot;;
+       invokeBS 'C1-ACCTCHAR' using &quot;C1-ACCTCHAR&quot;;
+       move 'false' to &quot;parm/output/myAccount/isGuestAccount&quot;;
+       for($guest in &quot;C1-ACCTCHAR/results&quot;)
+           if (&quot;string($guest/characteristicType) = 'CMACPMNG'&quot;)
+               move 'true' to &quot;parm/output/myAccount/isGuestAccount&quot;;
+           end-if;
+       end-for;
+
+     // isAMI (NEPTUNE transmitter)                                  [386-400]
+       move &quot;$accountId&quot; to &quot;CM-CHECKAMI/accountId&quot;;
+       move &quot;$PROCESS-DATE&quot; to &quot;CM-CHECKAMI/processDate&quot;;
+       invokeBS 'CM-CHECKAMI' using &quot;CM-CHECKAMI&quot;;
+       move 'N' to &quot;parm/output/myAccount/isAMI&quot;;
+       if(&quot;xs:integer(CM-CHECKAMI/rowCount) &gt; 0&quot;)
+           if(&quot;string(CM-CHECKAMI/results[1]/transmitterManufacturer) = 'NEPTUNE'&quot;)
+               move 'Y' to &quot;parm/output/myAccount/isAMI&quot;;
+           end-if;
+       end-if;
+
+     //JBITIC r2 - links for the account
+       move null to &quot;CMAcctLinks&quot;;
+       move &quot;$accountId&quot; to &quot;CMAcctLinks/input/accountId&quot;;
+       move 'ACCOUNT' to &quot;CMAcctLinks/input/scope&quot;;
+       invokeSS 'CMAcctLinks' using &quot;CMAcctLinks&quot;;
+       for($link in &quot;CMAcctLinks/output/links&quot;)
+           move &quot;$link&quot; to &quot;parm/output/myAccount/+links&quot;;
+       end-for;
+
+     // Linked accounts: ids only, each with its own links            [281-297]
+       move 'ACS' to &quot;CM_LinkAcct/input/apiType&quot;;
+       move &quot;$accountId&quot; to &quot;CM_LinkAcct/input/accountId&quot;;
+       move &quot;CM-GetPerContDtl/results[1]/personId&quot; to &quot;CM_LinkAcct/input/personId&quot;;
+       invokeSS 'CM_LinkAcct' using &quot;CM_LinkAcct&quot;;
+
+       move null to &quot;parm/output/perAcctList&quot;;
+       for($perAcct in &quot;CM_LinkAcct/output/acctList[accountId!=$accountId]/accountId&quot;)
+           move &quot;$perAcct&quot; to &quot;parm/output/+perAcctList/accountId&quot;;
+           move null to &quot;CMAcctLinks&quot;;
+           move &quot;string($perAcct)&quot; to &quot;CMAcctLinks/input/accountId&quot;;
+           move 'ACCOUNT' to &quot;CMAcctLinks/input/scope&quot;;
+           invokeSS 'CMAcctLinks' using &quot;CMAcctLinks&quot;;
+           for($link in &quot;CMAcctLinks/output/links&quot;)
+               move &quot;$link&quot; to &quot;parm/output/perAcctList[last()]/+links&quot;;
+           end-for;
+       end-for;
+end-edit;
+
+12: edit data
+     // Property manager: flag and related account ids only            [413-422, 486-491]
+     move null to &quot;C1-Account&quot;;
+     move &quot;$accountId&quot; to &quot;C1-Account/accountId&quot;;
+     invokeBO 'C1-Account' using &quot;C1-Account&quot; for read;
+     move 'CMIPMNGR' to $isPropertyManagerChar;
+     move 'CMACPMNG' to $accountPropertyManagerChar;
+     move 'N' to &quot;parm/output/myAccount/isPropertyManager&quot;;
+
+     if(&quot;C1-Account/accountCharacteristic[characteristicType=$isPropertyManagerChar]/characteristicValue = 'Y'&quot;)
+         move 'Y' to &quot;parm/output/myAccount/isPropertyManager&quot;;
+         move &quot;$accountId&quot; to &quot;CM-GETPROLST/accountId&quot;;
+         move &quot;$accountPropertyManagerChar&quot; to &quot;CM-GETPROLST/charTypeCd&quot;;
+         invokeBS 'CM-GETPROLST' using &quot;CM-GETPROLST&quot;;
+         for($results in &quot;CM-GETPROLST/results&quot;)
+             move &quot;$results/accountId&quot; to &quot;parm/output/+perAcctPropertyList/accountId&quot;;
+             move 'N' to &quot;parm/output/perAcctPropertyList[last()]/isPropertyManager&quot;;
+         end-for;
+     end-if;
+
+     if(&quot;C1-Account/accountCharacteristic[characteristicType=$accountPropertyManagerChar]/characteristicValueForeignKey1 != $BLANK&quot;)
+         move &quot;C1-Account/accountCharacteristic[characteristicType=$accountPropertyManagerChar]/characteristicValueForeignKey1&quot; to &quot;parm/output/+perAcctPropertyList/accountId&quot;;
+         move 'Y' to &quot;parm/output/perAcctPropertyList[last()]/isPropertyManager&quot;;
+     end-if;
+
+     //JBITIC r2 - premises/addresses of these accounts come from getLinkedAccounts
+     //(ACAR-1410), which returns every premise, not one picked per account.
+end-edit;
+
+15: edit data
+     // Error return, unchanged                                       [543-550]
+     invokeBS 'F1-ReturnMessage' using &quot;F1-ReturnMessage&quot;;
+     move &quot;F1-ReturnMessage/input/messageCategory&quot; to &quot;parm/errorInformation/errorReference/category&quot;;
+     move &quot;F1-ReturnMessage/input/messageNumber&quot; to &quot;parm/errorInformation/errorReference/number&quot;;
+     move &quot;F1-ReturnMessage/output/expandedMessage&quot; to &quot;parm/errorInformation/errorMessage&quot;;
+     move 'true' to &quot;parm/errorInformation/isInError&quot;;
+     terminate;
+end-edit;
+
+// REMOVED from CM-ScmLkdAcc, and where each now lives:
+//   [29-50]   CMCHECKMAIL + C1-ReturnMailingAddress    -&gt; getMailingAddress (CMAcctMail)
+//   [118-131] CM-AcctPremSPs serviceAddresses          -&gt; getAddress / getAddressDetails
+//   [133-215] balance, ending balance, latest bill, due date, period,
+//             late fees, adjustments, bill amount, previous balance,
+//             latest payment, unbilled LPC/payments/adjustments
+//                                                       -&gt; accountFinancialDetails / getBillDetails
+//   [217-262] wastewater bill segment charges          -&gt; getBillDetails
+//   [264-279] CmOnlBillDsp PDF URL                     -&gt; getBillDetails
+//   [298-383] per linked account: contact re-read, mailing address,
+//             paperless, autopay, notification prefs, premises
+//                                                       -&gt; the linked account's own links
+//   [407-411] second CMGetBillPayments call            -&gt; dropped (duplicate of [191-195])
+//   [434-540] one premise address per property-list account -&gt; getLinkedAccounts
+</pre>
+                        </details>
+                        <details>
+                            <summary>
+                                Schema
+                                <span class="mono soft"
+                                    >schemas/CMAcctSvcV2.schema.xml</span
+                                >
+                            </summary>
+                            <pre class="code">
+&lt;schema&gt;
+    &lt;!-- accountsAndServices v2: built from CM-ScmLkdAcc with the heavy blocks removed --&gt;
+    &lt;input type=&quot;group&quot;&gt;
+        &lt;accountId dataType=&quot;string&quot; required=&quot;true&quot;/&gt;
+    &lt;/input&gt;
+    &lt;output type=&quot;group&quot;&gt;
+        &lt;myAccount type=&quot;group&quot;&gt;
+            &lt;accountId dataType=&quot;string&quot;/&gt;
+            &lt;isGuestAccount dataType=&quot;boolean&quot;/&gt;
+            &lt;personName dataType=&quot;string&quot;/&gt;
+            &lt;mobileNumber dataType=&quot;string&quot;/&gt;
+            &lt;alternateNumber dataType=&quot;string&quot;/&gt;
+            &lt;portalPhone dataType=&quot;string&quot;/&gt;
+            &lt;email dataType=&quot;string&quot;/&gt;
+            &lt;customerType dataType=&quot;string&quot;/&gt;
+            &lt;paperlessFlg dataType=&quot;string&quot;/&gt;
+            &lt;autoPayFlg dataType=&quot;string&quot;/&gt;
+            &lt;notificationPreferences type=&quot;list&quot;&gt;
+                &lt;notificationType dataType=&quot;string&quot;/&gt;
+                &lt;notificationChannels type=&quot;list&quot;&gt;
+                    &lt;deliveryType dataType=&quot;string&quot;/&gt;
+                &lt;/notificationChannels&gt;
+            &lt;/notificationPreferences&gt;
+            &lt;isAMI dataType=&quot;string&quot;/&gt;
+            &lt;isPropertyManager dataType=&quot;string&quot;/&gt;
+            &lt;links type=&quot;list&quot;&gt;
+                &lt;rel dataType=&quot;string&quot;/&gt;
+                &lt;href dataType=&quot;string&quot;/&gt;
+                &lt;method dataType=&quot;string&quot;/&gt;
+                &lt;accountId dataType=&quot;string&quot;/&gt;
+                &lt;premiseId dataType=&quot;string&quot;/&gt;
+                &lt;billId dataType=&quot;string&quot;/&gt;
+            &lt;/links&gt;
+        &lt;/myAccount&gt;
+        &lt;perAcctList type=&quot;list&quot;&gt;
+            &lt;accountId dataType=&quot;string&quot;/&gt;
+            &lt;links type=&quot;list&quot;&gt;
+                &lt;rel dataType=&quot;string&quot;/&gt;
+                &lt;href dataType=&quot;string&quot;/&gt;
+                &lt;method dataType=&quot;string&quot;/&gt;
+                &lt;accountId dataType=&quot;string&quot;/&gt;
+                &lt;premiseId dataType=&quot;string&quot;/&gt;
+                &lt;billId dataType=&quot;string&quot;/&gt;
+            &lt;/links&gt;
+        &lt;/perAcctList&gt;
+        &lt;perAcctPropertyList type=&quot;list&quot;&gt;
+            &lt;accountId dataType=&quot;string&quot;/&gt;
+            &lt;isPropertyManager dataType=&quot;string&quot;/&gt;
+        &lt;/perAcctPropertyList&gt;
+    &lt;/output&gt;
+    &lt;errorInformation type=&quot;group&quot;&gt;
+        &lt;isInError dataType=&quot;boolean&quot;/&gt;
+        &lt;errorReference type=&quot;group&quot;&gt;
+            &lt;category dataType=&quot;number&quot;/&gt;
+            &lt;number dataType=&quot;number&quot;/&gt;
+        &lt;/errorReference&gt;
+        &lt;errorMessage dataType=&quot;string&quot; maxLength=&quot;254&quot;/&gt;
+    &lt;/errorInformation&gt;
+&lt;/schema&gt;
+</pre>
+                        </details>
+                    </div>
+                    <div
+                        class="panel"
+                        role="tabpanel"
+                        id="code-p-cmacctlinks"
+                        aria-labelledby="code-t-cmacctlinks"
+                        hidden
+                    >
+                        <p class="note">
+                            Builds the links for a scope. Every other script
+                            calls it.
+                        </p>
+                        <details open>
+                            <summary>
+                                Plug-in script
+                                <span class="mono soft"
+                                    >scripts/CMAcctLinks.script</span
+                                >
+                            </summary>
+                            <pre class="code">
+// JBITIC - CM-MyAccounts redesign r2 - DRAFT, not compiled, not deployed.
+// Service Script CMAcctLinks (plug-in script). Called by every other script in
+// this redesign to build its drill-down links, so only this script knows the
+// operation URIs. No business service, no SQL.
+// Input: accountId, scope (ACCOUNT | ADDRESS | BILL | FINANCIAL), premiseId, billId.
+10: edit data
+     move &quot;parm/input/accountId&quot; to $acct;
+     move '/rest/apis/cm/customers/accounts/' to $base;
+     move null to &quot;parm/output&quot;;
+
+     if (&quot;string(parm/input/accountId) = $BLANK&quot;)
+         terminate;
+     end-if;
+
+     if (&quot;string(parm/input/scope) = 'ACCOUNT'&quot;)
+         move 'mailingAddress' to &quot;parm/output/+links/rel&quot;;
+         move &quot;concat($base,'getMailingAddress')&quot; to &quot;parm/output/links[last()]/href&quot;;
+         move 'POST' to &quot;parm/output/links[last()]/method&quot;;
+         move &quot;$acct&quot; to &quot;parm/output/links[last()]/accountId&quot;;
+
+         move 'serviceAddresses' to &quot;parm/output/+links/rel&quot;;
+         move &quot;concat($base,'getAddress')&quot; to &quot;parm/output/links[last()]/href&quot;;
+         move 'POST' to &quot;parm/output/links[last()]/method&quot;;
+         move &quot;$acct&quot; to &quot;parm/output/links[last()]/accountId&quot;;
+
+         move 'financialDetails' to &quot;parm/output/+links/rel&quot;;
+         move &quot;concat($base,'accountFinancialDetails')&quot; to &quot;parm/output/links[last()]/href&quot;;
+         move 'POST' to &quot;parm/output/links[last()]/method&quot;;
+         move &quot;$acct&quot; to &quot;parm/output/links[last()]/accountId&quot;;
+
+         move 'bills' to &quot;parm/output/+links/rel&quot;;
+         move &quot;concat($base,'getAccountBills')&quot; to &quot;parm/output/links[last()]/href&quot;;
+         move 'POST' to &quot;parm/output/links[last()]/method&quot;;
+         move &quot;$acct&quot; to &quot;parm/output/links[last()]/accountId&quot;;
+
+         move 'payments' to &quot;parm/output/+links/rel&quot;;
+         move &quot;concat($base,'payments')&quot; to &quot;parm/output/links[last()]/href&quot;;
+         move 'POST' to &quot;parm/output/links[last()]/method&quot;;
+         move &quot;$acct&quot; to &quot;parm/output/links[last()]/accountId&quot;;
+
+         move 'linkedAccounts' to &quot;parm/output/+links/rel&quot;;
+         move &quot;concat($base,'getLinkedAccounts')&quot; to &quot;parm/output/links[last()]/href&quot;;
+         move 'POST' to &quot;parm/output/links[last()]/method&quot;;
+         move &quot;$acct&quot; to &quot;parm/output/links[last()]/accountId&quot;;
+     end-if;
+
+     if (&quot;string(parm/input/scope) = 'ADDRESS' and string(parm/input/premiseId) != $BLANK&quot;)
+         move 'addressDetails' to &quot;parm/output/+links/rel&quot;;
+         move &quot;concat($base,'getAddressDetails')&quot; to &quot;parm/output/links[last()]/href&quot;;
+         move 'POST' to &quot;parm/output/links[last()]/method&quot;;
+         move &quot;$acct&quot; to &quot;parm/output/links[last()]/accountId&quot;;
+         move &quot;parm/input/premiseId&quot; to &quot;parm/output/links[last()]/premiseId&quot;;
+     end-if;
+
+     if (&quot;string(parm/input/scope) = 'BILL' and string(parm/input/billId) != $BLANK&quot;)
+         move 'billDetails' to &quot;parm/output/+links/rel&quot;;
+         move &quot;concat($base,'getBillDetails')&quot; to &quot;parm/output/links[last()]/href&quot;;
+         move 'POST' to &quot;parm/output/links[last()]/method&quot;;
+         move &quot;$acct&quot; to &quot;parm/output/links[last()]/accountId&quot;;
+         move &quot;parm/input/billId&quot; to &quot;parm/output/links[last()]/billId&quot;;
+     end-if;
+
+     if (&quot;string(parm/input/scope) = 'FINANCIAL'&quot;)
+         if (&quot;string(parm/input/billId) != $BLANK&quot;)
+             move 'latestBill' to &quot;parm/output/+links/rel&quot;;
+             move &quot;concat($base,'getBillDetails')&quot; to &quot;parm/output/links[last()]/href&quot;;
+             move 'POST' to &quot;parm/output/links[last()]/method&quot;;
+             move &quot;$acct&quot; to &quot;parm/output/links[last()]/accountId&quot;;
+             move &quot;parm/input/billId&quot; to &quot;parm/output/links[last()]/billId&quot;;
+         end-if;
+
+         move 'bills' to &quot;parm/output/+links/rel&quot;;
+         move &quot;concat($base,'getAccountBills')&quot; to &quot;parm/output/links[last()]/href&quot;;
+         move 'POST' to &quot;parm/output/links[last()]/method&quot;;
+         move &quot;$acct&quot; to &quot;parm/output/links[last()]/accountId&quot;;
+
+         move 'payments' to &quot;parm/output/+links/rel&quot;;
+         move &quot;concat($base,'payments')&quot; to &quot;parm/output/links[last()]/href&quot;;
+         move 'POST' to &quot;parm/output/links[last()]/method&quot;;
+         move &quot;$acct&quot; to &quot;parm/output/links[last()]/accountId&quot;;
+     end-if;
+end-edit;
+</pre>
+                        </details>
+                        <details>
+                            <summary>
+                                Schema
+                                <span class="mono soft"
+                                    >schemas/CMAcctLinks.schema.xml</span
+                                >
+                            </summary>
+                            <pre class="code">
+&lt;schema&gt;
+    &lt;input type=&quot;group&quot;&gt;
+        &lt;accountId dataType=&quot;string&quot; required=&quot;true&quot;/&gt;
+        &lt;scope dataType=&quot;string&quot; required=&quot;true&quot;/&gt;   &lt;!-- ACCOUNT | ADDRESS | BILL | FINANCIAL --&gt;
+        &lt;premiseId dataType=&quot;string&quot;/&gt;
+        &lt;billId dataType=&quot;string&quot;/&gt;
+    &lt;/input&gt;
+    &lt;output type=&quot;group&quot;&gt;
+        &lt;links type=&quot;list&quot;&gt;
+            &lt;rel dataType=&quot;string&quot;/&gt;
+            &lt;href dataType=&quot;string&quot;/&gt;
+            &lt;method dataType=&quot;string&quot;/&gt;
+            &lt;accountId dataType=&quot;string&quot;/&gt;
+            &lt;premiseId dataType=&quot;string&quot;/&gt;
+            &lt;billId dataType=&quot;string&quot;/&gt;
+        &lt;/links&gt;
+    &lt;/output&gt;
+&lt;/schema&gt;
+</pre>
+                        </details>
+                    </div>
+                    <div
+                        class="panel"
+                        role="tabpanel"
+                        id="code-p-cmacctmail"
+                        aria-labelledby="code-t-cmacctmail"
+                        hidden
+                    >
+                        <p class="note">getMailingAddress</p>
+                        <details open>
+                            <summary>
+                                Plug-in script
+                                <span class="mono soft"
+                                    >scripts/CMAcctMail.script</span
+                                >
+                            </summary>
+                            <pre class="code">
+// JBITIC - CM-MyAccounts redesign r2 - DRAFT, not compiled, not deployed.
+// Service Script CMAcctMail (plug-in script) -&gt; IWS operation getMailingAddress.
+// The mailing-address block of CM-ScmLkdAcc [29-50], unchanged, including the
+// ACAR-1097 rule (bill address source PREM -&gt; no mailing address returned).
+// Data areas: CM-GetPerContDtl, CMCHECKMAIL, C1-ReturnMailingAddress, F1-ReturnMessage.
+10: edit data
+     move &quot;parm/input/accountId&quot; to $accountId;
+
+       if(&quot;string(parm/input/accountId) = $BLANK&quot;)
+         move null to &quot;F1-ReturnMessage&quot;;
+         move '3' to &quot;F1-ReturnMessage/input/messageCategory&quot;;
+         move '21301' to &quot;F1-ReturnMessage/input/messageNumber&quot;;
+         goto 15;
+       end-if;
+
+       move &quot;string($accountId)&quot; to &quot;CM-GetPerContDtl/accountId&quot;;
+       invokeBS 'CM-GetPerContDtl' using &quot;CM-GetPerContDtl&quot;;
+       if(&quot;CM-GetPerContDtl/rowCount = 0&quot;)
+         move null to &quot;F1-ReturnMessage&quot;;
+         move '3' to &quot;F1-ReturnMessage/input/messageCategory&quot;;
+         move '59304' to &quot;F1-ReturnMessage/input/messageNumber&quot;;
+         move '1' to &quot;F1-ReturnMessage/input/messageParmCollCount&quot;;
+         move &quot;$accountId&quot; to &quot;F1-ReturnMessage/input/messageParms/messageParm1&quot;;
+         move 'MSG' to &quot;F1-ReturnMessage/input/messageParmTypes/messageParmType1&quot;;
+         goto 15;
+       end-if;
+
+       move &quot;$accountId&quot; to &quot;parm/output/accountId&quot;;
+
+       move &quot;CM-GetPerContDtl/results[1]/accountId&quot; to &quot;C1-ReturnMailingAddress/input/accountId&quot;;
+       move &quot;CM-GetPerContDtl/results[1]/personId&quot; to &quot;C1-ReturnMailingAddress/input/personId&quot;;
+       move &quot;CM-GetPerContDtl/results[1]/accountId&quot; to &quot;CMCHECKMAIL/acctId&quot;;
+       move &quot;CM-GetPerContDtl/results[1]/personId&quot; to &quot;CMCHECKMAIL/perId&quot;;
+       invokeSS 'CMCHECKMAIL' using &quot;CMCHECKMAIL&quot;;
+
+       if(&quot;string(CMCHECKMAIL/hasMailingAddress)='true'&quot;)
+          if(&quot;string(CMCHECKMAIL/billAddrSource)!='PREM'&quot;)
+             invokeBS 'C1-ReturnMailingAddress' using &quot;C1-ReturnMailingAddress&quot; with warn suppress;
+          else
+             move null to &quot;C1-ReturnMailingAddress&quot;;
+          end-if;
+       else
+          invokeBS 'C1-ReturnMailingAddress' using &quot;C1-ReturnMailingAddress&quot;;
+       end-if;
+
+       move &quot;C1-ReturnMailingAddress/output&quot; to &quot;parm/output/mailingAddress&quot;;
+end-edit;
+
+15: edit data
+     invokeBS 'F1-ReturnMessage' using &quot;F1-ReturnMessage&quot;;
+     move &quot;F1-ReturnMessage/input/messageCategory&quot; to &quot;parm/errorInformation/errorReference/category&quot;;
+     move &quot;F1-ReturnMessage/input/messageNumber&quot; to &quot;parm/errorInformation/errorReference/number&quot;;
+     move &quot;F1-ReturnMessage/output/expandedMessage&quot; to &quot;parm/errorInformation/errorMessage&quot;;
+     move 'true' to &quot;parm/errorInformation/isInError&quot;;
+     terminate;
+end-edit;
+</pre>
+                        </details>
+                        <details>
+                            <summary>
+                                Schema
+                                <span class="mono soft"
+                                    >schemas/CMAcctMail.schema.xml</span
+                                >
+                            </summary>
+                            <pre class="code">
+&lt;schema&gt;
+    &lt;input type=&quot;group&quot;&gt;
+        &lt;accountId dataType=&quot;string&quot; required=&quot;true&quot;/&gt;
+    &lt;/input&gt;
+    &lt;output type=&quot;group&quot;&gt;
+        &lt;accountId dataType=&quot;string&quot;/&gt;
+        &lt;mailingAddress type=&quot;group&quot;&gt;
+            &lt;addressLine1 dataType=&quot;string&quot;/&gt;
+            &lt;addressLine2 dataType=&quot;string&quot;/&gt;
+            &lt;city dataType=&quot;string&quot;/&gt;
+            &lt;state dataType=&quot;string&quot;/&gt;
+            &lt;postal dataType=&quot;string&quot;/&gt;
+            &lt;country dataType=&quot;string&quot;/&gt;
+        &lt;/mailingAddress&gt;
+    &lt;/output&gt;
+    &lt;errorInformation type=&quot;group&quot;&gt;
+        &lt;isInError dataType=&quot;boolean&quot;/&gt;
+        &lt;errorReference type=&quot;group&quot;&gt;
+            &lt;category dataType=&quot;number&quot;/&gt;
+            &lt;number dataType=&quot;number&quot;/&gt;
+        &lt;/errorReference&gt;
+        &lt;errorMessage dataType=&quot;string&quot; maxLength=&quot;254&quot;/&gt;
+    &lt;/errorInformation&gt;
+&lt;/schema&gt;
+</pre>
+                        </details>
+                    </div>
+                    <div
+                        class="panel"
+                        role="tabpanel"
+                        id="code-p-cmacctaddr"
+                        aria-labelledby="code-t-cmacctaddr"
+                        hidden
+                    >
+                        <p class="note">getAddress</p>
+                        <details open>
+                            <summary>
+                                Plug-in script
+                                <span class="mono soft"
+                                    >scripts/CMAcctAddr.script</span
+                                >
+                            </summary>
+                            <pre class="code">
+// JBITIC - CM-MyAccounts redesign r2 - DRAFT, not compiled, not deployed.
+// Service Script CMAcctAddr (plug-in script) -&gt; IWS operation getAddress.
+// Returns the account's OWN premise ids, each with a getAddressDetails link.
+// Source: CMLinkedAcct (the getLinkedAccounts script, ACAR-1410), keeping only
+// the rows of the input account. getAddressDetails uses the same source, so
+// every premise listed here opens. Portal-linked premises stay in
+// getLinkedAccounts. Today's serviceAddresses come from CM-AcctPremSPs [118-131];
+// switching source is decision OI-02.
+// Data areas: CMLinkedAcct, CMAcctLinks.
+10: edit data
+     move &quot;parm/input/accountId&quot; to $accountId;
+     if(&quot;string(parm/input/accountId) = $BLANK&quot;)
+         move 'Account ID is required' to &quot;parm/errorInformation/errorMessage&quot;;
+         move 'true' to &quot;parm/errorInformation/isInError&quot;;
+         terminate;
+     end-if;
+
+     move null to &quot;CMLinkedAcct&quot;;
+     move &quot;$accountId&quot; to &quot;CMLinkedAcct/input/accountId&quot;;
+     invokeSS 'CMLinkedAcct' using &quot;CMLinkedAcct&quot;;
+
+     move &quot;$accountId&quot; to &quot;parm/output/accountId&quot;;
+     move &quot;count(CMLinkedAcct/output/linkedList[accountId=$accountId])&quot; to &quot;parm/output/premiseCount&quot;;
+
+     for($prem in &quot;CMLinkedAcct/output/linkedList[accountId=$accountId]&quot;)
+         move &quot;$prem/premiseId&quot; to &quot;parm/output/+serviceAddresses/premiseId&quot;;
+         move null to &quot;CMAcctLinks&quot;;
+         move &quot;$accountId&quot; to &quot;CMAcctLinks/input/accountId&quot;;
+         move 'ADDRESS' to &quot;CMAcctLinks/input/scope&quot;;
+         move &quot;$prem/premiseId&quot; to &quot;CMAcctLinks/input/premiseId&quot;;
+         invokeSS 'CMAcctLinks' using &quot;CMAcctLinks&quot;;
+         for($link in &quot;CMAcctLinks/output/links&quot;)
+             move &quot;$link&quot; to &quot;parm/output/serviceAddresses[last()]/+links&quot;;
+         end-for;
+     end-for;
+end-edit;
+</pre>
+                        </details>
+                        <details>
+                            <summary>
+                                Schema
+                                <span class="mono soft"
+                                    >schemas/CMAcctAddr.schema.xml</span
+                                >
+                            </summary>
+                            <pre class="code">
+&lt;schema&gt;
+    &lt;input type=&quot;group&quot;&gt;
+        &lt;accountId dataType=&quot;string&quot; required=&quot;true&quot;/&gt;
+    &lt;/input&gt;
+    &lt;output type=&quot;group&quot;&gt;
+        &lt;accountId dataType=&quot;string&quot;/&gt;
+        &lt;premiseCount dataType=&quot;string&quot;/&gt;
+        &lt;serviceAddresses type=&quot;list&quot;&gt;
+            &lt;premiseId dataType=&quot;string&quot;/&gt;
+            &lt;links type=&quot;list&quot;&gt;
+                &lt;rel dataType=&quot;string&quot;/&gt;
+                &lt;href dataType=&quot;string&quot;/&gt;
+                &lt;method dataType=&quot;string&quot;/&gt;
+                &lt;accountId dataType=&quot;string&quot;/&gt;
+                &lt;premiseId dataType=&quot;string&quot;/&gt;
+                &lt;billId dataType=&quot;string&quot;/&gt;
+            &lt;/links&gt;
+        &lt;/serviceAddresses&gt;
+    &lt;/output&gt;
+    &lt;errorInformation type=&quot;group&quot;&gt;
+        &lt;isInError dataType=&quot;boolean&quot;/&gt;
+        &lt;errorReference type=&quot;group&quot;&gt;
+            &lt;category dataType=&quot;number&quot;/&gt;
+            &lt;number dataType=&quot;number&quot;/&gt;
+        &lt;/errorReference&gt;
+        &lt;errorMessage dataType=&quot;string&quot; maxLength=&quot;254&quot;/&gt;
+    &lt;/errorInformation&gt;
+&lt;/schema&gt;
+</pre>
+                        </details>
+                    </div>
+                    <div
+                        class="panel"
+                        role="tabpanel"
+                        id="code-p-cmaddrdtl"
+                        aria-labelledby="code-t-cmaddrdtl"
+                        hidden
+                    >
+                        <p class="note">getAddressDetails</p>
+                        <details open>
+                            <summary>
+                                Plug-in script
+                                <span class="mono soft"
+                                    >scripts/CMAddrDtl.script</span
+                                >
+                            </summary>
+                            <pre class="code">
+// JBITIC - CM-MyAccounts redesign r2 - DRAFT, not compiled, not deployed.
+// Service Script CMAddrDtl (plug-in script) -&gt; IWS operation getAddressDetails.
+// Input accountId + premiseId. Returns the premise's service address and water
+// service points, per account that has service there (own or portal-linked).
+// Reuses CMLinkedAcct (ACAR-1410) and keeps the rows for this premise, so the
+// premise rules and SP lookup are exactly getLinkedAccounts'. A premise that
+// is not the account's or a linked account's is &quot;not found&quot;: nobody can read
+// an unrelated premise by guessing its id.
+// Data area: CMLinkedAcct.
+10: edit data
+     move &quot;parm/input/accountId&quot; to $accountId;
+     move &quot;parm/input/premiseId&quot; to $premiseId;
+     if(&quot;string(parm/input/accountId) = $BLANK or string(parm/input/premiseId) = $BLANK&quot;)
+         move 'Account ID and Premise ID are required' to &quot;parm/errorInformation/errorMessage&quot;;
+         move 'true' to &quot;parm/errorInformation/isInError&quot;;
+         terminate;
+     end-if;
+
+     move null to &quot;CMLinkedAcct&quot;;
+     move &quot;$accountId&quot; to &quot;CMLinkedAcct/input/accountId&quot;;
+     invokeSS 'CMLinkedAcct' using &quot;CMLinkedAcct&quot;;
+
+     if(&quot;count(CMLinkedAcct/output/linkedList[premiseId=$premiseId]) = 0&quot;)
+         move 'Premise not found for this account or its linked accounts' to &quot;parm/errorInformation/errorMessage&quot;;
+         move 'true' to &quot;parm/errorInformation/isInError&quot;;
+         terminate;
+     end-if;
+
+     move &quot;$accountId&quot; to &quot;parm/output/accountId&quot;;
+     move &quot;$premiseId&quot; to &quot;parm/output/premiseId&quot;;
+     move &quot;CMLinkedAcct/output/linkedList[premiseId=$premiseId][1]/serviceAddress&quot; to &quot;parm/output/serviceAddress&quot;;
+
+     for($row in &quot;CMLinkedAcct/output/linkedList[premiseId=$premiseId]&quot;)
+         move &quot;$row/accountId&quot; to &quot;parm/output/+accounts/accountId&quot;;
+         if(&quot;string($row/accountId) = string($accountId)&quot;)
+             move 'OWN' to &quot;parm/output/accounts[last()]/linkType&quot;;
+         else
+             move 'PORTAL_LINK' to &quot;parm/output/accounts[last()]/linkType&quot;;
+         end-if;
+         for($sp in &quot;$row/servicePoints&quot;)
+             move &quot;$sp&quot; to &quot;parm/output/accounts[last()]/+servicePoints&quot;;
+         end-for;
+     end-for;
+end-edit;
+</pre>
+                        </details>
+                        <details>
+                            <summary>
+                                Schema
+                                <span class="mono soft"
+                                    >schemas/CMAddrDtl.schema.xml</span
+                                >
+                            </summary>
+                            <pre class="code">
+&lt;schema&gt;
+    &lt;input type=&quot;group&quot;&gt;
+        &lt;accountId dataType=&quot;string&quot; required=&quot;true&quot;/&gt;
+        &lt;premiseId dataType=&quot;string&quot; required=&quot;true&quot;/&gt;
+    &lt;/input&gt;
+    &lt;output type=&quot;group&quot;&gt;
+        &lt;accountId dataType=&quot;string&quot;/&gt;
+        &lt;premiseId dataType=&quot;string&quot;/&gt;
+        &lt;serviceAddress dataType=&quot;string&quot;/&gt;
+        &lt;accounts type=&quot;list&quot;&gt;
+            &lt;accountId dataType=&quot;string&quot;/&gt;
+            &lt;linkType dataType=&quot;string&quot;/&gt;   &lt;!-- OWN | PORTAL_LINK --&gt;
+            &lt;servicePoints type=&quot;list&quot;&gt;
+                &lt;servicePointId dataType=&quot;string&quot;/&gt;
+                &lt;servicePointType dataType=&quot;string&quot;/&gt;
+            &lt;/servicePoints&gt;
+        &lt;/accounts&gt;
+    &lt;/output&gt;
+    &lt;errorInformation type=&quot;group&quot;&gt;
+        &lt;isInError dataType=&quot;boolean&quot;/&gt;
+        &lt;errorReference type=&quot;group&quot;&gt;
+            &lt;category dataType=&quot;number&quot;/&gt;
+            &lt;number dataType=&quot;number&quot;/&gt;
+        &lt;/errorReference&gt;
+        &lt;errorMessage dataType=&quot;string&quot; maxLength=&quot;254&quot;/&gt;
+    &lt;/errorInformation&gt;
+&lt;/schema&gt;
+</pre>
+                        </details>
+                    </div>
+                    <div
+                        class="panel"
+                        role="tabpanel"
+                        id="code-p-cmacctfin"
+                        aria-labelledby="code-t-cmacctfin"
+                        hidden
+                    >
+                        <p class="note">accountFinancialDetails</p>
+                        <details open>
+                            <summary>
+                                Plug-in script
+                                <span class="mono soft"
+                                    >scripts/CMAcctFin.script</span
+                                >
+                            </summary>
+                            <pre class="code">
+// JBITIC - CM-MyAccounts redesign r2 - DRAFT, not compiled, not deployed.
+// Service Script CMAcctFin (plug-in script) -&gt; IWS operation accountFinancialDetails.
+// The account-level part of CM-ScmLkdAcc's billing block, same business
+// services, same order: balance [133-137], ending balance on latest bill
+// [139-143], latest bill and due date / period [145-158], latest bill amount
+// [177-181], unbilled LPC / payments / adjustments [197-214].
+// Bill-level figures (late fees, adjustments, previous balance and payments on
+// the bill, wastewater, PDF) move to getBillDetails via the latestBill link.
+// Data areas: CMGetLatestComBill, C1-GetAccountBalance, CMGetAcctEndBal,
+// C1-BILLBSFT, CMGetLPC, CMGetAcctUbldChg, CMAcctLinks.
+10: edit data
+     move &quot;parm/input/accountId&quot; to $accountId;
+     if(&quot;string(parm/input/accountId) = $BLANK&quot;)
+         move 'Account ID is required' to &quot;parm/errorInformation/errorMessage&quot;;
+         move 'true' to &quot;parm/errorInformation/isInError&quot;;
+         terminate;
+     end-if;
+
+     move &quot;$accountId&quot; to &quot;parm/output/accountId&quot;;
+
+     // Get Account Balance                                          [133-137]
+       move &quot;$accountId&quot; to &quot;C1-GetAccountBalance/accountId&quot;;
+       invokeBS 'C1-GetAccountBalance' using &quot;C1-GetAccountBalance&quot;;
+       move &quot;C1-GetAccountBalance/currentBalance&quot; to &quot;parm/output/accountBalance&quot;;
+
+     // Get Account's Ending Balance as on latest Bill               [139-143]
+       move &quot;$accountId&quot; to &quot;CMGetAcctEndBal/acctId&quot;;
+       invokeBS 'CMGetAcctEndBal' using &quot;CMGetAcctEndBal&quot;;
+       move &quot;CMGetAcctEndBal/results[1]/endBal&quot; to &quot;parm/output/endingBalOnBill&quot;;
+
+     // Latest completed bill                                        [145-158]
+       move &quot;$accountId&quot; to &quot;CMGetLatestComBill/accountId&quot;;
+       invokeBS 'CMGetLatestComBill' using &quot;CMGetLatestComBill&quot;;
+
+       if(&quot;CMGetLatestComBill/rowCount &gt; 0&quot;)
+          move &quot;CMGetLatestComBill/results[1]/billId&quot; to &quot;parm/output/latestBillId&quot;;
+          move &quot;CMGetLatestComBill/results[1]/dueDt&quot; to &quot;parm/output/dueDate&quot;;
+          move &quot;CMGetLatestComBill/results[1]/billPeriodStartDt&quot; to &quot;parm/output/billStartDt&quot;;
+          move &quot;CMGetLatestComBill/results[1]/billPeriodEndDt&quot; to &quot;parm/output/billEndDt&quot;;
+
+          // Latest Bill Amount                                      [177-181]
+          move &quot;CMGetLatestComBill/results[1]/billId&quot; to &quot;C1-BILLBSFT/billId&quot;;
+          invokeBS 'C1-BILLBSFT' using &quot;C1-BILLBSFT&quot;;
+          move &quot;sum(C1-BILLBSFT/results/sumCurrentAmount)&quot; to &quot;parm/output/latestBillAmount&quot;;
+       end-if;
+
+     // Unbilled Late Payment Charges on Account                     [197-202]
+       move &quot;$accountId&quot; to &quot;CMGetLPC/accountId&quot;;
+       invokeBS 'CMGetLPC' using &quot;CMGetLPC&quot;;
+       move &quot;CMGetLPC/results[1]/unbilledLPC&quot; to &quot;parm/output/unbilledCharges/lateFees&quot;;
+
+     // Unbilled Payments / Adjustments (excluding LPC) on Account   [204-214]
+       move &quot;$accountId&quot; to &quot;CMGetAcctUbldChg/acctId&quot;;
+       invokeBS 'CMGetAcctUbldChg' using &quot;CMGetAcctUbldChg&quot;;
+       if(&quot;string(CMGetAcctUbldChg/results[transType='P']/unbilledAmt) != $BLANK&quot;)
+          move &quot;CMGetAcctUbldChg/results[transType='P']/unbilledAmt&quot; to &quot;parm/output/unbilledCharges/payments&quot;;
+       end-if;
+       if(&quot;string(CMGetAcctUbldChg/results[transType='A']/unbilledAmt) != $BLANK&quot;)
+         move &quot;fn:round(xs:decimal(CMGetAcctUbldChg/results[transType='A']/unbilledAmt - parm/output/unbilledCharges/lateFees),2)&quot; to &quot;parm/output/unbilledCharges/adjustments&quot;;
+       end-if;
+
+     //JBITIC r2 - links (latestBill only when a completed bill exists)
+       move null to &quot;CMAcctLinks&quot;;
+       move &quot;$accountId&quot; to &quot;CMAcctLinks/input/accountId&quot;;
+       move 'FINANCIAL' to &quot;CMAcctLinks/input/scope&quot;;
+       move &quot;parm/output/latestBillId&quot; to &quot;CMAcctLinks/input/billId&quot;;
+       invokeSS 'CMAcctLinks' using &quot;CMAcctLinks&quot;;
+       for($link in &quot;CMAcctLinks/output/links&quot;)
+           move &quot;$link&quot; to &quot;parm/output/+links&quot;;
+       end-for;
+end-edit;
+</pre>
+                        </details>
+                        <details>
+                            <summary>
+                                Schema
+                                <span class="mono soft"
+                                    >schemas/CMAcctFin.schema.xml</span
+                                >
+                            </summary>
+                            <pre class="code">
+&lt;schema&gt;
+    &lt;input type=&quot;group&quot;&gt;
+        &lt;accountId dataType=&quot;string&quot; required=&quot;true&quot;/&gt;
+    &lt;/input&gt;
+    &lt;output type=&quot;group&quot;&gt;
+        &lt;accountId dataType=&quot;string&quot;/&gt;
+        &lt;accountBalance dataType=&quot;string&quot;/&gt;
+        &lt;endingBalOnBill dataType=&quot;string&quot;/&gt;
+        &lt;latestBillId dataType=&quot;string&quot;/&gt;
+        &lt;latestBillAmount dataType=&quot;string&quot;/&gt;
+        &lt;dueDate dataType=&quot;string&quot;/&gt;
+        &lt;billStartDt dataType=&quot;string&quot;/&gt;
+        &lt;billEndDt dataType=&quot;string&quot;/&gt;
+        &lt;unbilledCharges type=&quot;group&quot;&gt;
+            &lt;payments dataType=&quot;string&quot;/&gt;
+            &lt;adjustments dataType=&quot;string&quot;/&gt;
+            &lt;lateFees dataType=&quot;string&quot;/&gt;
+        &lt;/unbilledCharges&gt;
+        &lt;links type=&quot;list&quot;&gt;
+            &lt;rel dataType=&quot;string&quot;/&gt;
+            &lt;href dataType=&quot;string&quot;/&gt;
+            &lt;method dataType=&quot;string&quot;/&gt;
+            &lt;accountId dataType=&quot;string&quot;/&gt;
+            &lt;premiseId dataType=&quot;string&quot;/&gt;
+            &lt;billId dataType=&quot;string&quot;/&gt;
+        &lt;/links&gt;
+    &lt;/output&gt;
+    &lt;errorInformation type=&quot;group&quot;&gt;
+        &lt;isInError dataType=&quot;boolean&quot;/&gt;
+        &lt;errorReference type=&quot;group&quot;&gt;
+            &lt;category dataType=&quot;number&quot;/&gt;
+            &lt;number dataType=&quot;number&quot;/&gt;
+        &lt;/errorReference&gt;
+        &lt;errorMessage dataType=&quot;string&quot; maxLength=&quot;254&quot;/&gt;
+    &lt;/errorInformation&gt;
+&lt;/schema&gt;
+</pre>
+                        </details>
+                    </div>
+                    <div
+                        class="panel"
+                        role="tabpanel"
+                        id="code-p-cmacctblls"
+                        aria-labelledby="code-t-cmacctblls"
+                        hidden
+                    >
+                        <p class="note">getAccountBills</p>
+                        <details open>
+                            <summary>
+                                Plug-in script
+                                <span class="mono soft"
+                                    >scripts/CMAcctBlls.script</span
+                                >
+                            </summary>
+                            <pre class="code">
+// JBITIC - CM-MyAccounts redesign r2 - DRAFT, not compiled, not deployed.
+// Service Script CMAcctBlls (plug-in script) -&gt; IWS operation getAccountBills.
+// Does not query bills itself: calls CMGetAcctBls (the script behind the
+// existing /bills operation) and adds a getBillDetails link to every bill.
+// The PDF link is not copied into the list; getBillDetails returns it.
+// /bills stays unchanged for current consumers.
+// CMGetAcctBls paths follow its published IWS schema (OI-04).
+// Data areas: CMGetAcctBls, CMAcctLinks.
+10: edit data
+     move &quot;parm/input/accountId&quot; to $accountId;
+     if(&quot;string(parm/input/accountId) = $BLANK&quot;)
+         move 'Account ID is required' to &quot;parm/errorInformation/errorMessage&quot;;
+         move 'true' to &quot;parm/errorInformation/isInError&quot;;
+         terminate;
+     end-if;
+
+     move null to &quot;CMGetAcctBls&quot;;
+     move &quot;$accountId&quot; to &quot;CMGetAcctBls/input/accountId&quot;;
+     move &quot;parm/input/startDt&quot; to &quot;CMGetAcctBls/input/startDt&quot;;
+     move &quot;parm/input/endDt&quot; to &quot;CMGetAcctBls/input/endDt&quot;;
+     invokeSS 'CMGetAcctBls' using &quot;CMGetAcctBls&quot;;
+
+     move &quot;$accountId&quot; to &quot;parm/output/accountId&quot;;
+     move &quot;CMGetAcctBls/output/startDt&quot; to &quot;parm/output/startDt&quot;;
+     move &quot;CMGetAcctBls/output/endDt&quot; to &quot;parm/output/endDt&quot;;
+     move &quot;CMGetAcctBls/output/status&quot; to &quot;parm/output/status&quot;;
+     move &quot;CMGetAcctBls/output/message&quot; to &quot;parm/output/message&quot;;
+
+     for($bill in &quot;CMGetAcctBls/output/billData&quot;)
+         move &quot;$bill/billId&quot; to &quot;parm/output/+bills/billId&quot;;
+         move &quot;$bill/billDate&quot; to &quot;parm/output/bills[last()]/billDate&quot;;
+         move &quot;$bill/dueDate&quot; to &quot;parm/output/bills[last()]/dueDate&quot;;
+         move &quot;$bill/billAmount&quot; to &quot;parm/output/bills[last()]/billAmount&quot;;
+         move null to &quot;CMAcctLinks&quot;;
+         move &quot;$accountId&quot; to &quot;CMAcctLinks/input/accountId&quot;;
+         move 'BILL' to &quot;CMAcctLinks/input/scope&quot;;
+         move &quot;$bill/billId&quot; to &quot;CMAcctLinks/input/billId&quot;;
+         invokeSS 'CMAcctLinks' using &quot;CMAcctLinks&quot;;
+         for($link in &quot;CMAcctLinks/output/links&quot;)
+             move &quot;$link&quot; to &quot;parm/output/bills[last()]/+links&quot;;
+         end-for;
+     end-for;
+end-edit;
+</pre>
+                        </details>
+                        <details>
+                            <summary>
+                                Schema
+                                <span class="mono soft"
+                                    >schemas/CMAcctBlls.schema.xml</span
+                                >
+                            </summary>
+                            <pre class="code">
+&lt;schema&gt;
+    &lt;input type=&quot;group&quot;&gt;
+        &lt;accountId dataType=&quot;string&quot; required=&quot;true&quot;/&gt;
+        &lt;startDt dataType=&quot;string&quot;/&gt;
+        &lt;endDt dataType=&quot;string&quot;/&gt;
+    &lt;/input&gt;
+    &lt;output type=&quot;group&quot;&gt;
+        &lt;accountId dataType=&quot;string&quot;/&gt;
+        &lt;startDt dataType=&quot;string&quot;/&gt;
+        &lt;endDt dataType=&quot;string&quot;/&gt;
+        &lt;status dataType=&quot;string&quot;/&gt;
+        &lt;message dataType=&quot;string&quot;/&gt;
+        &lt;bills type=&quot;list&quot;&gt;
+            &lt;billId dataType=&quot;string&quot;/&gt;
+            &lt;billDate dataType=&quot;string&quot;/&gt;
+            &lt;dueDate dataType=&quot;string&quot;/&gt;
+            &lt;billAmount dataType=&quot;string&quot;/&gt;
+            &lt;links type=&quot;list&quot;&gt;
+                &lt;rel dataType=&quot;string&quot;/&gt;
+                &lt;href dataType=&quot;string&quot;/&gt;
+                &lt;method dataType=&quot;string&quot;/&gt;
+                &lt;accountId dataType=&quot;string&quot;/&gt;
+                &lt;premiseId dataType=&quot;string&quot;/&gt;
+                &lt;billId dataType=&quot;string&quot;/&gt;
+            &lt;/links&gt;
+        &lt;/bills&gt;
+    &lt;/output&gt;
+    &lt;errorInformation type=&quot;group&quot;&gt;
+        &lt;isInError dataType=&quot;boolean&quot;/&gt;
+        &lt;errorReference type=&quot;group&quot;&gt;
+            &lt;category dataType=&quot;number&quot;/&gt;
+            &lt;number dataType=&quot;number&quot;/&gt;
+        &lt;/errorReference&gt;
+        &lt;errorMessage dataType=&quot;string&quot; maxLength=&quot;254&quot;/&gt;
+    &lt;/errorInformation&gt;
+&lt;/schema&gt;
+</pre>
+                        </details>
+                    </div>
+                    <div
+                        class="panel"
+                        role="tabpanel"
+                        id="code-p-cmbilldtl"
+                        aria-labelledby="code-t-cmbilldtl"
+                        hidden
+                    >
+                        <p class="note">getBillDetails</p>
+                        <details open>
+                            <summary>
+                                Plug-in script
+                                <span class="mono soft"
+                                    >scripts/CMBillDtl.script</span
+                                >
+                            </summary>
+                            <pre class="code">
+// JBITIC - CM-MyAccounts redesign r2 - DRAFT, not compiled, not deployed.
+// Service Script CMBillDtl (plug-in script) -&gt; IWS operation getBillDetails.
+// Input accountId + billId. CMChkBillAcct first proves the bill is a completed
+// bill of this account; otherwise &quot;not found&quot;.
+// The bill figures use CM-ScmLkdAcc's services, unchanged: late fees [160-168],
+// adjustments [170-175], bill amount [177-181], previous balance [183-189],
+// payment [191-195], wastewater charges [217-262], PDF URL [264-279].
+// Fix: C1-BILLSEGM was read with rows 1-3 only [219-220], so a wastewater
+// segment beyond the third was never found. r2 reads up to 99 rows.
+// Data areas: CMChkBillAcct, CMGetBillAdj, C1-BILLBSFT, CMGetPrevBal,
+// CMGetBillPayments, C1-BILLSEGM, C1-BillSegmentPhysicalBO, CmOnlBillDsp,
+// F1-ExecuteScriptInNewSession.
+10: edit data
+     move &quot;parm/input/accountId&quot; to $accountId;
+     move &quot;parm/input/billId&quot; to $billId;
+     if(&quot;string(parm/input/accountId) = $BLANK or string(parm/input/billId) = $BLANK&quot;)
+         move 'Account ID and Bill ID are required' to &quot;parm/errorInformation/errorMessage&quot;;
+         move 'true' to &quot;parm/errorInformation/isInError&quot;;
+         terminate;
+     end-if;
+
+     //JBITIC r2 - ownership check and bill dates
+       move null to &quot;CMChkBillAcct&quot;;
+       move &quot;$accountId&quot; to &quot;CMChkBillAcct/input/accountId&quot;;
+       move &quot;$billId&quot; to &quot;CMChkBillAcct/input/billId&quot;;
+       invokeSS 'CMChkBillAcct' using &quot;CMChkBillAcct&quot;;
+       if(&quot;string(CMChkBillAcct/output/isAccountBill) != 'true'&quot;)
+           move 'Bill not found for this account' to &quot;parm/errorInformation/errorMessage&quot;;
+           move 'true' to &quot;parm/errorInformation/isInError&quot;;
+           terminate;
+       end-if;
+
+       move &quot;$accountId&quot; to &quot;parm/output/accountId&quot;;
+       move &quot;$billId&quot; to &quot;parm/output/billId&quot;;
+       move &quot;CMChkBillAcct/output/billDate&quot; to &quot;parm/output/billDate&quot;;
+       move &quot;CMChkBillAcct/output/dueDate&quot; to &quot;parm/output/dueDate&quot;;
+       move &quot;CMChkBillAcct/output/billStartDt&quot; to &quot;parm/output/billStartDt&quot;;
+       move &quot;CMChkBillAcct/output/billEndDt&quot; to &quot;parm/output/billEndDt&quot;;
+
+     // Late Fees                                                    [160-168]
+       move &quot;$billId&quot; to &quot;CMGetBillAdj/billId&quot;;
+       move 'CM-LPC,LPC' to &quot;CMGetBillAdj/adjTypeCd&quot;;
+       invokeBS 'CMGetBillAdj' using &quot;CMGetBillAdj&quot;;
+       move &quot;CMGetBillAdj/results[1]/adjAmount&quot; to &quot;parm/output/lateFees&quot;;
+
+     // Adjustments of Bill (excluding late fees)                    [170-175]
+       move null to &quot;CMGetBillAdj&quot;;
+       move &quot;$billId&quot; to &quot;CMGetBillAdj/billId&quot;;
+       invokeBS 'CMGetBillAdj' using &quot;CMGetBillAdj&quot;;
+       move &quot;fn:round(xs:decimal(CMGetBillAdj/results[1]/adjAmount - parm/output/lateFees),2)&quot; to &quot;parm/output/adjustments&quot;;
+
+     // Bill Amount                                                  [177-181]
+       move &quot;$billId&quot; to &quot;C1-BILLBSFT/billId&quot;;
+       invokeBS 'C1-BILLBSFT' using &quot;C1-BILLBSFT&quot;;
+       move &quot;sum(C1-BILLBSFT/results/sumCurrentAmount)&quot; to &quot;parm/output/billAmount&quot;;
+
+     // Previous Balance                                             [183-189]
+       move &quot;$accountId&quot; to &quot;CMGetPrevBal/accountId&quot;;
+       move &quot;$billId&quot; to &quot;CMGetPrevBal/billId&quot;;
+       invokeBS 'CMGetPrevBal' using &quot;CMGetPrevBal&quot;;
+       move &quot;CMGetPrevBal/results[1]/prevBal&quot; to &quot;parm/output/previousBalance&quot;;
+
+     // Payment on the Bill                                          [191-195]
+       move &quot;$billId&quot; to &quot;CMGetBillPayments/billId&quot;;
+       invokeBS 'CMGetBillPayments' using &quot;CMGetBillPayments&quot;;
+       move &quot;CMGetBillPayments/results[1]/paymentAmt&quot; to &quot;parm/output/payment&quot;;
+
+     // Wastewater charges per bill segment                          [217-262]
+       move &quot;$billId&quot; to &quot;C1-BILLSEGM/billId&quot;;
+       move '1' to &quot;C1-BILLSEGM/startRow&quot;;
+       move '99' to &quot;C1-BILLSEGM/endRow&quot;;
+       invokeBS 'C1-BILLSEGM' using &quot;C1-BILLSEGM&quot;;
+
+       for($billSegmentList in &quot;C1-BILLSEGM/results&quot;)
+          move &quot;$billSegmentList/serviceType&quot; to $saType;
+          if(&quot;string($saType) = 'WW-TREAT' or string($saType) = 'WW-RBASE' or string($saType) = 'WW-CBASE' or string($saType) = 'WW-CITY'&quot;)
+             move null to &quot;C1-BillSegmentPhysicalBO&quot;;
+             move &quot;$billSegmentList/billSegmentId&quot; to &quot;C1-BillSegmentPhysicalBO/billSegmentId&quot;;
+             invokeBO 'C1-BillSegmentPhysicalBO' using &quot;C1-BillSegmentPhysicalBO&quot; for read;
+             move &quot;0&quot; to $billSegmentAmount;
+             for($billSegmentHeaderList in &quot;C1-BillSegmentPhysicalBO/billSegmentCalculationHeader&quot;)
+                move &quot;$billSegmentHeaderList/calculatedAmount&quot; to $calculatedAmount;
+                move &quot;($billSegmentAmount + $calculatedAmount)&quot; to $billSegmentAmount;
+             end-for;
+             if(&quot;string($saType) = 'WW-TREAT'&quot;)
+                move &quot;$billSegmentAmount&quot; to &quot;parm/output/wastewaterTreatmentCharge&quot;;
+             end-if;
+             if(&quot;string($saType) = 'WW-RBASE' or string($saType) = 'WW-CBASE'&quot;)
+                move &quot;$billSegmentAmount&quot; to &quot;parm/output/wastewaterBaseCharge&quot;;
+             end-if;
+             if(&quot;string($saType) = 'WW-CITY'&quot;)
+                move &quot;$billSegmentAmount&quot; to &quot;parm/output/wastewaterCitySanitarySewerCharge&quot;;
+             end-if;
+          end-if;
+       end-for;
+
+     // Display Bill URL                                             [264-279]
+       move null to &quot;CmOnlBillDsp&quot;;
+       move &quot;$billId&quot; to &quot;CmOnlBillDsp/billId&quot;;
+       move 'CmOnlBillDsp' to &quot;F1-ExecuteScriptInNewSession/scriptName&quot;;
+       move &quot;CmOnlBillDsp&quot; to &quot;F1-ExecuteScriptInNewSession/scriptData&quot;;
+       move 'true' to &quot;F1-ExecuteScriptInNewSession/trapError&quot;;
+       invokeBS 'F1-ExecuteScriptInNewSession' using &quot;F1-ExecuteScriptInNewSession&quot;;
+       if(&quot;string(F1-ExecuteScriptInNewSession/hadError) = 'true'&quot;)
+         move 'Failed to generate the bill PDF URL' to &quot;parm/errorInformation/errorMessage&quot;;
+         move 'true' to &quot;parm/errorInformation/isInError&quot;;
+       else
+         move &quot;F1-ExecuteScriptInNewSession/scriptData/output/onlineBillURL&quot; to &quot;parm/output/billDisplayURL&quot;;
+       end-if;
+end-edit;
+</pre>
+                        </details>
+                        <details>
+                            <summary>
+                                Schema
+                                <span class="mono soft"
+                                    >schemas/CMBillDtl.schema.xml</span
+                                >
+                            </summary>
+                            <pre class="code">
+&lt;schema&gt;
+    &lt;input type=&quot;group&quot;&gt;
+        &lt;accountId dataType=&quot;string&quot; required=&quot;true&quot;/&gt;
+        &lt;billId dataType=&quot;string&quot; required=&quot;true&quot;/&gt;
+    &lt;/input&gt;
+    &lt;output type=&quot;group&quot;&gt;
+        &lt;accountId dataType=&quot;string&quot;/&gt;
+        &lt;billId dataType=&quot;string&quot;/&gt;
+        &lt;billDate dataType=&quot;string&quot;/&gt;
+        &lt;dueDate dataType=&quot;string&quot;/&gt;
+        &lt;billStartDt dataType=&quot;string&quot;/&gt;
+        &lt;billEndDt dataType=&quot;string&quot;/&gt;
+        &lt;billAmount dataType=&quot;string&quot;/&gt;
+        &lt;previousBalance dataType=&quot;string&quot;/&gt;
+        &lt;payment dataType=&quot;string&quot;/&gt;
+        &lt;adjustments dataType=&quot;string&quot;/&gt;
+        &lt;lateFees dataType=&quot;string&quot;/&gt;
+        &lt;wastewaterTreatmentCharge dataType=&quot;string&quot;/&gt;
+        &lt;wastewaterBaseCharge dataType=&quot;string&quot;/&gt;
+        &lt;wastewaterCitySanitarySewerCharge dataType=&quot;string&quot;/&gt;
+        &lt;billDisplayURL dataType=&quot;string&quot;/&gt;
+    &lt;/output&gt;
+    &lt;errorInformation type=&quot;group&quot;&gt;
+        &lt;isInError dataType=&quot;boolean&quot;/&gt;
+        &lt;errorReference type=&quot;group&quot;&gt;
+            &lt;category dataType=&quot;number&quot;/&gt;
+            &lt;number dataType=&quot;number&quot;/&gt;
+        &lt;/errorReference&gt;
+        &lt;errorMessage dataType=&quot;string&quot; maxLength=&quot;254&quot;/&gt;
+    &lt;/errorInformation&gt;
+&lt;/schema&gt;
+</pre>
+                        </details>
+                    </div>
+                    <div
+                        class="panel"
+                        role="tabpanel"
+                        id="code-p-cmchkbillacct"
+                        aria-labelledby="code-t-cmchkbillacct"
+                        hidden
+                    >
+                        <p class="note">
+                            Groovy. Is this a completed bill of this account?
+                            The only new SQL.
+                        </p>
+                        <details open>
+                            <summary>
+                                Groovy
+                                <span class="mono soft"
+                                    >scripts/CMChkBillAcct.groovy</span
+                                >
+                            </summary>
+                            <pre class="code">
+import com.splwg.base.api.serviceScript.GenericGroovyObject
+import com.splwg.base.api.sql.PreparedStatementQuery
+import com.splwg.base.api.sql.SQLResultRow
+
+/*
+ * JBITIC - CM-MyAccounts redesign r2 - DRAFT, not compiled, not deployed.
+ * Service Script CMChkBillAcct (Groovy). Called by CMBillDtl.
+ * isAccountBill = true only when the bill is a completed bill (BILL_STAT_FLG 'C')
+ * of the given account. Also returns the bill and due dates and the service
+ * period. The only new SQL in this redesign: no existing business service
+ * checks bill ownership.
+ * Steps: 10 Invoke Groovy -&gt; invoke;
+ * Verified: CI_BILL.BILL_ID/ACCT_ID/BILL_STAT_FLG/BILL_DT/DUE_DT (verified query
+ * catalog). NOT verified: CI_BSEG.START_DT/END_DT/BSEG_STAT_FLG (OI-06).
+ */
+class CMChkBillAcct extends GenericGroovyObject {
+
+    public void invoke() {
+        move 'false', 'parm/output/isAccountBill'
+
+        String accountId = clean(evalString('parm/input/accountId'))
+        String billId    = clean(evalString('parm/input/billId'))
+        if (accountId == null || billId == null) return
+
+        PreparedStatementQuery q = createPreparedStatement('''
+            SELECT TO_CHAR(B.BILL_DT, 'YYYY-MM-DD') AS BILL_DT,
+                   TO_CHAR(B.DUE_DT,  'YYYY-MM-DD') AS DUE_DT,
+                   (SELECT TO_CHAR(MIN(BS.START_DT), 'YYYY-MM-DD') FROM CI_BSEG BS
+                     WHERE BS.BILL_ID = B.BILL_ID AND BS.BSEG_STAT_FLG = '50') AS START_DT,
+                   (SELECT TO_CHAR(MAX(BS.END_DT), 'YYYY-MM-DD') FROM CI_BSEG BS
+                     WHERE BS.BILL_ID = B.BILL_ID AND BS.BSEG_STAT_FLG = '50') AS END_DT
+              FROM CI_BILL B
+             WHERE B.BILL_ID = :billId
+               AND B.ACCT_ID = :acctId
+               AND B.BILL_STAT_FLG = 'C'
+        ''', 'CMChkBillAcct bill ownership')
+        try {
+            q.bindString('billId', billId, 'BILL_ID')
+            q.bindString('acctId', accountId, 'ACCT_ID')
+            SQLResultRow r = q.firstRow()
+            if (r == null) return
+            move 'true',                       'parm/output/isAccountBill'
+            move clean(r.getString('BILL_DT')),  'parm/output/billDate'
+            move clean(r.getString('DUE_DT')),   'parm/output/dueDate'
+            move clean(r.getString('START_DT')), 'parm/output/billStartDt'
+            move clean(r.getString('END_DT')),   'parm/output/billEndDt'
+        } finally { q.close() }
+    }
+
+    private String clean(String value) {
+        if (value == null) return null
+        String t = value.trim()
+        return t.length() == 0 ? null : t
+    }
+}
+</pre>
+                        </details>
+                        <details>
+                            <summary>
+                                Schema
+                                <span class="mono soft"
+                                    >schemas/CMChkBillAcct.schema.xml</span
+                                >
+                            </summary>
+                            <pre class="code">
+&lt;schema&gt;
+    &lt;input type=&quot;group&quot;&gt;
+        &lt;accountId dataType=&quot;string&quot; required=&quot;true&quot;/&gt;
+        &lt;billId dataType=&quot;string&quot; required=&quot;true&quot;/&gt;
+    &lt;/input&gt;
+    &lt;output type=&quot;group&quot;&gt;
+        &lt;isAccountBill dataType=&quot;boolean&quot;/&gt;
+        &lt;billDate dataType=&quot;string&quot;/&gt;
+        &lt;dueDate dataType=&quot;string&quot;/&gt;
+        &lt;billStartDt dataType=&quot;string&quot;/&gt;
+        &lt;billEndDt dataType=&quot;string&quot;/&gt;
+    &lt;/output&gt;
+&lt;/schema&gt;
+</pre>
+                        </details>
+                    </div>
+                </div>
+            </section>
+
+            <section>
+                <div class="no">08</div>
+                <div>
+                    <h2>Rules, security and what is verified</h2>
+                    <div class="scroll">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Topic</th>
+                                    <th>Decision</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>Premise ownership</td>
+                                    <td>
+                                        getAddressDetails returns a premise only
+                                        when the account, or an account linked
+                                        to it through <code>CMACPMNG</code>, has
+                                        an active or pending W/S/SW/T agreement
+                                        there. Otherwise it says “not found”.
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>Bill ownership</td>
+                                    <td>
+                                        getBillDetails first calls
+                                        CMChkBillAcct: the bill must be a
+                                        completed bill (<code
+                                            >BILL_STAT_FLG = 'C'</code
+                                        >) of the same account.
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>Same numbers as today</td>
+                                    <td>
+                                        Balance, ending balance, latest bill,
+                                        unbilled amounts, late fees
+                                        (<code>CM-LPC,LPC</code>), adjustments,
+                                        previous balance, payment, wastewater
+                                        lines and the PDF link use the same
+                                        services as CM-ScmLkdAcc, with the same
+                                        inputs.
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>Bill PDF link</td>
+                                    <td>
+                                        <code>billDisplayURL</code> is a
+                                        pre-authenticated object-storage link.
+                                        It now leaves CCS only from
+                                        getBillDetails, for one bill at a time
+                                        (OI-08).
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>Caller trust</td>
+                                    <td>
+                                        The IWS still trusts the accountId HUB
+                                        sends. The ownership checks stop
+                                        guessing at premise and bill ids, not a
+                                        caller that already lies about the
+                                        account (OI-09).
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>Evidence</td>
+                                    <td>
+                                        Service names, data area paths and rules
+                                        are copied from CM-ScmLkdAcc and
+                                        CMLinkedAcct. CMChkBillAcct’s Groovy
+                                        methods (<code>move</code>,
+                                        <code>evalString</code>,
+                                        <code>bindString</code>,
+                                        <code>firstRow</code>) are confirmed in
+                                        <span class="mono"
+                                            >spl-base-4.5.0.0.0.jar</span
+                                        >
+                                        with javap.
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>Not yet verified</td>
+                                    <td>
+                                        <code>CI_BSEG</code> period columns in
+                                        CMChkBillAcct (OI-06), the CMGetAcctBls
+                                        data area paths (OI-04), and the bill
+                                        services with a bill other than the
+                                        latest (OI-05).
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <section>
+                <div class="no">09</div>
+                <div>
+                    <h2>Open items before approval</h2>
+                    <div class="scroll">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Item</th>
+                                    <th>Owner</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td class="m id">OI-01</td>
+                                    <td>
+                                        Cutover: v2 alongside v1 (recommended),
+                                        or replace /accountsAndServices in place
+                                        in a coordinated HUB release.
+                                    </td>
+                                    <td>Carmel / HUB</td>
+                                </tr>
+                                <tr>
+                                    <td class="m id">OI-02</td>
+                                    <td>
+                                        getAddress and getAddressDetails use
+                                        CMLinkedAcct (ACAR-1410 rules) instead
+                                        of CM-AcctPremSPs, so the list and the
+                                        details always agree. Confirm the rule,
+                                        and whether a HUB picker needs
+                                        serviceAddress in the list.
+                                    </td>
+                                    <td>Carmel / HUB</td>
+                                </tr>
+                                <tr>
+                                    <td class="m id">OI-03</td>
+                                    <td>
+                                        Links use relative href. Confirm HUB
+                                        resolves them against its base URL.
+                                    </td>
+                                    <td>HUB</td>
+                                </tr>
+                                <tr>
+                                    <td class="m id">OI-04</td>
+                                    <td>
+                                        CMGetAcctBls data area paths. /bills
+                                        builds a PDF URL per bill, so
+                                        getAccountBills still pays that cost.
+                                    </td>
+                                    <td>CCS dev</td>
+                                </tr>
+                                <tr>
+                                    <td class="m id">OI-05</td>
+                                    <td>
+                                        CMGetPrevBal, CMGetBillPayments and
+                                        CMGetBillAdj have only been used for the
+                                        latest bill. Test them with an older
+                                        bill.
+                                    </td>
+                                    <td>CCS dev / QA</td>
+                                </tr>
+                                <tr>
+                                    <td class="m id">OI-06</td>
+                                    <td>
+                                        CMChkBillAcct’s CI_BSEG period columns.
+                                        For the latest bill, compare with
+                                        CMGetLatestComBill.
+                                    </td>
+                                    <td>CCS dev</td>
+                                </tr>
+                                <tr>
+                                    <td class="m id">OI-07</td>
+                                    <td>
+                                        Parallel run: every figure must match
+                                        today’s response, except the B1-B4
+                                        fixes.
+                                    </td>
+                                    <td>QA</td>
+                                </tr>
+                                <tr>
+                                    <td class="m id">OI-08</td>
+                                    <td>
+                                        Pre-authenticated bill PDF links:
+                                        consider shorter-lived links or a proxy.
+                                    </td>
+                                    <td>Carmel / security</td>
+                                </tr>
+                                <tr>
+                                    <td class="m id">OI-09</td>
+                                    <td>
+                                        Caller authorization stays with HUB.
+                                    </td>
+                                    <td>Carmel / HUB</td>
+                                </tr>
+                                <tr>
+                                    <td class="m id">OI-10</td>
+                                    <td>
+                                        Name collision check for 9 scripts and 7
+                                        operations.
+                                    </td>
+                                    <td>CCS dev</td>
+                                </tr>
+                                <tr>
+                                    <td class="m id">OI-11</td>
+                                    <td>
+                                        Dropped:
+                                        serviceAddresses/legacyAcctNumber, the
+                                        linked accounts’ paperless, autopay and
+                                        notification preferences, and
+                                        latestPaymentReceived (B4). Confirm HUB
+                                        doesn’t need them.
+                                    </td>
+                                    <td>HUB</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <h2 style="margin-top: 28px; font-size: 22px">Test plan</h2>
+                    <ol class="flow">
+                        <li>
+                            Each operation with a valid account, a missing
+                            accountId and an unknown account.
+                        </li>
+                        <li>
+                            getAddressDetails with a premise of another account:
+                            must say “not found”.
+                        </li>
+                        <li>
+                            getBillDetails with another account’s bill id, and
+                            with a non-completed bill: must say “not found”.
+                        </li>
+                        <li>
+                            Account with a portal-linked premise:
+                            getAddressDetails shows <code>PORTAL_LINK</code> and
+                            the linked account’s service points.
+                        </li>
+                        <li>
+                            Parallel run on at least ten accounts, including one
+                            with a linked account, one with no completed bill
+                            and one with more than three bill segments: v1 and
+                            v2 + detail calls give identical figures, apart from
+                            the B1-B4 fixes (OI-07).
+                        </li>
+                        <li>
+                            Response time of v1 against v2’s first call, on the
+                            same accounts.
+                        </li>
+                    </ol>
+                </div>
+            </section>
+
+            <footer>
+                <p>
+                    Design revision 2, for review before any build. Built from
+                    CM-ScmLkdAcc as supplied on Dec 11, 2026. Every account,
+                    premise, service point and bill number, name, address and
+                    link on this page is invented. Source files:
+                    <span class="mono"
+                        >docs/clients/carmel/iws/CM-MyAccounts/redesign</span
+                    >
+                    in the CCS workspace.
+                </p>
+            </footer>
+        </div>
+        <script>
+            document.querySelectorAll('.tabs').forEach(function (bar) {
+                var btns = Array.prototype.slice.call(
+                    bar.querySelectorAll('[role=tab]'),
+                );
+                function pick(b, focus) {
+                    btns.forEach(function (x) {
+                        var on = x === b;
+                        x.setAttribute('aria-selected', on);
+                        x.tabIndex = on ? 0 : -1;
+                        document.getElementById(
+                            x.getAttribute('aria-controls'),
+                        ).hidden = !on;
+                    });
+                    if (focus) b.focus();
+                }
+                btns.forEach(function (b, i) {
+                    b.addEventListener('click', function () {
+                        pick(b, false);
+                    });
+                    b.addEventListener('keydown', function (e) {
+                        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+                            e.preventDefault();
+                            var n =
+                                (i +
+                                    (e.key === 'ArrowRight'
+                                        ? 1
+                                        : btns.length - 1)) %
+                                btns.length;
+                            pick(btns[n], true);
+                        }
+                    });
+                });
+            });
+        </script>
+    </body>
+</html>
