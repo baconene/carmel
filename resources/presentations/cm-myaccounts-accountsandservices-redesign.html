@@ -314,6 +314,9 @@
             table.iws {
                 min-width: 1360px;
             }
+            table.iws.qp {
+                min-width: 960px;
+            }
             table.iws td:first-child {
                 padding-left: 10px;
             }
@@ -1520,9 +1523,10 @@ No request body. The ids are in the path.</pre>
                         <span class="mono">{name}</span> path parameters. Each
                         parameter maps to the script’s
                         <span class="mono">input</span> element of the same name
-                        (Parameter Type Path; startDt and endDt are optional
-                        Query parameters). Transaction type stays blank, like
-                        the existing rows.
+                        (Parameter Type Path for ids; startDt, endDt and page
+                        are optional Query parameters on GetAccountBills, listed
+                        in the parameter table below). Transaction type stays
+                        blank, like the existing rows.
                     </p>
                     <div class="scroll">
                         <table class="iws">
@@ -1825,6 +1829,154 @@ No request body. The ids are in the path.</pre>
                         and is retired only after that (OI-01). After saving,
                         open View Specification to check the seven new paths and
                         their generated request and response schemas.
+                    </p>
+                    <h3>Operation parameters</h3>
+                    <p>
+                        In each new operation, add these rows to its parameters.
+                        Path parameters must appear in the URI Component as
+                        <span class="mono">{name}</span>; Query parameters are
+                        not in the URI Component and are passed as
+                        <span class="mono">?name=value</span>. Every parameter
+                        maps to the script schema element
+                        <span class="mono">input/&lt;name&gt;</span>. Parameter
+                        types PATH and QRY are the values of
+                        <span class="mono">OperationParameterTypeLookup</span>
+                        in spl-base-4.5.0.0.0.jar.
+                    </p>
+                    <div class="scroll">
+                        <table class="iws qp">
+                            <thead>
+                                <tr>
+                                    <th>Operation Name</th>
+                                    <th>Parameter</th>
+                                    <th>Parameter Type</th>
+                                    <th>Schema Element</th>
+                                    <th>Required</th>
+                                    <th>Notes</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td class="m">AccountsAndServicesV2</td>
+                                    <td class="m">accountId</td>
+                                    <td>Path</td>
+                                    <td class="m">input/accountId</td>
+                                    <td>Yes</td>
+                                    <td>Account id.</td>
+                                </tr>
+                                <tr>
+                                    <td class="m">GetMailingAddress</td>
+                                    <td class="m">accountId</td>
+                                    <td>Path</td>
+                                    <td class="m">input/accountId</td>
+                                    <td>Yes</td>
+                                    <td>Account id.</td>
+                                </tr>
+                                <tr>
+                                    <td class="m">GetAddress</td>
+                                    <td class="m">accountId</td>
+                                    <td>Path</td>
+                                    <td class="m">input/accountId</td>
+                                    <td>Yes</td>
+                                    <td>Account id.</td>
+                                </tr>
+                                <tr>
+                                    <td class="m">GetAddressDetails</td>
+                                    <td class="m">accountId</td>
+                                    <td>Path</td>
+                                    <td class="m">input/accountId</td>
+                                    <td>Yes</td>
+                                    <td>Account id.</td>
+                                </tr>
+                                <tr>
+                                    <td class="m">GetAddressDetails</td>
+                                    <td class="m">premiseId</td>
+                                    <td>Path</td>
+                                    <td class="m">input/premiseId</td>
+                                    <td>Yes</td>
+                                    <td>
+                                        Premise of the account or of a
+                                        portal-linked account.
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="m">AccountFinancialDetails</td>
+                                    <td class="m">accountId</td>
+                                    <td>Path</td>
+                                    <td class="m">input/accountId</td>
+                                    <td>Yes</td>
+                                    <td>Account id.</td>
+                                </tr>
+                                <tr>
+                                    <td class="m">GetAccountBills</td>
+                                    <td class="m">accountId</td>
+                                    <td>Path</td>
+                                    <td class="m">input/accountId</td>
+                                    <td>Yes</td>
+                                    <td>Account id.</td>
+                                </tr>
+                                <tr class="new">
+                                    <td class="m">GetAccountBills</td>
+                                    <td class="m">startDt</td>
+                                    <td>Query</td>
+                                    <td class="m">input/startDt</td>
+                                    <td>No</td>
+                                    <td>
+                                        YYYY-MM-DD. With endDt: bills in the
+                                        period, from CMGetAcctBls (/bills).
+                                    </td>
+                                </tr>
+                                <tr class="new">
+                                    <td class="m">GetAccountBills</td>
+                                    <td class="m">endDt</td>
+                                    <td>Query</td>
+                                    <td class="m">input/endDt</td>
+                                    <td>No</td>
+                                    <td>YYYY-MM-DD. With startDt.</td>
+                                </tr>
+                                <tr class="new">
+                                    <td class="m">GetAccountBills</td>
+                                    <td class="m">page</td>
+                                    <td>Query</td>
+                                    <td class="m">input/page</td>
+                                    <td>No</td>
+                                    <td>
+                                        Only without dates: 10 bills per page,
+                                        newest first. Default 1.
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="m">GetBillDetails</td>
+                                    <td class="m">accountId</td>
+                                    <td>Path</td>
+                                    <td class="m">input/accountId</td>
+                                    <td>Yes</td>
+                                    <td>Account id.</td>
+                                </tr>
+                                <tr>
+                                    <td class="m">GetBillDetails</td>
+                                    <td class="m">billId</td>
+                                    <td>Path</td>
+                                    <td class="m">input/billId</td>
+                                    <td>Yes</td>
+                                    <td>Completed bill of the account.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="note">
+                        Shaded rows are the Query parameters. How
+                        GetAccountBills chooses its source:
+                    </p>
+                    <pre class="code">
+GET {{baseUrl}}/rest/apis/cm/customers/accounts/getAccountBills/1000000001
+GET {{baseUrl}}/rest/apis/cm/customers/accounts/getAccountBills/1000000001?page=2
+GET {{baseUrl}}/rest/apis/cm/customers/accounts/getAccountBills/1000000001?startDt=2026-01-01&amp;endDt=2026-11-30</pre>
+                    <p class="note soft">
+                        No dates (with or without page): CMAcctBlLst, 10 per
+                        page with previousPage / nextPage links. startDt and
+                        endDt: CMGetAcctBls, as /bills does today; page is
+                        ignored. Send both dates or neither.
                     </p>
                     <p class="note soft">
                         CMAcctLinks (Portal - Build Account Drill-down Links),

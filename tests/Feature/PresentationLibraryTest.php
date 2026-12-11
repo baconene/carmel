@@ -174,7 +174,9 @@ class PresentationLibraryTest extends TestCase
             ->assertSee('CMChkBillAct', false)
             ->assertSee('How CM-MyAccounts is set up after the change', false)
             ->assertSee('/getBillDetails/{accountId}/{billId}', false)
-            ->assertSee('/accountsAndServicesV2', false);
+            ->assertSee('/accountsAndServicesV2', false)
+            ->assertSee('Operation parameters', false)
+            ->assertSee('input/page', false);
     }
 
     public function test_accountsandservices_redesign_uses_only_example_data(): void
