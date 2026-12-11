@@ -16,6 +16,7 @@ import {
     Trash2,
     Upload,
     Webhook,
+    X,
     XCircle,
 } from '@lucide/vue';
 import { computed, onMounted, ref, watch } from 'vue';
@@ -28,6 +29,8 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ApiError, useIwsApi } from '@/composables/useIwsApi';
+import { linkToDraft } from '@/lib/iwsLinks';
+import type { ResponseLink } from '@/lib/iwsLinks';
 import type {
     HttpMethod,
     IwsEnvironment,
@@ -83,6 +86,32 @@ const suite = ref<{
 } | null>(null);
 const suiteRunning = ref(false);
 
+// ---- request tabs ------------------------------------------------------
+// The editor refs above always hold the active tab; other tabs keep a copy.
+type EditorTab = 'params' | 'headers' | 'body' | 'assertions' | 'notes';
+interface RequestTab {
+    key: number;
+    serviceId: number | null;
+    draft: TestCaseDraft | null;
+    savedSnapshot: string;
+    lastRun: IwsRun | null;
+    editorTab: EditorTab;
+    notice: string;
+}
+let tabSeq = 1;
+const blankTab = (key: number): RequestTab => ({
+    key,
+    serviceId: null,
+    draft: null,
+    savedSnapshot: '',
+    lastRun: null,
+    editorTab: 'params',
+    notice: '',
+});
+const requestTabs = ref<RequestTab[]>([blankTab(1)]);
+const activeTabKey = ref(1);
+const runningTabKey = ref<number | null>(null);
+
 const BASE_URL_TOKEN = '{' + '{baseUrl}' + '}';
 const METHODS: HttpMethod[] = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
 
@@ -102,6 +131,123 @@ const pathParamNames = computed(() =>
         ),
     ].map((m) => m[1]),
 );
+
+const tabItems = computed(() =>
+    requestTabs.value.map((t) => {
+        const active = t.key === activeTabKey.value;
+        const d = active ? draft.value : t.draft;
+
+        return {
+            key: t.key,
+            active,
+            name: d?.name || 'New tab',
+            method: d?.http_method ?? null,
+            dirty: active
+                ? dirty.value
+                : !!t.draft && JSON.stringify(t.draft) !== t.savedSnapshot,
+        };
+    }),
+);
+
+function stashActiveTab() {
+    const t = requestTabs.value.find((x) => x.key === activeTabKey.value);
+
+    if (t) {
+        Object.assign(t, {
+            serviceId: serviceId.value,
+            draft: draft.value,
+            savedSnapshot: savedSnapshot.value,
+            lastRun: lastRun.value,
+            editorTab: editorTab.value,
+            notice: notice.value,
+        });
+    }
+}
+
+function loadTab(t: RequestTab) {
+    activeTabKey.value = t.key;
+    serviceId.value = t.serviceId ?? serviceId.value;
+    draft.value = t.draft;
+    savedSnapshot.value = t.savedSnapshot;
+    lastRun.value = t.lastRun;
+    editorTab.value = t.editorTab;
+    notice.value = t.notice;
+    formErrors.value = {};
+    editingService.value = null;
+    view.value = 'tester';
+}
+
+function activateTab(key: number) {
+    const t = requestTabs.value.find((x) => x.key === key);
+
+    if (!t || key === activeTabKey.value) {
+        return;
+    }
+
+    stashActiveTab();
+    loadTab(t);
+}
+
+function openTab(init: Partial<Omit<RequestTab, 'key'>> = {}) {
+    stashActiveTab();
+    const t = { ...blankTab(++tabSeq), ...init };
+    requestTabs.value.push(t);
+    loadTab(t);
+}
+
+function closeTab(key: number) {
+    const i = requestTabs.value.findIndex((x) => x.key === key);
+    const item = tabItems.value[i];
+
+    if (
+        i < 0 ||
+        (item.dirty && !confirm(`Close "${item.name}" without saving?`))
+    ) {
+        return;
+    }
+
+    const wasActive = key === activeTabKey.value;
+    requestTabs.value.splice(i, 1);
+
+    if (!requestTabs.value.length) {
+        requestTabs.value.push(blankTab(++tabSeq));
+    }
+
+    if (wasActive) {
+        loadTab(requestTabs.value[Math.max(0, i - 1)]);
+    }
+}
+
+function openCaseInNewTab(c: IwsTestCase) {
+    const d = toDraft(c);
+    openTab({
+        serviceId: c.iws_service_id,
+        draft: d,
+        savedSnapshot: JSON.stringify(d),
+    });
+}
+
+// a link in a response opens as a new, unsaved request; GET links are sent
+async function followLink(link: ResponseLink) {
+    const result = linkToDraft(link, services.value);
+
+    if ('error' in result) {
+        notice.value = result.error;
+
+        return;
+    }
+
+    expanded.value[result.serviceId] = true;
+    openTab({
+        serviceId: result.serviceId,
+        draft: result.draft,
+        savedSnapshot: JSON.stringify(result.draft),
+    });
+
+    if (link.method === 'GET') {
+        await send();
+    }
+}
 
 // ---- loading ----------------------------------------------------------
 async function load() {
@@ -162,6 +308,16 @@ function confirmDiscard(): boolean {
 }
 
 function selectCase(c: IwsTestCase) {
+    const openElsewhere = requestTabs.value.find(
+        (t) => t.key !== activeTabKey.value && t.draft?.id === c.id,
+    );
+
+    if (openElsewhere) {
+        activateTab(openElsewhere.key);
+
+        return;
+    }
+
     if (draft.value?.id === c.id || !confirmDiscard()) {
         return;
     }
@@ -176,8 +332,9 @@ function selectCase(c: IwsTestCase) {
 }
 
 function newCase(service: IwsService) {
-    if (!confirmDiscard()) {
-        return;
+    // keep the current request in its tab
+    if (draft.value) {
+        openTab();
     }
 
     serviceId.value = service.id;
@@ -323,15 +480,29 @@ async function send(confirmProductionWrite = false) {
 
     running.value = true;
     notice.value = '';
+    const tabKey = activeTabKey.value;
+    runningTabKey.value = tabKey;
 
     try {
-        lastRun.value = await api.run(
+        const run = await api.run(
             environmentId.value,
             serviceId.value,
             draft.value,
             confirmProductionWrite,
         );
-        runs.value = [lastRun.value, ...runs.value].slice(0, 50);
+
+        // the user may have switched tabs while this was running
+        if (activeTabKey.value === tabKey) {
+            lastRun.value = run;
+        } else {
+            const t = requestTabs.value.find((x) => x.key === tabKey);
+
+            if (t) {
+                t.lastRun = run;
+            }
+        }
+
+        runs.value = [run, ...runs.value].slice(0, 50);
     } catch (e) {
         // production write guard: ask, then resend with the confirmation flag
         if (e instanceof ApiError && e.requiresConfirmation) {
@@ -351,6 +522,7 @@ async function send(confirmProductionWrite = false) {
         }
     } finally {
         running.value = false;
+        runningTabKey.value = null;
     }
 }
 
@@ -763,7 +935,11 @@ const textareaClass =
                             :class="{
                                 'bg-accent font-medium': draft?.id === c.id,
                             }"
-                            @click="selectCase(c)"
+                            title="Ctrl/⌘-click or middle-click: open in a new tab"
+                            @click.exact="selectCase(c)"
+                            @click.ctrl.exact="openCaseInNewTab(c)"
+                            @click.meta.exact="openCaseInNewTab(c)"
+                            @auxclick.middle.prevent="openCaseInNewTab(c)"
                         >
                             <span
                                 class="w-12 shrink-0 font-mono font-semibold"
@@ -847,6 +1023,63 @@ const textareaClass =
 
             <!-- Main panel -->
             <section class="flex min-w-0 flex-col gap-4">
+                <div
+                    class="flex items-end gap-1 overflow-x-auto border-b"
+                    role="tablist"
+                    aria-label="Open requests"
+                >
+                    <div
+                        v-for="t in tabItems"
+                        :key="t.key"
+                        class="flex max-w-60 shrink-0 items-center rounded-t-md border border-b-0 text-xs"
+                        :class="
+                            t.active
+                                ? 'bg-card font-medium'
+                                : 'bg-muted/40 text-muted-foreground hover:bg-accent'
+                        "
+                    >
+                        <button
+                            type="button"
+                            role="tab"
+                            :aria-selected="t.active"
+                            class="flex min-w-0 items-center gap-1.5 py-1.5 pr-1 pl-3"
+                            @click="activateTab(t.key)"
+                            @auxclick.middle.prevent="closeTab(t.key)"
+                        >
+                            <span
+                                v-if="t.method"
+                                class="font-mono text-[10px] font-semibold"
+                                :class="methodColor[t.method]"
+                                >{{ t.method }}</span
+                            >
+                            <span class="truncate">{{ t.name }}</span>
+                            <span
+                                v-if="t.dirty"
+                                class="size-1.5 shrink-0 rounded-full bg-amber-500"
+                                aria-label="unsaved"
+                            />
+                        </button>
+                        <button
+                            type="button"
+                            class="mr-1 rounded p-0.5 hover:bg-muted"
+                            :aria-label="`Close ${t.name}`"
+                            @click="closeTab(t.key)"
+                        >
+                            <X class="size-3" />
+                        </button>
+                    </div>
+                    <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        class="mb-0.5"
+                        title="New request tab"
+                        :disabled="!currentService"
+                        @click="currentService && newCase(currentService)"
+                    >
+                        <Plus />
+                    </Button>
+                </div>
+
                 <div v-if="editingService" class="rounded-lg border p-4">
                     <h2 class="mb-3 text-sm font-semibold">
                         {{
@@ -1135,8 +1368,9 @@ const textareaClass =
 
                     <ResponseViewer
                         :run="lastRun"
-                        :running="running"
+                        :running="running && runningTabKey === activeTabKey"
                         class="min-h-64"
+                        @follow="followLink"
                     />
                 </template>
             </section>

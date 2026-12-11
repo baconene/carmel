@@ -3,9 +3,12 @@ import { CheckCircle2, Copy, XCircle } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { collectLinks, splitHrefs } from '@/lib/iwsLinks';
+import type { ResponseLink } from '@/lib/iwsLinks';
 import type { IwsRun } from '@/types/iws';
 
 const props = defineProps<{ run: IwsRun | null; running?: boolean }>();
+const emit = defineEmits<{ follow: [link: ResponseLink] }>();
 
 const tab = ref<'body' | 'assertions' | 'headers' | 'request'>('body');
 
@@ -53,6 +56,18 @@ function formatXml(xml: string): string {
             return out;
         })
         .join('\n');
+}
+
+// drill-down links in a JSON body ({ href, method, ...ids }) become clickable
+const links = computed(() => collectLinks(props.run?.response_body ?? ''));
+const segments = computed(() => splitHrefs(prettyBody.value, links.value));
+
+function follow(href: string) {
+    const link = links.value.get(href);
+
+    if (link) {
+        emit('follow', link);
+    }
 }
 
 const assertionSummary = computed(() => {
@@ -169,10 +184,19 @@ const tabs = [
             </div>
 
             <div class="min-h-0 flex-1 overflow-auto">
-                <pre
-                    v-if="tab === 'body'"
-                    class="p-4 font-mono text-xs break-all whitespace-pre-wrap"
-                    >{{ prettyBody || '(empty body)' }}</pre>
+                <template v-if="tab === 'body'">
+                    <p
+                        v-if="links.size"
+                        class="border-b px-4 py-1.5 text-[11px] text-muted-foreground"
+                    >
+                        {{ links.size }} link{{ links.size === 1 ? '' : 's' }}
+                        in this response. Click an href to open it in a new
+                        request tab (GET links are sent straight away).
+                    </p>
+                    <pre
+                        class="p-4 font-mono text-xs break-all whitespace-pre-wrap"
+                    ><template v-if="!prettyBody">(empty body)</template><template v-for="(s, i) in segments" v-else :key="i"><button v-if="'href' in s" type="button" class="cursor-pointer text-blue-600 underline decoration-dotted underline-offset-2 hover:decoration-solid dark:text-blue-400" :title="`Open ${links.get(s.href)?.method} ${s.href} in a new tab`" @click="follow(s.href)">{{ s.href }}</button><template v-else>{{ s.text }}</template></template></pre>
+                </template>
 
                 <ul v-else-if="tab === 'assertions'" class="divide-y">
                     <li
