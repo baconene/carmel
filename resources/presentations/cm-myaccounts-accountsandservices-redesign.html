@@ -1006,6 +1006,16 @@
                         <button
                             type="button"
                             role="tab"
+                            id="ops-t-billsnodt"
+                            aria-controls="ops-p-billsnodt"
+                            aria-selected="false"
+                            tabindex="-1"
+                        >
+                            getAccountBills (no dates)
+                        </button>
+                        <button
+                            type="button"
+                            role="tab"
                             id="ops-t-billdtl"
                             aria-controls="ops-p-billdtl"
                             aria-selected="false"
@@ -1239,8 +1249,9 @@ No request body. The ids are in the path.</pre>
                         hidden
                     >
                         <p class="note">
-                            Calls the existing CMGetAcctBls (/bills) and adds a
-                            link per bill. The PDF link is left out of the list.
+                            With startDt and endDt: calls the existing
+                            CMGetAcctBls (/bills) and adds a link per bill. The
+                            PDF link is left out of the list.
                             <span class="mono soft"
                                 >Service script CMAcctBlls</span
                             >
@@ -1283,6 +1294,77 @@ No request body. The ids are in the path.</pre>
         &quot;billDate&quot;: &quot;2026-10-27&quot;,
         &quot;dueDate&quot;: &quot;2026-11-14&quot;,
         &quot;billAmount&quot;: &quot;60.20&quot;,
+        &quot;links&quot;: [
+          {
+            &quot;rel&quot;: &quot;billDetails&quot;,
+            &quot;href&quot;: &quot;/rest/apis/cm/customers/accounts/getBillDetails/1000000001/400000000001&quot;,
+            &quot;method&quot;: &quot;GET&quot;,
+            &quot;accountId&quot;: &quot;1000000001&quot;,
+            &quot;billId&quot;: &quot;400000000001&quot;
+          }
+        ]
+      }
+    ]
+  }
+}</pre>
+                            </div>
+                        </div>
+                    </div>
+                    <div
+                        class="panel"
+                        role="tabpanel"
+                        id="ops-p-billsnodt"
+                        aria-labelledby="ops-t-billsnodt"
+                        hidden
+                    >
+                        <p class="note">
+                            Without startDt and endDt, CMGetAcctBls finds
+                            nothing, so CMAcctBlls calls CMAcctBlLst: the latest
+                            completed bills, newest first, with billId, startDt,
+                            endDt, dueDt and billDt only. maxBills (Query) sets
+                            how many; default 24, at most 120.
+                            <span class="mono soft"
+                                >Service script CMAcctBlls</span
+                            >
+                        </p>
+                        <div class="pair">
+                            <div>
+                                <p class="label">Request</p>
+                                <pre>
+GET {{baseUrl}}/rest/apis/cm/customers/accounts/getAccountBills/1000000001
+
+No request body. The ids are in the path.</pre>
+                            </div>
+                            <div>
+                                <p class="label">Response</p>
+                                <pre>
+{
+  &quot;output&quot;: {
+    &quot;accountId&quot;: &quot;1000000001&quot;,
+    &quot;status&quot;: &quot;SUCCESS&quot;,
+    &quot;bills&quot;: [
+      {
+        &quot;billId&quot;: &quot;400000000002&quot;,
+        &quot;startDt&quot;: &quot;2026-10-31&quot;,
+        &quot;endDt&quot;: &quot;2026-11-30&quot;,
+        &quot;dueDt&quot;: &quot;2026-12-13&quot;,
+        &quot;billDt&quot;: &quot;2026-11-25&quot;,
+        &quot;links&quot;: [
+          {
+            &quot;rel&quot;: &quot;billDetails&quot;,
+            &quot;href&quot;: &quot;/rest/apis/cm/customers/accounts/getBillDetails/1000000001/400000000002&quot;,
+            &quot;method&quot;: &quot;GET&quot;,
+            &quot;accountId&quot;: &quot;1000000001&quot;,
+            &quot;billId&quot;: &quot;400000000002&quot;
+          }
+        ]
+      },
+      {
+        &quot;billId&quot;: &quot;400000000001&quot;,
+        &quot;startDt&quot;: &quot;2026-09-30&quot;,
+        &quot;endDt&quot;: &quot;2026-10-30&quot;,
+        &quot;dueDt&quot;: &quot;2026-11-14&quot;,
+        &quot;billDt&quot;: &quot;2026-10-27&quot;,
         &quot;links&quot;: [
           {
             &quot;rel&quot;: &quot;billDetails&quot;,
@@ -1687,7 +1769,8 @@ No request body. The ids are in the path.</pre>
                                     <td class="m">
                                         accountId (Path) → input/accountId<br />startDt
                                         (Query) → input/startDt<br />endDt
-                                        (Query) → input/endDt
+                                        (Query) → input/endDt<br />maxBills
+                                        (Query) → input/maxBills
                                     </td>
                                     <td></td>
                                 </tr>
@@ -1723,10 +1806,11 @@ No request body. The ids are in the path.</pre>
                         their generated request and response schemas.
                     </p>
                     <p class="note soft">
-                        CMAcctLinks (Portal - Build Account Drill-down Links)
-                        and CMChkBillAct (Portal - Check Bill Belongs to
-                        Account) are not operations. Other scripts call them, so
-                        they are in the bundle but not in this grid.
+                        CMAcctLinks (Portal - Build Account Drill-down Links),
+                        CMChkBillAct (Portal - Check Bill Belongs to Account)
+                        and CMAcctBlLst (Portal - List Latest Account Bills) are
+                        not operations. Other scripts call them, so they are in
+                        the bundle but not in this grid.
                     </p>
                 </div>
             </section>
@@ -1744,7 +1828,7 @@ No request body. The ids are in the path.</pre>
                         with its original line numbers so it can be compared
                         side by side. They validate their input and return
                         <code>errorInformation</code>. The only Groovy, and the
-                        only new SQL, is CMChkBillAct.
+                        only new SQL, is in CMChkBillAct and CMAcctBlLst.
                     </p>
 
                     <div class="tabs" role="tablist" aria-label="code">
@@ -1837,6 +1921,16 @@ No request body. The ids are in the path.</pre>
                             tabindex="-1"
                         >
                             CMChkBillAct
+                        </button>
+                        <button
+                            type="button"
+                            role="tab"
+                            id="code-t-cmacctbllst"
+                            aria-controls="code-p-cmacctbllst"
+                            aria-selected="false"
+                            tabindex="-1"
+                        >
+                            CMAcctBlLst
                         </button>
                     </div>
                     <div
@@ -2724,12 +2818,48 @@ end-edit;
 // The PDF link is not copied into the list; getBillDetails returns it.
 // /bills stays unchanged for current consumers.
 // CMGetAcctBls paths follow its published IWS schema (OI-04).
-// Data areas: CMGetAcctBls, CMAcctLinks.
+// r2.3: with no startDt and no endDt, CMGetAcctBls returns &quot;No Bills found&quot;,
+// so the latest completed bills come from CMAcctBlLst instead (simple data:
+// billId, startDt, endDt, dueDt, billDt; maxBills, default 24).
+// Data areas: CMGetAcctBls, CMAcctBlLst, CMAcctLinks.
 10: edit data
      move &quot;parm/input/accountId&quot; to $accountId;
      if(&quot;string(parm/input/accountId) = $BLANK&quot;)
          move 'Account ID is required' to &quot;parm/errorInformation/errorMessage&quot;;
          move 'true' to &quot;parm/errorInformation/isInError&quot;;
+         terminate;
+     end-if;
+
+     //JBITIC r2.3 - no period given: list the latest bills
+     if(&quot;string(parm/input/startDt) = $BLANK and string(parm/input/endDt) = $BLANK&quot;)
+         move null to &quot;CMAcctBlLst&quot;;
+         move &quot;$accountId&quot; to &quot;CMAcctBlLst/input/accountId&quot;;
+         move &quot;parm/input/maxBills&quot; to &quot;CMAcctBlLst/input/maxBills&quot;;
+         invokeSS 'CMAcctBlLst' using &quot;CMAcctBlLst&quot;;
+
+         move &quot;$accountId&quot; to &quot;parm/output/accountId&quot;;
+         if(&quot;CMAcctBlLst/output/billCount &gt; 0&quot;)
+             move 'SUCCESS' to &quot;parm/output/status&quot;;
+         else
+             move 'failure' to &quot;parm/output/status&quot;;
+             move 'No Bills found for the Account.' to &quot;parm/output/message&quot;;
+         end-if;
+
+         for($bill in &quot;CMAcctBlLst/output/bills&quot;)
+             move &quot;$bill/billId&quot; to &quot;parm/output/+bills/billId&quot;;
+             move &quot;$bill/startDt&quot; to &quot;parm/output/bills[last()]/startDt&quot;;
+             move &quot;$bill/endDt&quot; to &quot;parm/output/bills[last()]/endDt&quot;;
+             move &quot;$bill/dueDt&quot; to &quot;parm/output/bills[last()]/dueDt&quot;;
+             move &quot;$bill/billDt&quot; to &quot;parm/output/bills[last()]/billDt&quot;;
+             move null to &quot;CMAcctLinks&quot;;
+             move &quot;$accountId&quot; to &quot;CMAcctLinks/input/accountId&quot;;
+             move 'BILL' to &quot;CMAcctLinks/input/scope&quot;;
+             move &quot;$bill/billId&quot; to &quot;CMAcctLinks/input/billId&quot;;
+             invokeSS 'CMAcctLinks' using &quot;CMAcctLinks&quot;;
+             for($link in &quot;CMAcctLinks/output/links&quot;)
+                 move &quot;$link&quot; to &quot;parm/output/bills[last()]/+links&quot;;
+             end-for;
+         end-for;
          terminate;
      end-if;
 
@@ -2775,6 +2905,7 @@ end-edit;
         &lt;accountId dataType=&quot;string&quot; required=&quot;true&quot;/&gt;
         &lt;startDt dataType=&quot;string&quot;/&gt;
         &lt;endDt dataType=&quot;string&quot;/&gt;
+        &lt;maxBills dataType=&quot;string&quot;/&gt;
     &lt;/input&gt;
     &lt;output type=&quot;group&quot;&gt;
         &lt;accountId dataType=&quot;string&quot;/&gt;
@@ -2784,6 +2915,10 @@ end-edit;
         &lt;message dataType=&quot;string&quot;/&gt;
         &lt;bills type=&quot;list&quot;&gt;
             &lt;billId dataType=&quot;string&quot;/&gt;
+            &lt;startDt dataType=&quot;string&quot;/&gt;
+            &lt;endDt dataType=&quot;string&quot;/&gt;
+            &lt;dueDt dataType=&quot;string&quot;/&gt;
+            &lt;billDt dataType=&quot;string&quot;/&gt;
             &lt;billDate dataType=&quot;string&quot;/&gt;
             &lt;dueDate dataType=&quot;string&quot;/&gt;
             &lt;billAmount dataType=&quot;string&quot;/&gt;
@@ -2988,7 +3123,6 @@ end-edit;
                     >
                         <p class="note">
                             Groovy. Is this a completed bill of this account?
-                            The only new SQL.
                         </p>
                         <details open>
                             <summary>
@@ -3079,6 +3213,122 @@ class CMChkBillAct extends GenericGroovyObject {
 </pre>
                         </details>
                     </div>
+                    <div
+                        class="panel"
+                        role="tabpanel"
+                        id="code-p-cmacctbllst"
+                        aria-labelledby="code-t-cmacctbllst"
+                        hidden
+                    >
+                        <p class="note">
+                            Groovy. The latest completed bills of the account,
+                            for getAccountBills without dates.
+                        </p>
+                        <details open>
+                            <summary>
+                                Groovy
+                                <span class="mono soft"
+                                    >scripts/CMAcctBlLst.groovy</span
+                                >
+                            </summary>
+                            <pre class="code">
+import com.splwg.base.api.serviceScript.GenericGroovyObject
+import com.splwg.base.api.sql.PreparedStatementQuery
+import com.splwg.base.api.sql.SQLResultRow
+
+/*
+ * JBITIC - CM-MyAccounts redesign r2.3 - DRAFT, not compiled, not deployed.
+ * Service Script CMAcctBlLst (Groovy). Called by CMAcctBlls when no startDt
+ * and endDt are given: CMGetAcctBls returns &quot;No Bills found&quot; without dates.
+ * Returns the account's completed bills (BILL_STAT_FLG 'C'), newest first,
+ * with the simple bill data only: billId, startDt, endDt, dueDt, billDt.
+ * maxBills limits the list (default 24, at most 120).
+ * Steps: 10 Invoke Groovy -&gt; invoke;
+ * Verified: SimpleBindableQuery.list()/setMaxResults(long) in
+ * spl-base-4.5.0.0.0.jar; CI_BILL.BILL_ID/ACCT_ID/BILL_STAT_FLG/BILL_DT/DUE_DT
+ * (verified query catalog). NOT verified: CI_BSEG.START_DT/END_DT/
+ * BSEG_STAT_FLG (OI-06, same subqueries as CMChkBillAct).
+ */
+class CMAcctBlLst extends GenericGroovyObject {
+
+    public void invoke() {
+        move '0', 'parm/output/billCount'
+
+        String accountId = clean(evalString('parm/input/accountId'))
+        if (accountId == null) return
+
+        PreparedStatementQuery q = createPreparedStatement('''
+            SELECT B.BILL_ID,
+                   TO_CHAR(B.BILL_DT, 'YYYY-MM-DD') AS BILL_DT,
+                   TO_CHAR(B.DUE_DT,  'YYYY-MM-DD') AS DUE_DT,
+                   (SELECT TO_CHAR(MIN(BS.START_DT), 'YYYY-MM-DD') FROM CI_BSEG BS
+                     WHERE BS.BILL_ID = B.BILL_ID AND BS.BSEG_STAT_FLG = '50') AS START_DT,
+                   (SELECT TO_CHAR(MAX(BS.END_DT), 'YYYY-MM-DD') FROM CI_BSEG BS
+                     WHERE BS.BILL_ID = B.BILL_ID AND BS.BSEG_STAT_FLG = '50') AS END_DT
+              FROM CI_BILL B
+             WHERE B.ACCT_ID = :acctId
+               AND B.BILL_STAT_FLG = 'C'
+             ORDER BY B.BILL_DT DESC, B.BILL_ID DESC
+        ''', 'CMAcctBlLst account bills')
+        try {
+            q.bindString('acctId', accountId, 'ACCT_ID')
+            q.setMaxResults(maxBills())
+            int count = 0
+            for (SQLResultRow r : q.list()) {
+                move clean(r.getString('BILL_ID')),  'parm/output/+bills/billId'
+                move clean(r.getString('START_DT')), 'parm/output/bills[last()]/startDt'
+                move clean(r.getString('END_DT')),   'parm/output/bills[last()]/endDt'
+                move clean(r.getString('DUE_DT')),   'parm/output/bills[last()]/dueDt'
+                move clean(r.getString('BILL_DT')),  'parm/output/bills[last()]/billDt'
+                count++
+            }
+            move String.valueOf(count), 'parm/output/billCount'
+        } finally { q.close() }
+    }
+
+    private long maxBills() {
+        String raw = clean(evalString('parm/input/maxBills'))
+        if (raw == null || !(raw ==~ /\d{1,4}/)) return 24
+        int n = Integer.parseInt(raw)
+        // default 24 bills, at most 120
+        return n &lt; 1 ? 24 : Math.min(n, 120)
+    }
+
+    private String clean(String value) {
+        if (value == null) return null
+        String t = value.trim()
+        return t.length() == 0 ? null : t
+    }
+}
+</pre>
+                        </details>
+                        <details>
+                            <summary>
+                                Schema
+                                <span class="mono soft"
+                                    >schemas/CMAcctBlLst.schema.xml</span
+                                >
+                            </summary>
+                            <pre class="code">
+&lt;schema&gt;
+    &lt;input type=&quot;group&quot;&gt;
+        &lt;accountId dataType=&quot;string&quot; required=&quot;true&quot;/&gt;
+        &lt;maxBills dataType=&quot;string&quot;/&gt;
+    &lt;/input&gt;
+    &lt;output type=&quot;group&quot;&gt;
+        &lt;billCount dataType=&quot;number&quot;/&gt;
+        &lt;bills type=&quot;list&quot;&gt;
+            &lt;billId dataType=&quot;string&quot;/&gt;
+            &lt;startDt dataType=&quot;string&quot;/&gt;
+            &lt;endDt dataType=&quot;string&quot;/&gt;
+            &lt;dueDt dataType=&quot;string&quot;/&gt;
+            &lt;billDt dataType=&quot;string&quot;/&gt;
+        &lt;/bills&gt;
+    &lt;/output&gt;
+&lt;/schema&gt;
+</pre>
+                        </details>
+                    </div>
                 </div>
             </section>
 
@@ -3151,11 +3401,14 @@ class CMChkBillAct extends GenericGroovyObject {
                                     <td>
                                         Service names, data area paths and rules
                                         are copied from CM-ScmLkdAcc and
-                                        CMLinkedAcct. CMChkBillAct’s Groovy
-                                        methods (<code>move</code>,
+                                        CMLinkedAcct. The Groovy methods used
+                                        (<code>move</code>,
                                         <code>evalString</code>,
                                         <code>bindString</code>,
-                                        <code>firstRow</code>) are confirmed in
+                                        <code>firstRow</code>,
+                                        <code>list</code>,
+                                        <code>setMaxResults</code>) are
+                                        confirmed in
                                         <span class="mono"
                                             >spl-base-4.5.0.0.0.jar</span
                                         >
@@ -3166,10 +3419,10 @@ class CMChkBillAct extends GenericGroovyObject {
                                     <td>Not yet verified</td>
                                     <td>
                                         <code>CI_BSEG</code> period columns in
-                                        CMChkBillAct (OI-06), the CMGetAcctBls
-                                        data area paths (OI-04), and the bill
-                                        services with a bill other than the
-                                        latest (OI-05).
+                                        CMChkBillAct and CMAcctBlLst (OI-06),
+                                        the CMGetAcctBls data area paths
+                                        (OI-04), and the bill services with a
+                                        bill other than the latest (OI-05).
                                     </td>
                                 </tr>
                             </tbody>
@@ -3243,9 +3496,9 @@ class CMChkBillAct extends GenericGroovyObject {
                                 <tr>
                                     <td class="m id">OI-06</td>
                                     <td>
-                                        CMChkBillAct’s CI_BSEG period columns.
-                                        For the latest bill, compare with
-                                        CMGetLatestComBill.
+                                        CMChkBillAct’s and CMAcctBlLst’s CI_BSEG
+                                        period columns. For the latest bill,
+                                        compare with CMGetLatestComBill.
                                     </td>
                                     <td>CCS dev</td>
                                 </tr>
