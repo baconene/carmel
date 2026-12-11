@@ -597,7 +597,9 @@
                     </div>
                     <div>
                         <dt>Built</dt>
-                        <dd>Not compiled, not deployed</dd>
+                        <dd>
+                            IWS operations set up in test; not in production
+                        </dd>
                     </div>
                     <div>
                         <dt>Approval</dt>
@@ -1624,9 +1626,11 @@ No request body. The ids are in the path.</pre>
                         Inbound Web Service
                         <span class="mono">CM-MyAccounts</span> (URI component
                         <span class="mono">/accounts</span>, class REST,
-                        resource category Customer Information) keeps its header
-                        and its nine operations. Edit it and add rows 10 to 16.
-                        Each internal service is the service script from the
+                        resource category Customer Information) is set up in
+                        test with all 25 operations: the 18 it already had and
+                        the seven new ones (shaded). The grid below is that
+                        configuration, read from its View Specification. Each
+                        new internal service is the service script from the
                         bundle, shown by its description as the Operations grid
                         shows it. The new rows are <b>Get</b>, with the ids in
                         the URI component as
@@ -1655,13 +1659,34 @@ No request body. The ids are in the path.</pre>
                             <tbody>
                                 <tr
                                     class="opRow"
-                                    data-op="AccountsAndServices"
+                                    data-op="AccountContactDetails"
                                     tabindex="0"
                                     role="button"
                                     aria-haspopup="dialog"
                                     title="Show a sample request and response"
                                 >
                                     <td class="id">1</td>
+                                    <td class="m">
+                                        Account<wbr />Contact<wbr />Details
+                                    </td>
+                                    <td>Account Contact Details</td>
+                                    <td><span class="soft">Unchanged</span></td>
+                                    <td>Post</td>
+                                    <td class="m">
+                                        /<wbr />acct<wbr />Contact<wbr />Details
+                                    </td>
+                                    <td class="m"></td>
+                                    <td></td>
+                                </tr>
+                                <tr
+                                    class="opRow"
+                                    data-op="AccountsAndServices"
+                                    tabindex="0"
+                                    role="button"
+                                    aria-haspopup="dialog"
+                                    title="Show a sample request and response"
+                                >
+                                    <td class="id">2</td>
                                     <td class="m">
                                         Accounts<wbr />And<wbr />Services
                                     </td>
@@ -1681,13 +1706,116 @@ No request body. The ids are in the path.</pre>
                                 </tr>
                                 <tr
                                     class="opRow"
+                                    data-op="AccountServiceOrders"
+                                    tabindex="0"
+                                    role="button"
+                                    aria-haspopup="dialog"
+                                    title="Show a sample request and response"
+                                >
+                                    <td class="id">3</td>
+                                    <td class="m">
+                                        Account<wbr />Service<wbr />Orders
+                                    </td>
+                                    <td>Service Orders</td>
+                                    <td><span class="soft">Unchanged</span></td>
+                                    <td>Post</td>
+                                    <td class="m">
+                                        /<wbr />get<wbr />Service<wbr />Orders
+                                    </td>
+                                    <td class="m"></td>
+                                    <td></td>
+                                </tr>
+                                <tr
+                                    class="opRow"
+                                    data-op="CheckLoan"
+                                    tabindex="0"
+                                    role="button"
+                                    aria-haspopup="dialog"
+                                    title="Show a sample request and response"
+                                >
+                                    <td class="id">4</td>
+                                    <td class="m">Check<wbr />Loan</td>
+                                    <td>Check Loan Details</td>
+                                    <td><span class="soft">Unchanged</span></td>
+                                    <td>Post</td>
+                                    <td class="m">/<wbr />check<wbr />Loan</td>
+                                    <td class="m"></td>
+                                    <td></td>
+                                </tr>
+                                <tr
+                                    class="opRow"
+                                    data-op="CompareBillUsage"
+                                    tabindex="0"
+                                    role="button"
+                                    aria-haspopup="dialog"
+                                    title="Show a sample request and response"
+                                >
+                                    <td class="id">5</td>
+                                    <td class="m">
+                                        Compare<wbr />Bill<wbr />Usage
+                                    </td>
+                                    <td>Compare Billed Usage</td>
+                                    <td><span class="soft">Unchanged</span></td>
+                                    <td>Post</td>
+                                    <td class="m">
+                                        /<wbr />comp<wbr />Billed<wbr />Usg
+                                    </td>
+                                    <td class="m"></td>
+                                    <td></td>
+                                </tr>
+                                <tr
+                                    class="opRow"
+                                    data-op="GetHighUsageNotifications"
+                                    tabindex="0"
+                                    role="button"
+                                    aria-haspopup="dialog"
+                                    title="Show a sample request and response"
+                                >
+                                    <td class="id">6</td>
+                                    <td class="m">
+                                        Get<wbr />High<wbr />Usage<wbr />Notifications
+                                    </td>
+                                    <td>Get High Usage Notifications</td>
+                                    <td><span class="soft">Unchanged</span></td>
+                                    <td>Post</td>
+                                    <td class="m">
+                                        /<wbr />get<wbr />High<wbr />Usage<wbr />Notifications
+                                    </td>
+                                    <td class="m"></td>
+                                    <td></td>
+                                </tr>
+                                <tr
+                                    class="opRow"
+                                    data-op="GetLandLordDetails"
+                                    tabindex="0"
+                                    role="button"
+                                    aria-haspopup="dialog"
+                                    title="Show a sample request and response"
+                                >
+                                    <td class="id">7</td>
+                                    <td class="m">
+                                        Get<wbr />Land<wbr />Lord<wbr />Details
+                                    </td>
+                                    <td>
+                                        Get Landlord Details and its Tenants
+                                    </td>
+                                    <td><span class="soft">Unchanged</span></td>
+                                    <td>Post</td>
+                                    <td class="m">
+                                        /<wbr />get<wbr />Landlord<wbr />Details
+                                    </td>
+                                    <td class="m"></td>
+                                    <td></td>
+                                </tr>
+                                <tr
+                                    class="opRow"
                                     data-op="GetLinkedAccounts"
                                     tabindex="0"
                                     role="button"
                                     aria-haspopup="dialog"
                                     title="Show a sample request and response"
                                 >
-                                    <td class="id">2</td>
+                                    <td class="id">8</td>
                                     <td class="m">
                                         Get<wbr />Linked<wbr />Accounts
                                     </td>
@@ -1707,13 +1835,34 @@ No request body. The ids are in the path.</pre>
                                 </tr>
                                 <tr
                                     class="opRow"
+                                    data-op="GetServiceAddress"
+                                    tabindex="0"
+                                    role="button"
+                                    aria-haspopup="dialog"
+                                    title="Show a sample request and response"
+                                >
+                                    <td class="id">9</td>
+                                    <td class="m">
+                                        Get<wbr />Service<wbr />Address
+                                    </td>
+                                    <td>Get Service Addresses</td>
+                                    <td><span class="soft">Unchanged</span></td>
+                                    <td>Post</td>
+                                    <td class="m">
+                                        /<wbr />get<wbr />Service<wbr />Address
+                                    </td>
+                                    <td class="m"></td>
+                                    <td></td>
+                                </tr>
+                                <tr
+                                    class="opRow"
                                     data-op="HistoricalBills"
                                     tabindex="0"
                                     role="button"
                                     aria-haspopup="dialog"
                                     title="Show a sample request and response"
                                 >
-                                    <td class="id">3</td>
+                                    <td class="id">10</td>
                                     <td class="m">Historical<wbr />Bills</td>
                                     <td>Historical Bills</td>
                                     <td>
@@ -1735,7 +1884,7 @@ No request body. The ids are in the path.</pre>
                                     aria-haspopup="dialog"
                                     title="Show a sample request and response"
                                 >
-                                    <td class="id">4</td>
+                                    <td class="id">11</td>
                                     <td class="m">Historical<wbr />Payments</td>
                                     <td>Historical Payments</td>
                                     <td>
@@ -1751,13 +1900,53 @@ No request body. The ids are in the path.</pre>
                                 </tr>
                                 <tr
                                     class="opRow"
+                                    data-op="RetrieveCCSAccountId"
+                                    tabindex="0"
+                                    role="button"
+                                    aria-haspopup="dialog"
+                                    title="Show a sample request and response"
+                                >
+                                    <td class="id">12</td>
+                                    <td class="m">
+                                        Retrieve<wbr />CCSAccount<wbr />Id
+                                    </td>
+                                    <td>Retrieve CCS Account Id</td>
+                                    <td><span class="soft">Unchanged</span></td>
+                                    <td>Post</td>
+                                    <td class="m">
+                                        /<wbr />retrieve<wbr />CCSAccount<wbr />Id
+                                    </td>
+                                    <td class="m"></td>
+                                    <td></td>
+                                </tr>
+                                <tr
+                                    class="opRow"
+                                    data-op="SecondaryUser"
+                                    tabindex="0"
+                                    role="button"
+                                    aria-haspopup="dialog"
+                                    title="Show a sample request and response"
+                                >
+                                    <td class="id">13</td>
+                                    <td class="m">Secondary<wbr />User</td>
+                                    <td>Secondary User</td>
+                                    <td><span class="soft">Unchanged</span></td>
+                                    <td>Post</td>
+                                    <td class="m">
+                                        /<wbr />secondary<wbr />Person
+                                    </td>
+                                    <td class="m"></td>
+                                    <td></td>
+                                </tr>
+                                <tr
+                                    class="opRow"
                                     data-op="UpdateDetails"
                                     tabindex="0"
                                     role="button"
                                     aria-haspopup="dialog"
                                     title="Show a sample request and response"
                                 >
-                                    <td class="id">5</td>
+                                    <td class="id">14</td>
                                     <td class="m">Update<wbr />Details</td>
                                     <td>Update Account/Person Details</td>
                                     <td>
@@ -1780,7 +1969,7 @@ No request body. The ids are in the path.</pre>
                                     aria-haspopup="dialog"
                                     title="Show a sample request and response"
                                 >
-                                    <td class="id">6</td>
+                                    <td class="id">15</td>
                                     <td class="m">
                                         Update<wbr />Email<wbr />Address<wbr />After<wbr />Linking
                                     </td>
@@ -1806,7 +1995,7 @@ No request body. The ids are in the path.</pre>
                                     aria-haspopup="dialog"
                                     title="Show a sample request and response"
                                 >
-                                    <td class="id">7</td>
+                                    <td class="id">16</td>
                                     <td class="m">
                                         Update<wbr />Mailing<wbr />Address
                                     </td>
@@ -1833,7 +2022,7 @@ No request body. The ids are in the path.</pre>
                                     aria-haspopup="dialog"
                                     title="Show a sample request and response"
                                 >
-                                    <td class="id">8</td>
+                                    <td class="id">17</td>
                                     <td class="m">Verify<wbr />Account</td>
                                     <td>Verify Account</td>
                                     <td>
@@ -1858,7 +2047,7 @@ No request body. The ids are in the path.</pre>
                                     aria-haspopup="dialog"
                                     title="Show a sample request and response"
                                 >
-                                    <td class="id">9</td>
+                                    <td class="id">18</td>
                                     <td class="m">
                                         Verify<wbr />Account<wbr />To<wbr />Link
                                     </td>
@@ -1884,7 +2073,7 @@ No request body. The ids are in the path.</pre>
                                     aria-haspopup="dialog"
                                     title="Show a sample request and response"
                                 >
-                                    <td class="id">10</td>
+                                    <td class="id">19</td>
                                     <td class="m">
                                         Accounts<wbr />And<wbr />Services<wbr />V2
                                     </td>
@@ -1912,7 +2101,7 @@ No request body. The ids are in the path.</pre>
                                     aria-haspopup="dialog"
                                     title="Show a sample request and response"
                                 >
-                                    <td class="id">11</td>
+                                    <td class="id">20</td>
                                     <td class="m">
                                         Get<wbr />Mailing<wbr />Address
                                     </td>
@@ -1940,7 +2129,7 @@ No request body. The ids are in the path.</pre>
                                     aria-haspopup="dialog"
                                     title="Show a sample request and response"
                                 >
-                                    <td class="id">12</td>
+                                    <td class="id">21</td>
                                     <td class="m">Get<wbr />Address</td>
                                     <td>Get Service Addresses</td>
                                     <td>
@@ -1966,7 +2155,7 @@ No request body. The ids are in the path.</pre>
                                     aria-haspopup="dialog"
                                     title="Show a sample request and response"
                                 >
-                                    <td class="id">13</td>
+                                    <td class="id">22</td>
                                     <td class="m">
                                         Get<wbr />Address<wbr />Details
                                     </td>
@@ -1995,7 +2184,7 @@ No request body. The ids are in the path.</pre>
                                     aria-haspopup="dialog"
                                     title="Show a sample request and response"
                                 >
-                                    <td class="id">14</td>
+                                    <td class="id">23</td>
                                     <td class="m">
                                         Account<wbr />Financial<wbr />Details
                                     </td>
@@ -2023,7 +2212,7 @@ No request body. The ids are in the path.</pre>
                                     aria-haspopup="dialog"
                                     title="Show a sample request and response"
                                 >
-                                    <td class="id">15</td>
+                                    <td class="id">24</td>
                                     <td class="m">
                                         Get<wbr />Account<wbr />Bills
                                     </td>
@@ -2054,7 +2243,7 @@ No request body. The ids are in the path.</pre>
                                     aria-haspopup="dialog"
                                     title="Show a sample request and response"
                                 >
-                                    <td class="id">16</td>
+                                    <td class="id">25</td>
                                     <td class="m">
                                         Get<wbr />Bill<wbr />Details
                                     </td>
@@ -2080,12 +2269,13 @@ No request body. The ids are in the path.</pre>
                     </div>
                     <p class="note">
                         <b>Click any row</b> for a sample request and response.
-                        Shaded rows are new. Rows 1 to 9 are today’s
-                        configuration and don’t change: /accountsAndServices
+                        Shaded rows are new. Rows 1 to 18 are existing
+                        operations and don’t change; “Unchanged” marks those
+                        this redesign does not touch. /accountsAndServices
                         (CM-ScmLkdAcc) keeps serving HUB until it moves to v2,
-                        and is retired only after that. After saving, open View
-                        Specification to check the seven new paths and their
-                        generated request and response schemas.
+                        and is retired only after that. The seven new paths,
+                        their parameters and their response schemas in test
+                        match this design.
                     </p>
                     <h3>Operation parameters</h3>
                     <p>
@@ -2095,10 +2285,7 @@ No request body. The ids are in the path.</pre>
                         not in the URI Component and are passed as
                         <span class="mono">?name=value</span>. Every parameter
                         maps to the script schema element
-                        <span class="mono">input/&lt;name&gt;</span>. Parameter
-                        types PATH and QRY are the values of
-                        <span class="mono">OperationParameterTypeLookup</span>
-                        in spl-base-4.5.0.0.0.jar.
+                        <span class="mono">input/&lt;name&gt;</span>.
                     </p>
                     <div class="scroll">
                         <table class="iws qp">
@@ -3756,10 +3943,8 @@ import com.splwg.base.api.sql.SQLResultRow
  * Input page (1-based, default 1). Output page, pageSize, totalBills,
  * totalPages, hasNextPage, billCount (rows on this page).
  * Steps: 10 Invoke Groovy -&gt; invoke;
- * Verified in spl-base-4.5.0.0.0.jar: PreparedStatementQuery.bindString,
- * SimpleBindableQuery.bindBigInteger/list. CI_BILL.BILL_ID/ACCT_ID/
- * BILL_STAT_FLG/BILL_DT/DUE_DT (verified query catalog). NOT verified:
- * CI_BSEG.START_DT/END_DT/BSEG_STAT_FLG (OI-06, same subqueries as CMChkBillAct).
+ * To confirm in test: CI_BSEG.START_DT/END_DT/BSEG_STAT_FLG
+ * (same subqueries as CMChkBillAct).
  */
 class CMAcctBlLst extends GenericGroovyObject {
 
@@ -3948,22 +4133,11 @@ class CMAcctBlLst extends GenericGroovyObject {
                                     </td>
                                 </tr>
                                 <tr>
-                                    <td>Evidence</td>
+                                    <td>Same rules as today</td>
                                     <td>
                                         Service names, data area paths and rules
-                                        are copied from CM-ScmLkdAcc and
-                                        CMLinkedAcct. The Groovy methods used
-                                        (<code>move</code>,
-                                        <code>evalString</code>,
-                                        <code>bindString</code>,
-                                        <code>firstRow</code>,
-                                        <code>list</code>,
-                                        <code>setMaxResults</code>) are
-                                        confirmed in
-                                        <span class="mono"
-                                            >spl-base-4.5.0.0.0.jar</span
-                                        >
-                                        with javap.
+                                        are carried over from CM-ScmLkdAcc and
+                                        CMLinkedAcct.
                                     </td>
                                 </tr>
                                 <tr>
@@ -3997,10 +4171,34 @@ class CMAcctBlLst extends GenericGroovyObject {
             </dialog>
             <script type="application/json" id="iwsSamples">
                 {
+                    "AccountContactDetails": {
+                        "title": "Account Contact Details",
+                        "code": "Existing operation",
+                        "source": "Existing operation, unchanged. Shape from the test View Specification; values invented.",
+                        "examples": [
+                            {
+                                "label": "POST",
+                                "line": "POST {{baseUrl}}/rest/apis/cm/customers/accounts/acctContactDetails",
+                                "req": {
+                                    "input": { "accountId": "1000000001" }
+                                },
+                                "res": {
+                                    "input": { "accountId": "1000000001" },
+                                    "output": {
+                                        "personId": "5000000001",
+                                        "personName": "Example,Pat",
+                                        "mobileNumber": "555-0100",
+                                        "alternateNumber": "555-0101",
+                                        "email": "pat@example.com"
+                                    }
+                                }
+                            }
+                        ]
+                    },
                     "AccountsAndServices": {
                         "title": "Accounts and Services",
                         "code": "CM-ScmLkdAcc",
-                        "source": "Existing operation. Shape from the IWS View Specification; values invented.",
+                        "source": "Existing operation, unchanged. Shape from the test View Specification; values invented.",
                         "examples": [
                             {
                                 "label": "POST",
@@ -4205,10 +4403,278 @@ class CMAcctBlLst extends GenericGroovyObject {
                             }
                         ]
                     },
+                    "AccountServiceOrders": {
+                        "title": "Service Orders",
+                        "code": "Existing operation",
+                        "source": "Existing operation, unchanged. Shape from the test View Specification; values invented.",
+                        "examples": [
+                            {
+                                "label": "POST",
+                                "line": "POST {{baseUrl}}/rest/apis/cm/customers/accounts/getServiceOrders",
+                                "req": {
+                                    "accountId": "1000000001",
+                                    "activityHierarchy": [
+                                        {
+                                            "acctId": "1000000001",
+                                            "ccbFaId": "Sample",
+                                            "ccbFaDesc": "Sample",
+                                            "ccbFaStatus": "Sample",
+                                            "saId": "6000000001",
+                                            "parentActivityId": "Sample",
+                                            "activityTypeCd": "Sample",
+                                            "activityTypeDescr": "Sample",
+                                            "fieldTaskType": "Sample",
+                                            "boStatusCd": "Sample",
+                                            "activityRelTypeFlg": "N",
+                                            "createDateTime": "2026-11-25",
+                                            "startDateTime": "2026-11-25",
+                                            "endDateTime": "2026-11-25"
+                                        }
+                                    ],
+                                    "results": {
+                                        "status": "SUCCESS",
+                                        "message": ""
+                                    }
+                                },
+                                "res": {
+                                    "accountId": "1000000001",
+                                    "activityHierarchy": [
+                                        {
+                                            "acctId": "1000000001",
+                                            "ccbFaId": "Sample",
+                                            "ccbFaDesc": "Sample",
+                                            "ccbFaStatus": "Sample",
+                                            "saId": "6000000001",
+                                            "parentActivityId": "Sample",
+                                            "activityTypeCd": "Sample",
+                                            "activityTypeDescr": "Sample",
+                                            "fieldTaskType": "Sample",
+                                            "boStatusCd": "Sample",
+                                            "activityRelTypeFlg": "N",
+                                            "createDateTime": "2026-11-25",
+                                            "startDateTime": "2026-11-25",
+                                            "endDateTime": "2026-11-25"
+                                        }
+                                    ],
+                                    "results": {
+                                        "status": "SUCCESS",
+                                        "message": ""
+                                    }
+                                }
+                            }
+                        ]
+                    },
+                    "CheckLoan": {
+                        "title": "Check Loan Details",
+                        "code": "Existing operation",
+                        "source": "Existing operation, unchanged. Shape from the test View Specification; values invented.",
+                        "examples": [
+                            {
+                                "label": "POST",
+                                "line": "POST {{baseUrl}}/rest/apis/cm/customers/accounts/checkLoan",
+                                "req": {
+                                    "accountId": "1000000001",
+                                    "errorMessage": "Sample",
+                                    "hasLoan": "N",
+                                    "numberOfLoansActive": "Sample",
+                                    "loanSaList": [
+                                        {
+                                            "saId": "6000000001",
+                                            "saTypeCd": "Sample",
+                                            "saStatusDesc": "Sample",
+                                            "saStartDt": "2026-11-25",
+                                            "saEndDt": "2026-11-25",
+                                            "saBalance": "0.00"
+                                        }
+                                    ]
+                                },
+                                "res": {
+                                    "accountId": "1000000001",
+                                    "errorMessage": "Sample",
+                                    "hasLoan": "N",
+                                    "numberOfLoansActive": "Sample",
+                                    "loanSaList": [
+                                        {
+                                            "saId": "6000000001",
+                                            "saTypeCd": "Sample",
+                                            "saStatusDesc": "Sample",
+                                            "saStartDt": "2026-11-25",
+                                            "saEndDt": "2026-11-25",
+                                            "saBalance": "0.00"
+                                        }
+                                    ]
+                                }
+                            }
+                        ]
+                    },
+                    "CompareBillUsage": {
+                        "title": "Compare Billed Usage",
+                        "code": "Existing operation",
+                        "source": "Existing operation, unchanged. Shape from the test View Specification; values invented.",
+                        "examples": [
+                            {
+                                "label": "POST",
+                                "line": "POST {{baseUrl}}/rest/apis/cm/customers/accounts/compBilledUsg",
+                                "req": {
+                                    "input": { "accountId": "1000000001" }
+                                },
+                                "res": {
+                                    "input": { "accountId": "1000000001" },
+                                    "output": {
+                                        "currentBill": {
+                                            "billId": "400000000002",
+                                            "bsegId": "Sample",
+                                            "startDt": "2026-01-01",
+                                            "endDt": "2026-11-30",
+                                            "billDt": "2026-11-25",
+                                            "billAmount": "94.83",
+                                            "billedUsage": "Sample",
+                                            "initialSq": "Sample",
+                                            "uom": "Sample",
+                                            "tou": "Sample",
+                                            "sqi": "Sample",
+                                            "billDays": "Sample"
+                                        },
+                                        "lastYearBill": {
+                                            "billId": "400000000002",
+                                            "bsegId": "Sample",
+                                            "startDt": "2026-01-01",
+                                            "endDt": "2026-11-30",
+                                            "billDt": "2026-11-25",
+                                            "billAmount": "94.83",
+                                            "billedUsage": "Sample",
+                                            "initialSq": "Sample",
+                                            "uom": "Sample",
+                                            "tou": "Sample",
+                                            "sqi": "Sample",
+                                            "billDays": "Sample"
+                                        },
+                                        "percentDiff": "Sample",
+                                        "highLow": "Sample",
+                                        "messageInfo": {
+                                            "hasData": true,
+                                            "message": ""
+                                        }
+                                    }
+                                }
+                            }
+                        ]
+                    },
+                    "GetHighUsageNotifications": {
+                        "title": "Get High Usage Notifications",
+                        "code": "Existing operation",
+                        "source": "Existing operation, unchanged. Shape from the test View Specification; values invented.",
+                        "examples": [
+                            {
+                                "label": "POST",
+                                "line": "POST {{baseUrl}}/rest/apis/cm/customers/accounts/getHighUsageNotifications",
+                                "req": { "input": { "action": "ADD" } },
+                                "res": {
+                                    "input": { "action": "ADD" },
+                                    "output": {
+                                        "smsList": [
+                                            {
+                                                "serviceTaskId": "Sample",
+                                                "accountId": "1000000001",
+                                                "contactInformation": "Sample",
+                                                "usageData": {
+                                                    "highUsageThreshold": "Sample",
+                                                    "initAlertThresholdPercentage": "Sample",
+                                                    "currentUsage": "Sample"
+                                                },
+                                                "deliveryDetails": {
+                                                    "deliveryTypes": [
+                                                        {
+                                                            "deliveryType": "EMAI"
+                                                        }
+                                                    ]
+                                                }
+                                            }
+                                        ],
+                                        "emailList": [
+                                            {
+                                                "serviceTaskId": "Sample",
+                                                "accountId": "1000000001",
+                                                "contactInformation": "Sample",
+                                                "usageData": {
+                                                    "highUsageThreshold": "Sample",
+                                                    "initAlertThresholdPercentage": "Sample",
+                                                    "currentUsage": "Sample"
+                                                },
+                                                "deliveryDetails": {
+                                                    "deliveryTypes": [
+                                                        {
+                                                            "deliveryType": "EMAI"
+                                                        }
+                                                    ]
+                                                }
+                                            }
+                                        ],
+                                        "errorList": [
+                                            {
+                                                "serviceTaskId": "Sample",
+                                                "accountId": "1000000001",
+                                                "message": ""
+                                            }
+                                        ]
+                                    }
+                                }
+                            }
+                        ]
+                    },
+                    "GetLandLordDetails": {
+                        "title": "Get Landlord Details and its Tenants",
+                        "code": "Existing operation",
+                        "source": "Existing operation, unchanged. Shape from the test View Specification; values invented.",
+                        "examples": [
+                            {
+                                "label": "POST",
+                                "line": "POST {{baseUrl}}/rest/apis/cm/customers/accounts/getLandlordDetails",
+                                "req": {
+                                    "input": {
+                                        "accountId": "1000000001",
+                                        "errorMessage": "Sample"
+                                    }
+                                },
+                                "res": {
+                                    "input": {
+                                        "accountId": "1000000001",
+                                        "errorMessage": "Sample"
+                                    },
+                                    "output": {
+                                        "isLandlord": "N",
+                                        "landlordId": "Sample",
+                                        "description": "Sample",
+                                        "premises": [
+                                            {
+                                                "premiseId": "2000000001",
+                                                "address": "Sample",
+                                                "tenants": [
+                                                    {
+                                                        "accountId": "1000000001",
+                                                        "fullName": "Sample",
+                                                        "saDetails": [
+                                                            {
+                                                                "saId": "6000000001",
+                                                                "saTypeCd": "Sample",
+                                                                "startDt": "2026-01-01",
+                                                                "endDt": "2026-11-30",
+                                                                "status": "SUCCESS"
+                                                            }
+                                                        ]
+                                                    }
+                                                ]
+                                            }
+                                        ]
+                                    }
+                                }
+                            }
+                        ]
+                    },
                     "GetLinkedAccounts": {
                         "title": "Get Linked Accounts",
                         "code": "CMLinkedAcct",
-                        "source": "Existing operation. Shape from the IWS View Specification; values invented.",
+                        "source": "Existing operation, unchanged. Shape from the test View Specification; values invented.",
                         "examples": [
                             {
                                 "label": "POST",
@@ -4243,10 +4709,72 @@ class CMAcctBlLst extends GenericGroovyObject {
                             }
                         ]
                     },
+                    "GetServiceAddress": {
+                        "title": "Get Service Addresses",
+                        "code": "Existing operation",
+                        "source": "Existing operation, unchanged. Shape from the test View Specification; values invented.",
+                        "examples": [
+                            {
+                                "label": "POST",
+                                "line": "POST {{baseUrl}}/rest/apis/cm/customers/accounts/getServiceAddress",
+                                "req": {
+                                    "input": {
+                                        "accountId": "1000000001",
+                                        "personId": "5000000001"
+                                    }
+                                },
+                                "res": {
+                                    "input": {
+                                        "accountId": "1000000001",
+                                        "personId": "5000000001"
+                                    },
+                                    "output": {
+                                        "myAccount": {
+                                            "accountType": "RES",
+                                            "isGuest": "N",
+                                            "guestUserInfo": {
+                                                "personName": "Example,Pat",
+                                                "mobileNumber": "555-0100",
+                                                "portalPhone": "555-0100",
+                                                "email": "pat@example.com"
+                                            },
+                                            "personId": "5000000001",
+                                            "serviceAddresses": [
+                                                {
+                                                    "legacyAcctNumber": "L-0001",
+                                                    "premiseId": "2000000001",
+                                                    "serviceAddress": "100 Example St, Carmel, IN, 46032",
+                                                    "accountId": "1000000001",
+                                                    "isAdminLinked": true
+                                                }
+                                            ],
+                                            "guestAccessSvcAddresses": [
+                                                {
+                                                    "legacyAcctNumber": "L-0001",
+                                                    "premiseId": "2000000001",
+                                                    "serviceAddress": "100 Example St, Carmel, IN, 46032",
+                                                    "accountId": "1000000001",
+                                                    "relationshipType": "Sample"
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "errorInformation": {
+                                        "isInError": false,
+                                        "errorReference": {
+                                            "category": 0,
+                                            "number": 0
+                                        },
+                                        "errorMessage": "Sample"
+                                    }
+                                }
+                            }
+                        ]
+                    },
                     "HistoricalBills": {
                         "title": "Historical Bills",
                         "code": "CMGetAcctBls",
-                        "source": "Existing operation. Shape from the IWS View Specification; values invented.",
+                        "source": "Existing operation, unchanged. Shape from the test View Specification; values invented.",
                         "examples": [
                             {
                                 "label": "POST",
@@ -4288,7 +4816,7 @@ class CMAcctBlLst extends GenericGroovyObject {
                     "HistoricalPayments": {
                         "title": "Historical Payments",
                         "code": "CMGetAccPays",
-                        "source": "Existing operation. Shape from the IWS View Specification; values invented.",
+                        "source": "Existing operation, unchanged. Shape from the test View Specification; values invented.",
                         "examples": [
                             {
                                 "label": "POST",
@@ -4325,10 +4853,86 @@ class CMAcctBlLst extends GenericGroovyObject {
                             }
                         ]
                     },
+                    "RetrieveCCSAccountId": {
+                        "title": "Retrieve CCS Account Id",
+                        "code": "Existing operation",
+                        "source": "Existing operation, unchanged. Shape from the test View Specification; values invented.",
+                        "examples": [
+                            {
+                                "label": "POST",
+                                "line": "POST {{baseUrl}}/rest/apis/cm/customers/accounts/retrieveCCSAccountId",
+                                "req": {
+                                    "input": {
+                                        "legacyAccountId": "L-0001",
+                                        "lastNameBusinessName": "Example"
+                                    }
+                                },
+                                "res": {
+                                    "input": {
+                                        "legacyAccountId": "L-0001",
+                                        "lastNameBusinessName": "Example"
+                                    },
+                                    "output": { "ccsAccountId": "1000000001" }
+                                }
+                            }
+                        ]
+                    },
+                    "SecondaryUser": {
+                        "title": "Secondary User",
+                        "code": "Existing operation",
+                        "source": "Existing operation, unchanged. Shape from the test View Specification; values invented.",
+                        "examples": [
+                            {
+                                "label": "POST",
+                                "line": "POST {{baseUrl}}/rest/apis/cm/customers/accounts/secondaryPerson",
+                                "req": {
+                                    "input": {
+                                        "action": "ADD",
+                                        "personData": {
+                                            "firstName": "Pat",
+                                            "lastName": "Example",
+                                            "phoneNumber": "555-0100",
+                                            "email": "pat@example.com"
+                                        },
+                                        "accountId": "1000000001",
+                                        "personId": "5000000001",
+                                        "selectedlinkedAccts": [
+                                            { "acctId": "1000000001" }
+                                        ]
+                                    }
+                                },
+                                "res": {
+                                    "input": {
+                                        "action": "ADD",
+                                        "personData": {
+                                            "firstName": "Pat",
+                                            "lastName": "Example",
+                                            "phoneNumber": "555-0100",
+                                            "email": "pat@example.com"
+                                        },
+                                        "accountId": "1000000001",
+                                        "personId": "5000000001",
+                                        "selectedlinkedAccts": [
+                                            { "acctId": "1000000001" }
+                                        ]
+                                    },
+                                    "output": {
+                                        "personId": "5000000001",
+                                        "accountId": "1000000001",
+                                        "primaryEmail": "pat@example.com",
+                                        "errorInformation": {
+                                            "isInError": "N",
+                                            "errorMessage": "Sample"
+                                        }
+                                    }
+                                }
+                            }
+                        ]
+                    },
                     "UpdateDetails": {
                         "title": "Update Account/Person Details",
                         "code": "CMUpdSvc",
-                        "source": "Existing operation. Shape from the IWS View Specification; values invented.",
+                        "source": "Existing operation, unchanged. Shape from the test View Specification; values invented.",
                         "examples": [
                             {
                                 "label": "POST",
@@ -4381,7 +4985,7 @@ class CMAcctBlLst extends GenericGroovyObject {
                     "UpdateEmailAddressAfterLinking": {
                         "title": "Update Email Address After Linking",
                         "code": "CMPRUPEMAIL",
-                        "source": "Existing operation. Shape from the IWS View Specification; values invented.",
+                        "source": "Existing operation, unchanged. Shape from the test View Specification; values invented.",
                         "examples": [
                             {
                                 "label": "POST",
@@ -4402,7 +5006,7 @@ class CMAcctBlLst extends GenericGroovyObject {
                     "UpdateMailingAddress": {
                         "title": "UpdateMailingAddress",
                         "code": "CMUpdMailSvc",
-                        "source": "Existing operation. Shape from the IWS View Specification; values invented.",
+                        "source": "Existing operation, unchanged. Shape from the test View Specification; values invented.",
                         "examples": [
                             {
                                 "label": "POST",
@@ -4437,7 +5041,7 @@ class CMAcctBlLst extends GenericGroovyObject {
                     "VerifyAccount": {
                         "title": "Verify Account",
                         "code": "CMVerifyAct",
-                        "source": "Existing operation. Shape from the IWS View Specification; values invented.",
+                        "source": "Existing operation, unchanged. Shape from the test View Specification; values invented.",
                         "examples": [
                             {
                                 "label": "POST",
@@ -4471,7 +5075,7 @@ class CMAcctBlLst extends GenericGroovyObject {
                     "VerifyAccountToLink": {
                         "title": "Verify the Account to Link",
                         "code": "CMVerActLink",
-                        "source": "Existing operation. Shape from the IWS View Specification; values invented.",
+                        "source": "Existing operation, unchanged. Shape from the test View Specification; values invented.",
                         "examples": [
                             {
                                 "label": "POST",
@@ -4495,7 +5099,7 @@ class CMAcctBlLst extends GenericGroovyObject {
                     "AccountsAndServicesV2": {
                         "title": "Account Summary with Links",
                         "code": "CMAcctSvcV2",
-                        "source": "New operation (draft r2). GET: no request body; ids in the path, options in the query.",
+                        "source": "New operation, configured in test (response schema ACCOUNTSANDSERVICESV2_response). GET: no request body; ids in the path, options in the query.",
                         "examples": [
                             {
                                 "label": "GET",
@@ -4586,7 +5190,7 @@ class CMAcctBlLst extends GenericGroovyObject {
                     "GetMailingAddress": {
                         "title": "Get Mailing Address",
                         "code": "CMAcctMail",
-                        "source": "New operation (draft r2). GET: no request body; ids in the path, options in the query.",
+                        "source": "New operation, configured in test (response schema GETMAILINGADDRESS_response). GET: no request body; ids in the path, options in the query.",
                         "examples": [
                             {
                                 "label": "GET",
@@ -4611,7 +5215,7 @@ class CMAcctBlLst extends GenericGroovyObject {
                     "GetAddress": {
                         "title": "Get Service Addresses",
                         "code": "CMAcctAddr",
-                        "source": "New operation (draft r2). GET: no request body; ids in the path, options in the query.",
+                        "source": "New operation, configured in test (response schema GETADDRESS_response). GET: no request body; ids in the path, options in the query.",
                         "examples": [
                             {
                                 "label": "GET",
@@ -4656,7 +5260,7 @@ class CMAcctBlLst extends GenericGroovyObject {
                     "GetAddressDetails": {
                         "title": "Get Service Address Details",
                         "code": "CMAddrDtl",
-                        "source": "New operation (draft r2). GET: no request body; ids in the path, options in the query.",
+                        "source": "New operation, configured in test (response schema GETADDRESSDETAILS_response). GET: no request body; ids in the path, options in the query.",
                         "examples": [
                             {
                                 "label": "GET",
@@ -4688,7 +5292,7 @@ class CMAcctBlLst extends GenericGroovyObject {
                     "AccountFinancialDetails": {
                         "title": "Account Financial Details",
                         "code": "CMAcctFin",
-                        "source": "New operation (draft r2). GET: no request body; ids in the path, options in the query.",
+                        "source": "New operation, configured in test (response schema ACCOUNTFINANCIALDETAILS_response). GET: no request body; ids in the path, options in the query.",
                         "examples": [
                             {
                                 "label": "GET",
@@ -4739,7 +5343,7 @@ class CMAcctBlLst extends GenericGroovyObject {
                     "GetAccountBills": {
                         "title": "Get Account Bills",
                         "code": "CMAcctBlls",
-                        "source": "New operation (draft r2). GET: no request body; ids in the path, options in the query.",
+                        "source": "New operation, configured in test (response schema GETACCOUNTBILLS_response). GET: no request body; ids in the path, options in the query.",
                         "examples": [
                             {
                                 "label": "?startDt=2026-01-01&endDt=2026-11-30",
@@ -4857,7 +5461,7 @@ class CMAcctBlLst extends GenericGroovyObject {
                     "GetBillDetails": {
                         "title": "Get Bill Details",
                         "code": "CMBillDtl",
-                        "source": "New operation (draft r2). GET: no request body; ids in the path, options in the query.",
+                        "source": "New operation, configured in test (response schema GETBILLDETAILS_response). GET: no request body; ids in the path, options in the query.",
                         "examples": [
                             {
                                 "label": "GET",
