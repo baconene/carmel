@@ -1319,10 +1319,12 @@ No request body. The ids are in the path.</pre>
                     >
                         <p class="note">
                             Without startDt and endDt, CMGetAcctBls finds
-                            nothing, so CMAcctBlls calls CMAcctBlLst: the latest
-                            completed bills, newest first, with billId, startDt,
-                            endDt, dueDt and billDt only. maxBills (Query) sets
-                            how many; default 24, at most 120.
+                            nothing, so CMAcctBlls calls CMAcctBlLst: the
+                            completed bills, newest first, 10 per page, with
+                            billId, startDt, endDt, dueDt and billDt only (two
+                            of page 2’s ten shown). page (Query) picks the page,
+                            default 1; previousPage and nextPage links open the
+                            neighbouring pages.
                             <span class="mono soft"
                                 >Service script CMAcctBlls</span
                             >
@@ -1331,7 +1333,7 @@ No request body. The ids are in the path.</pre>
                             <div>
                                 <p class="label">Request</p>
                                 <pre>
-GET {{baseUrl}}/rest/apis/cm/customers/accounts/getAccountBills/1000000001
+GET {{baseUrl}}/rest/apis/cm/customers/accounts/getAccountBills/1000000001?page=2
 
 No request body. The ids are in the path.</pre>
                             </div>
@@ -1342,6 +1344,25 @@ No request body. The ids are in the path.</pre>
   &quot;output&quot;: {
     &quot;accountId&quot;: &quot;1000000001&quot;,
     &quot;status&quot;: &quot;SUCCESS&quot;,
+    &quot;page&quot;: 2,
+    &quot;pageSize&quot;: 10,
+    &quot;totalBills&quot;: 23,
+    &quot;totalPages&quot;: 3,
+    &quot;hasNextPage&quot;: true,
+    &quot;links&quot;: [
+      {
+        &quot;rel&quot;: &quot;previousPage&quot;,
+        &quot;href&quot;: &quot;/rest/apis/cm/customers/accounts/getAccountBills/1000000001?page=1&quot;,
+        &quot;method&quot;: &quot;GET&quot;,
+        &quot;accountId&quot;: &quot;1000000001&quot;
+      },
+      {
+        &quot;rel&quot;: &quot;nextPage&quot;,
+        &quot;href&quot;: &quot;/rest/apis/cm/customers/accounts/getAccountBills/1000000001?page=3&quot;,
+        &quot;method&quot;: &quot;GET&quot;,
+        &quot;accountId&quot;: &quot;1000000001&quot;
+      }
+    ],
     &quot;bills&quot;: [
       {
         &quot;billId&quot;: &quot;400000000002&quot;,
@@ -1769,8 +1790,8 @@ No request body. The ids are in the path.</pre>
                                     <td class="m">
                                         accountId (Path) → input/accountId<br />startDt
                                         (Query) → input/startDt<br />endDt
-                                        (Query) → input/endDt<br />maxBills
-                                        (Query) → input/maxBills
+                                        (Query) → input/endDt<br />page (Query)
+                                        → input/page
                                     </td>
                                     <td></td>
                                 </tr>
@@ -2242,6 +2263,8 @@ end-edit;
 // (/{operation}/{accountId}[/{premiseId|billId}]), so a link can be opened as is.
 // payments and getLinkedAccounts are existing POST operations and stay POST
 // (body: accountId) until GET aliases are added (OI-12).
+// r2.4: scope BILLPAGE (input page, hasNextPage) gives previousPage / nextPage
+// links for getAccountBills without dates: .../getAccountBills/{acct}?page=n.
 10: edit data
      move &quot;parm/input/accountId&quot; to $acct;
      move '/rest/apis/cm/customers/accounts/' to $base;
@@ -2321,6 +2344,25 @@ end-edit;
          move 'POST' to &quot;parm/output/links[last()]/method&quot;;
          move &quot;$acct&quot; to &quot;parm/output/links[last()]/accountId&quot;;
      end-if;
+
+     if (&quot;string(parm/input/scope) = 'BILLPAGE'&quot;)
+         move &quot;parm/input/page&quot; to $page;
+         if (&quot;string(parm/input/page) = $BLANK&quot;)
+             move '1' to $page;
+         end-if;
+         if (&quot;xs:integer($page) &gt; 1&quot;)
+             move 'previousPage' to &quot;parm/output/+links/rel&quot;;
+             move &quot;concat($base,'getAccountBills/',$acct,'?page=',string(xs:integer($page) - 1))&quot; to &quot;parm/output/links[last()]/href&quot;;
+             move 'GET' to &quot;parm/output/links[last()]/method&quot;;
+             move &quot;$acct&quot; to &quot;parm/output/links[last()]/accountId&quot;;
+         end-if;
+         if (&quot;string(parm/input/hasNextPage) = 'true'&quot;)
+             move 'nextPage' to &quot;parm/output/+links/rel&quot;;
+             move &quot;concat($base,'getAccountBills/',$acct,'?page=',string(xs:integer($page) + 1))&quot; to &quot;parm/output/links[last()]/href&quot;;
+             move 'GET' to &quot;parm/output/links[last()]/method&quot;;
+             move &quot;$acct&quot; to &quot;parm/output/links[last()]/accountId&quot;;
+         end-if;
+     end-if;
 end-edit;
 </pre>
                         </details>
@@ -2335,9 +2377,11 @@ end-edit;
 &lt;schema&gt;
     &lt;input type=&quot;group&quot;&gt;
         &lt;accountId dataType=&quot;string&quot; required=&quot;true&quot;/&gt;
-        &lt;scope dataType=&quot;string&quot; required=&quot;true&quot;/&gt;   &lt;!-- ACCOUNT | ADDRESS | BILL | FINANCIAL --&gt;
+        &lt;scope dataType=&quot;string&quot; required=&quot;true&quot;/&gt;   &lt;!-- ACCOUNT | ADDRESS | BILL | FINANCIAL | BILLPAGE --&gt;
         &lt;premiseId dataType=&quot;string&quot;/&gt;
         &lt;billId dataType=&quot;string&quot;/&gt;
+        &lt;page dataType=&quot;string&quot;/&gt;
+        &lt;hasNextPage dataType=&quot;string&quot;/&gt;
     &lt;/input&gt;
     &lt;output type=&quot;group&quot;&gt;
         &lt;links type=&quot;list&quot;&gt;
@@ -2820,7 +2864,9 @@ end-edit;
 // CMGetAcctBls paths follow its published IWS schema (OI-04).
 // r2.3: with no startDt and no endDt, CMGetAcctBls returns &quot;No Bills found&quot;,
 // so the latest completed bills come from CMAcctBlLst instead (simple data:
-// billId, startDt, endDt, dueDt, billDt; maxBills, default 24).
+// billId, startDt, endDt, dueDt, billDt).
+// r2.4: that list is paged, 10 bills per page; input page (default 1),
+// output page/pageSize/totalBills/totalPages/hasNextPage and next/previous links.
 // Data areas: CMGetAcctBls, CMAcctBlLst, CMAcctLinks.
 10: edit data
      move &quot;parm/input/accountId&quot; to $accountId;
@@ -2834,15 +2880,24 @@ end-edit;
      if(&quot;string(parm/input/startDt) = $BLANK and string(parm/input/endDt) = $BLANK&quot;)
          move null to &quot;CMAcctBlLst&quot;;
          move &quot;$accountId&quot; to &quot;CMAcctBlLst/input/accountId&quot;;
-         move &quot;parm/input/maxBills&quot; to &quot;CMAcctBlLst/input/maxBills&quot;;
+         move &quot;parm/input/page&quot; to &quot;CMAcctBlLst/input/page&quot;;
          invokeSS 'CMAcctBlLst' using &quot;CMAcctBlLst&quot;;
 
          move &quot;$accountId&quot; to &quot;parm/output/accountId&quot;;
+         move &quot;CMAcctBlLst/output/page&quot; to &quot;parm/output/page&quot;;
+         move &quot;CMAcctBlLst/output/pageSize&quot; to &quot;parm/output/pageSize&quot;;
+         move &quot;CMAcctBlLst/output/totalBills&quot; to &quot;parm/output/totalBills&quot;;
+         move &quot;CMAcctBlLst/output/totalPages&quot; to &quot;parm/output/totalPages&quot;;
+         move &quot;CMAcctBlLst/output/hasNextPage&quot; to &quot;parm/output/hasNextPage&quot;;
          if(&quot;CMAcctBlLst/output/billCount &gt; 0&quot;)
              move 'SUCCESS' to &quot;parm/output/status&quot;;
          else
              move 'failure' to &quot;parm/output/status&quot;;
-             move 'No Bills found for the Account.' to &quot;parm/output/message&quot;;
+             if(&quot;CMAcctBlLst/output/totalBills &gt; 0&quot;)
+                 move 'No Bills on this page.' to &quot;parm/output/message&quot;;
+             else
+                 move 'No Bills found for the Account.' to &quot;parm/output/message&quot;;
+             end-if;
          end-if;
 
          for($bill in &quot;CMAcctBlLst/output/bills&quot;)
@@ -2859,6 +2914,17 @@ end-edit;
              for($link in &quot;CMAcctLinks/output/links&quot;)
                  move &quot;$link&quot; to &quot;parm/output/bills[last()]/+links&quot;;
              end-for;
+         end-for;
+
+         //JBITIC r2.4 - next / previous page links
+         move null to &quot;CMAcctLinks&quot;;
+         move &quot;$accountId&quot; to &quot;CMAcctLinks/input/accountId&quot;;
+         move 'BILLPAGE' to &quot;CMAcctLinks/input/scope&quot;;
+         move &quot;CMAcctBlLst/output/page&quot; to &quot;CMAcctLinks/input/page&quot;;
+         move &quot;CMAcctBlLst/output/hasNextPage&quot; to &quot;CMAcctLinks/input/hasNextPage&quot;;
+         invokeSS 'CMAcctLinks' using &quot;CMAcctLinks&quot;;
+         for($link in &quot;CMAcctLinks/output/links&quot;)
+             move &quot;$link&quot; to &quot;parm/output/+links&quot;;
          end-for;
          terminate;
      end-if;
@@ -2905,7 +2971,7 @@ end-edit;
         &lt;accountId dataType=&quot;string&quot; required=&quot;true&quot;/&gt;
         &lt;startDt dataType=&quot;string&quot;/&gt;
         &lt;endDt dataType=&quot;string&quot;/&gt;
-        &lt;maxBills dataType=&quot;string&quot;/&gt;
+        &lt;page dataType=&quot;string&quot;/&gt;
     &lt;/input&gt;
     &lt;output type=&quot;group&quot;&gt;
         &lt;accountId dataType=&quot;string&quot;/&gt;
@@ -2913,6 +2979,19 @@ end-edit;
         &lt;endDt dataType=&quot;string&quot;/&gt;
         &lt;status dataType=&quot;string&quot;/&gt;
         &lt;message dataType=&quot;string&quot;/&gt;
+        &lt;page dataType=&quot;number&quot;/&gt;
+        &lt;pageSize dataType=&quot;number&quot;/&gt;
+        &lt;totalBills dataType=&quot;number&quot;/&gt;
+        &lt;totalPages dataType=&quot;number&quot;/&gt;
+        &lt;hasNextPage dataType=&quot;boolean&quot;/&gt;
+        &lt;links type=&quot;list&quot;&gt;
+            &lt;rel dataType=&quot;string&quot;/&gt;
+            &lt;href dataType=&quot;string&quot;/&gt;
+            &lt;method dataType=&quot;string&quot;/&gt;
+            &lt;accountId dataType=&quot;string&quot;/&gt;
+            &lt;premiseId dataType=&quot;string&quot;/&gt;
+            &lt;billId dataType=&quot;string&quot;/&gt;
+        &lt;/links&gt;
         &lt;bills type=&quot;list&quot;&gt;
             &lt;billId dataType=&quot;string&quot;/&gt;
             &lt;startDt dataType=&quot;string&quot;/&gt;
@@ -3221,8 +3300,8 @@ class CMChkBillAct extends GenericGroovyObject {
                         hidden
                     >
                         <p class="note">
-                            Groovy. The latest completed bills of the account,
-                            for getAccountBills without dates.
+                            Groovy. One page (10) of the account’s completed
+                            bills, for getAccountBills without dates.
                         </p>
                         <details open>
                             <summary>
@@ -3237,44 +3316,61 @@ import com.splwg.base.api.sql.PreparedStatementQuery
 import com.splwg.base.api.sql.SQLResultRow
 
 /*
- * JBITIC - CM-MyAccounts redesign r2.3 - DRAFT, not compiled, not deployed.
+ * JBITIC - CM-MyAccounts redesign r2.4 - DRAFT, not compiled, not deployed.
  * Service Script CMAcctBlLst (Groovy). Called by CMAcctBlls when no startDt
  * and endDt are given: CMGetAcctBls returns &quot;No Bills found&quot; without dates.
- * Returns the account's completed bills (BILL_STAT_FLG 'C'), newest first,
- * with the simple bill data only: billId, startDt, endDt, dueDt, billDt.
- * maxBills limits the list (default 24, at most 120).
+ * Returns one page of the account's completed bills (BILL_STAT_FLG 'C'),
+ * newest first, 10 per page, with the simple bill data only:
+ * billId, startDt, endDt, dueDt, billDt.
+ * Input page (1-based, default 1). Output page, pageSize, totalBills,
+ * totalPages, hasNextPage, billCount (rows on this page).
  * Steps: 10 Invoke Groovy -&gt; invoke;
- * Verified: SimpleBindableQuery.list()/setMaxResults(long) in
- * spl-base-4.5.0.0.0.jar; CI_BILL.BILL_ID/ACCT_ID/BILL_STAT_FLG/BILL_DT/DUE_DT
- * (verified query catalog). NOT verified: CI_BSEG.START_DT/END_DT/
- * BSEG_STAT_FLG (OI-06, same subqueries as CMChkBillAct).
+ * Verified in spl-base-4.5.0.0.0.jar: PreparedStatementQuery.bindString,
+ * SimpleBindableQuery.bindBigInteger/list. CI_BILL.BILL_ID/ACCT_ID/
+ * BILL_STAT_FLG/BILL_DT/DUE_DT (verified query catalog). NOT verified:
+ * CI_BSEG.START_DT/END_DT/BSEG_STAT_FLG (OI-06, same subqueries as CMChkBillAct).
  */
 class CMAcctBlLst extends GenericGroovyObject {
 
     public void invoke() {
-        move '0', 'parm/output/billCount'
+        int page = requestedPage()
+        move String.valueOf(page), 'parm/output/page'
+        move '10',                 'parm/output/pageSize'
+        move '0',                  'parm/output/billCount'
+        move '0',                  'parm/output/totalBills'
+        move '0',                  'parm/output/totalPages'
+        move 'false',              'parm/output/hasNextPage'
 
         String accountId = clean(evalString('parm/input/accountId'))
         if (accountId == null) return
 
+        // Page size is fixed at 10. Bill-segment dates are read for this page only.
         PreparedStatementQuery q = createPreparedStatement('''
-            SELECT B.BILL_ID,
-                   TO_CHAR(B.BILL_DT, 'YYYY-MM-DD') AS BILL_DT,
-                   TO_CHAR(B.DUE_DT,  'YYYY-MM-DD') AS DUE_DT,
+            SELECT P.BILL_ID, P.TOTAL_BILLS,
+                   TO_CHAR(P.BILL_DT, 'YYYY-MM-DD') AS BILL_DT,
+                   TO_CHAR(P.DUE_DT,  'YYYY-MM-DD') AS DUE_DT,
                    (SELECT TO_CHAR(MIN(BS.START_DT), 'YYYY-MM-DD') FROM CI_BSEG BS
-                     WHERE BS.BILL_ID = B.BILL_ID AND BS.BSEG_STAT_FLG = '50') AS START_DT,
+                     WHERE BS.BILL_ID = P.BILL_ID AND BS.BSEG_STAT_FLG = '50') AS START_DT,
                    (SELECT TO_CHAR(MAX(BS.END_DT), 'YYYY-MM-DD') FROM CI_BSEG BS
-                     WHERE BS.BILL_ID = B.BILL_ID AND BS.BSEG_STAT_FLG = '50') AS END_DT
-              FROM CI_BILL B
-             WHERE B.ACCT_ID = :acctId
-               AND B.BILL_STAT_FLG = 'C'
-             ORDER BY B.BILL_DT DESC, B.BILL_ID DESC
-        ''', 'CMAcctBlLst account bills')
+                     WHERE BS.BILL_ID = P.BILL_ID AND BS.BSEG_STAT_FLG = '50') AS END_DT
+              FROM (SELECT B.BILL_ID, B.BILL_DT, B.DUE_DT,
+                           ROW_NUMBER() OVER (ORDER BY B.BILL_DT DESC, B.BILL_ID DESC) AS RN,
+                           COUNT(*) OVER () AS TOTAL_BILLS
+                      FROM CI_BILL B
+                     WHERE B.ACCT_ID = :acctId
+                       AND B.BILL_STAT_FLG = 'C') P
+             WHERE P.RN &gt; :fromRow
+               AND P.RN &lt;= :toRow
+             ORDER BY P.RN
+        ''', 'CMAcctBlLst account bills page')
         try {
             q.bindString('acctId', accountId, 'ACCT_ID')
-            q.setMaxResults(maxBills())
+            q.bindBigInteger('fromRow', BigInteger.valueOf((page - 1) * 10L))
+            q.bindBigInteger('toRow',   BigInteger.valueOf(page * 10L))
             int count = 0
+            long total = 0
             for (SQLResultRow r : q.list()) {
+                total = Long.parseLong(clean(r.getString('TOTAL_BILLS')) ?: '0')
                 move clean(r.getString('BILL_ID')),  'parm/output/+bills/billId'
                 move clean(r.getString('START_DT')), 'parm/output/bills[last()]/startDt'
                 move clean(r.getString('END_DT')),   'parm/output/bills[last()]/endDt'
@@ -3282,16 +3378,35 @@ class CMAcctBlLst extends GenericGroovyObject {
                 move clean(r.getString('BILL_DT')),  'parm/output/bills[last()]/billDt'
                 count++
             }
+            if (count == 0 &amp;&amp; page &gt; 1) total = countBills(accountId)
+            long pages = (total + 9) / 10
             move String.valueOf(count), 'parm/output/billCount'
+            move String.valueOf(total), 'parm/output/totalBills'
+            move String.valueOf(pages), 'parm/output/totalPages'
+            String hasNext = page &lt; pages ? 'true' : 'false'
+            move hasNext, 'parm/output/hasNextPage'
         } finally { q.close() }
     }
 
-    private long maxBills() {
-        String raw = clean(evalString('parm/input/maxBills'))
-        if (raw == null || !(raw ==~ /\d{1,4}/)) return 24
+    // A page past the end returns no rows, so the total comes from a count.
+    private long countBills(String accountId) {
+        PreparedStatementQuery c = createPreparedStatement('''
+            SELECT COUNT(*) AS TOTAL_BILLS FROM CI_BILL B
+             WHERE B.ACCT_ID = :acctId AND B.BILL_STAT_FLG = 'C'
+        ''', 'CMAcctBlLst bill count')
+        try {
+            c.bindString('acctId', accountId, 'ACCT_ID')
+            SQLResultRow r = c.firstRow()
+            return r == null ? 0 : Long.parseLong(clean(r.getString('TOTAL_BILLS')) ?: '0')
+        } finally { c.close() }
+    }
+
+    // page: 1-based, default 1, at most 9999.
+    private int requestedPage() {
+        String raw = clean(evalString('parm/input/page'))
+        if (raw == null || !(raw ==~ /\d{1,4}/)) return 1
         int n = Integer.parseInt(raw)
-        // default 24 bills, at most 120
-        return n &lt; 1 ? 24 : Math.min(n, 120)
+        return n &lt; 1 ? 1 : n
     }
 
     private String clean(String value) {
@@ -3313,10 +3428,15 @@ class CMAcctBlLst extends GenericGroovyObject {
 &lt;schema&gt;
     &lt;input type=&quot;group&quot;&gt;
         &lt;accountId dataType=&quot;string&quot; required=&quot;true&quot;/&gt;
-        &lt;maxBills dataType=&quot;string&quot;/&gt;
+        &lt;page dataType=&quot;string&quot;/&gt;
     &lt;/input&gt;
     &lt;output type=&quot;group&quot;&gt;
+        &lt;page dataType=&quot;number&quot;/&gt;
+        &lt;pageSize dataType=&quot;number&quot;/&gt;
         &lt;billCount dataType=&quot;number&quot;/&gt;
+        &lt;totalBills dataType=&quot;number&quot;/&gt;
+        &lt;totalPages dataType=&quot;number&quot;/&gt;
+        &lt;hasNextPage dataType=&quot;boolean&quot;/&gt;
         &lt;bills type=&quot;list&quot;&gt;
             &lt;billId dataType=&quot;string&quot;/&gt;
             &lt;startDt dataType=&quot;string&quot;/&gt;
