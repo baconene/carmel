@@ -173,6 +173,7 @@ class PresentationLibraryTest extends TestCase
             ->assertSee('accountsAndServices, split into links', false)
             ->assertSee('CMChkBillAct', false)
             ->assertSee('How CM-MyAccounts is set up after the change', false)
+            ->assertSee('/getBillDetails/{accountId}/{billId}', false)
             ->assertSee('/accountsAndServicesV2', false);
     }
 

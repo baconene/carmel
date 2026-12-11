@@ -312,7 +312,10 @@
                 overflow-wrap: normal;
             }
             table.iws {
-                min-width: 1080px;
+                min-width: 1360px;
+            }
+            table.iws td:first-child {
+                padding-left: 10px;
             }
             table.iws td.m {
                 white-space: nowrap;
@@ -841,12 +844,22 @@
                 <div>
                     <h2>The summary response</h2>
                     <p>
-                        Every <code>links[]</code> entry says which operation to
-                        call and what to send: <code>href</code> is relative to
-                        the IWS base URL, the method is always
-                        <code>POST</code>, and <code>accountId</code>,
-                        <code>premiseId</code> or <code>billId</code> go into
-                        <code>{"input": {...}}</code> as they are.
+                        Call it with
+                        <span class="mono"
+                            >GET
+                            {{baseUrl}}/rest/apis/cm/customers/accounts/accountsAndServicesV2/1000000001</span
+                        >. Every <code>links[]</code> entry is ready to open:
+                        <code>href</code> is relative to the IWS base URL and
+                        already holds the ids (<span class="mono"
+                            >/{operation}/{accountId}</span
+                        >, plus <span class="mono">/{premiseId}</span> or
+                        <span class="mono">/{billId}</span>), so GET it with no
+                        body. <code>payments</code> and
+                        <code>linkedAccounts</code> point at today’s operations,
+                        which stay <code>POST</code> with
+                        <code>{"input": {"accountId": ...}}</code> (OI-12). The
+                        ids are also returned as separate fields for callers
+                        that prefer them.
                     </p>
                     <pre>
 {
@@ -875,26 +888,26 @@
       &quot;links&quot;: [
         {
           &quot;rel&quot;: &quot;mailingAddress&quot;,
-          &quot;href&quot;: &quot;/rest/apis/cm/customers/accounts/getMailingAddress&quot;,
-          &quot;method&quot;: &quot;POST&quot;,
+          &quot;href&quot;: &quot;/rest/apis/cm/customers/accounts/getMailingAddress/1000000001&quot;,
+          &quot;method&quot;: &quot;GET&quot;,
           &quot;accountId&quot;: &quot;1000000001&quot;
         },
         {
           &quot;rel&quot;: &quot;serviceAddresses&quot;,
-          &quot;href&quot;: &quot;/rest/apis/cm/customers/accounts/getAddress&quot;,
-          &quot;method&quot;: &quot;POST&quot;,
+          &quot;href&quot;: &quot;/rest/apis/cm/customers/accounts/getAddress/1000000001&quot;,
+          &quot;method&quot;: &quot;GET&quot;,
           &quot;accountId&quot;: &quot;1000000001&quot;
         },
         {
           &quot;rel&quot;: &quot;financialDetails&quot;,
-          &quot;href&quot;: &quot;/rest/apis/cm/customers/accounts/accountFinancialDetails&quot;,
-          &quot;method&quot;: &quot;POST&quot;,
+          &quot;href&quot;: &quot;/rest/apis/cm/customers/accounts/accountFinancialDetails/1000000001&quot;,
+          &quot;method&quot;: &quot;GET&quot;,
           &quot;accountId&quot;: &quot;1000000001&quot;
         },
         {
           &quot;rel&quot;: &quot;bills&quot;,
-          &quot;href&quot;: &quot;/rest/apis/cm/customers/accounts/getAccountBills&quot;,
-          &quot;method&quot;: &quot;POST&quot;,
+          &quot;href&quot;: &quot;/rest/apis/cm/customers/accounts/getAccountBills/1000000001&quot;,
+          &quot;method&quot;: &quot;GET&quot;,
           &quot;accountId&quot;: &quot;1000000001&quot;
         },
         {
@@ -918,8 +931,8 @@
         &quot;links&quot;: [
           {
             &quot;rel&quot;: &quot;mailingAddress&quot;,
-            &quot;href&quot;: &quot;/rest/apis/cm/customers/accounts/getMailingAddress&quot;,
-            &quot;method&quot;: &quot;POST&quot;,
+            &quot;href&quot;: &quot;/rest/apis/cm/customers/accounts/getMailingAddress/1000000002&quot;,
+            &quot;method&quot;: &quot;GET&quot;,
             &quot;accountId&quot;: &quot;1000000002&quot;
           },
           {
@@ -1016,19 +1029,11 @@
                         </p>
                         <div class="pair">
                             <div>
-                                <p class="label">
-                                    Request
-                                    <span class="mono"
-                                        >POST
-                                        {{baseUrl}}/rest/apis/cm/customers/accounts/getMailingAddress</span
-                                    >
-                                </p>
+                                <p class="label">Request</p>
                                 <pre>
-{
-  &quot;input&quot;: {
-    &quot;accountId&quot;: &quot;1000000001&quot;
-  }
-}</pre>
+GET {{baseUrl}}/rest/apis/cm/customers/accounts/getMailingAddress/1000000001
+
+No request body. The ids are in the path.</pre>
                             </div>
                             <div>
                                 <p class="label">Response</p>
@@ -1065,19 +1070,11 @@
                         </p>
                         <div class="pair">
                             <div>
-                                <p class="label">
-                                    Request
-                                    <span class="mono"
-                                        >POST
-                                        {{baseUrl}}/rest/apis/cm/customers/accounts/getAddress</span
-                                    >
-                                </p>
+                                <p class="label">Request</p>
                                 <pre>
-{
-  &quot;input&quot;: {
-    &quot;accountId&quot;: &quot;1000000001&quot;
-  }
-}</pre>
+GET {{baseUrl}}/rest/apis/cm/customers/accounts/getAddress/1000000001
+
+No request body. The ids are in the path.</pre>
                             </div>
                             <div>
                                 <p class="label">Response</p>
@@ -1092,8 +1089,8 @@
         &quot;links&quot;: [
           {
             &quot;rel&quot;: &quot;addressDetails&quot;,
-            &quot;href&quot;: &quot;/rest/apis/cm/customers/accounts/getAddressDetails&quot;,
-            &quot;method&quot;: &quot;POST&quot;,
+            &quot;href&quot;: &quot;/rest/apis/cm/customers/accounts/getAddressDetails/1000000001/2000000001&quot;,
+            &quot;method&quot;: &quot;GET&quot;,
             &quot;accountId&quot;: &quot;1000000001&quot;,
             &quot;premiseId&quot;: &quot;2000000001&quot;
           }
@@ -1104,8 +1101,8 @@
         &quot;links&quot;: [
           {
             &quot;rel&quot;: &quot;addressDetails&quot;,
-            &quot;href&quot;: &quot;/rest/apis/cm/customers/accounts/getAddressDetails&quot;,
-            &quot;method&quot;: &quot;POST&quot;,
+            &quot;href&quot;: &quot;/rest/apis/cm/customers/accounts/getAddressDetails/1000000001/2000000002&quot;,
+            &quot;method&quot;: &quot;GET&quot;,
             &quot;accountId&quot;: &quot;1000000001&quot;,
             &quot;premiseId&quot;: &quot;2000000002&quot;
           }
@@ -1134,20 +1131,11 @@
                         </p>
                         <div class="pair">
                             <div>
-                                <p class="label">
-                                    Request
-                                    <span class="mono"
-                                        >POST
-                                        {{baseUrl}}/rest/apis/cm/customers/accounts/getAddressDetails</span
-                                    >
-                                </p>
+                                <p class="label">Request</p>
                                 <pre>
-{
-  &quot;input&quot;: {
-    &quot;accountId&quot;: &quot;1000000001&quot;,
-    &quot;premiseId&quot;: &quot;2000000001&quot;
-  }
-}</pre>
+GET {{baseUrl}}/rest/apis/cm/customers/accounts/getAddressDetails/1000000001/2000000001
+
+No request body. The ids are in the path.</pre>
                             </div>
                             <div>
                                 <p class="label">Response</p>
@@ -1193,19 +1181,11 @@
                         </p>
                         <div class="pair">
                             <div>
-                                <p class="label">
-                                    Request
-                                    <span class="mono"
-                                        >POST
-                                        {{baseUrl}}/rest/apis/cm/customers/accounts/accountFinancialDetails</span
-                                    >
-                                </p>
+                                <p class="label">Request</p>
                                 <pre>
-{
-  &quot;input&quot;: {
-    &quot;accountId&quot;: &quot;1000000001&quot;
-  }
-}</pre>
+GET {{baseUrl}}/rest/apis/cm/customers/accounts/accountFinancialDetails/1000000001
+
+No request body. The ids are in the path.</pre>
                             </div>
                             <div>
                                 <p class="label">Response</p>
@@ -1228,15 +1208,15 @@
     &quot;links&quot;: [
       {
         &quot;rel&quot;: &quot;latestBill&quot;,
-        &quot;href&quot;: &quot;/rest/apis/cm/customers/accounts/getBillDetails&quot;,
-        &quot;method&quot;: &quot;POST&quot;,
+        &quot;href&quot;: &quot;/rest/apis/cm/customers/accounts/getBillDetails/1000000001/400000000002&quot;,
+        &quot;method&quot;: &quot;GET&quot;,
         &quot;accountId&quot;: &quot;1000000001&quot;,
         &quot;billId&quot;: &quot;400000000002&quot;
       },
       {
         &quot;rel&quot;: &quot;bills&quot;,
-        &quot;href&quot;: &quot;/rest/apis/cm/customers/accounts/getAccountBills&quot;,
-        &quot;method&quot;: &quot;POST&quot;,
+        &quot;href&quot;: &quot;/rest/apis/cm/customers/accounts/getAccountBills/1000000001&quot;,
+        &quot;method&quot;: &quot;GET&quot;,
         &quot;accountId&quot;: &quot;1000000001&quot;
       },
       {
@@ -1267,21 +1247,11 @@
                         </p>
                         <div class="pair">
                             <div>
-                                <p class="label">
-                                    Request
-                                    <span class="mono"
-                                        >POST
-                                        {{baseUrl}}/rest/apis/cm/customers/accounts/getAccountBills</span
-                                    >
-                                </p>
+                                <p class="label">Request</p>
                                 <pre>
-{
-  &quot;input&quot;: {
-    &quot;accountId&quot;: &quot;1000000001&quot;,
-    &quot;startDt&quot;: &quot;2026-01-01&quot;,
-    &quot;endDt&quot;: &quot;2026-11-30&quot;
-  }
-}</pre>
+GET {{baseUrl}}/rest/apis/cm/customers/accounts/getAccountBills/1000000001?startDt=2026-01-01&amp;endDt=2026-11-30
+
+No request body. The ids are in the path.</pre>
                             </div>
                             <div>
                                 <p class="label">Response</p>
@@ -1301,8 +1271,8 @@
         &quot;links&quot;: [
           {
             &quot;rel&quot;: &quot;billDetails&quot;,
-            &quot;href&quot;: &quot;/rest/apis/cm/customers/accounts/getBillDetails&quot;,
-            &quot;method&quot;: &quot;POST&quot;,
+            &quot;href&quot;: &quot;/rest/apis/cm/customers/accounts/getBillDetails/1000000001/400000000002&quot;,
+            &quot;method&quot;: &quot;GET&quot;,
             &quot;accountId&quot;: &quot;1000000001&quot;,
             &quot;billId&quot;: &quot;400000000002&quot;
           }
@@ -1316,8 +1286,8 @@
         &quot;links&quot;: [
           {
             &quot;rel&quot;: &quot;billDetails&quot;,
-            &quot;href&quot;: &quot;/rest/apis/cm/customers/accounts/getBillDetails&quot;,
-            &quot;method&quot;: &quot;POST&quot;,
+            &quot;href&quot;: &quot;/rest/apis/cm/customers/accounts/getBillDetails/1000000001/400000000001&quot;,
+            &quot;method&quot;: &quot;GET&quot;,
             &quot;accountId&quot;: &quot;1000000001&quot;,
             &quot;billId&quot;: &quot;400000000001&quot;
           }
@@ -1348,20 +1318,11 @@
                         </p>
                         <div class="pair">
                             <div>
-                                <p class="label">
-                                    Request
-                                    <span class="mono"
-                                        >POST
-                                        {{baseUrl}}/rest/apis/cm/customers/accounts/getBillDetails</span
-                                    >
-                                </p>
+                                <p class="label">Request</p>
                                 <pre>
-{
-  &quot;input&quot;: {
-    &quot;accountId&quot;: &quot;1000000001&quot;,
-    &quot;billId&quot;: &quot;400000000002&quot;
-  }
-}</pre>
+GET {{baseUrl}}/rest/apis/cm/customers/accounts/getBillDetails/1000000001/400000000002
+
+No request body. The ids are in the path.</pre>
                             </div>
                             <div>
                                 <p class="label">Response</p>
@@ -1451,8 +1412,14 @@
                         and its nine operations. Edit it and add rows 10 to 16.
                         Each internal service is the service script from the
                         bundle, shown by its description as the Operations grid
-                        shows it. HTTP method is Post. Parameters and
-                        transaction type stay blank, like the existing rows.
+                        shows it. The new rows are <b>Get</b>, with the ids in
+                        the URI component as
+                        <span class="mono">{name}</span> path parameters. Each
+                        parameter maps to the script’s
+                        <span class="mono">input</span> element of the same name
+                        (Parameter Type Path; startDt and endDt are optional
+                        Query parameters). Transaction type stays blank, like
+                        the existing rows.
                     </p>
                     <div class="scroll">
                         <table class="iws">
@@ -1481,7 +1448,7 @@
                                     </td>
                                     <td>Post</td>
                                     <td class="m">/accountsAndServices</td>
-                                    <td></td>
+                                    <td class="m"></td>
                                     <td></td>
                                 </tr>
                                 <tr>
@@ -1496,7 +1463,7 @@
                                     </td>
                                     <td>Post</td>
                                     <td class="m">/getLinkedAccounts</td>
-                                    <td></td>
+                                    <td class="m"></td>
                                     <td></td>
                                 </tr>
                                 <tr>
@@ -1511,7 +1478,7 @@
                                     </td>
                                     <td>Post</td>
                                     <td class="m">/bills</td>
-                                    <td></td>
+                                    <td class="m"></td>
                                     <td></td>
                                 </tr>
                                 <tr>
@@ -1526,7 +1493,7 @@
                                     </td>
                                     <td>Post</td>
                                     <td class="m">/payments</td>
-                                    <td></td>
+                                    <td class="m"></td>
                                     <td></td>
                                 </tr>
                                 <tr>
@@ -1542,7 +1509,7 @@
                                     </td>
                                     <td>Post</td>
                                     <td class="m">/updateInfo</td>
-                                    <td></td>
+                                    <td class="m"></td>
                                     <td></td>
                                 </tr>
                                 <tr>
@@ -1559,7 +1526,7 @@
                                     </td>
                                     <td>Post</td>
                                     <td class="m">/updateEmailAfterLink</td>
-                                    <td></td>
+                                    <td class="m"></td>
                                     <td></td>
                                 </tr>
                                 <tr>
@@ -1575,7 +1542,7 @@
                                     </td>
                                     <td>Post</td>
                                     <td class="m">/updateMailingAddress</td>
-                                    <td></td>
+                                    <td class="m"></td>
                                     <td></td>
                                 </tr>
                                 <tr>
@@ -1591,7 +1558,7 @@
                                     </td>
                                     <td>Post</td>
                                     <td class="m">/verifyAccount</td>
-                                    <td></td>
+                                    <td class="m"></td>
                                     <td></td>
                                 </tr>
                                 <tr>
@@ -1606,7 +1573,7 @@
                                     </td>
                                     <td>Post</td>
                                     <td class="m">/verifyAccountToLink</td>
-                                    <td></td>
+                                    <td class="m"></td>
                                     <td></td>
                                 </tr>
                                 <tr class="new">
@@ -1619,9 +1586,13 @@
                                             >CMAcctSvcV2</span
                                         >
                                     </td>
-                                    <td>Post</td>
-                                    <td class="m">/accountsAndServicesV2</td>
-                                    <td></td>
+                                    <td>Get</td>
+                                    <td class="m">
+                                        /accountsAndServicesV2/{accountId}
+                                    </td>
+                                    <td class="m">
+                                        accountId (Path) → input/accountId
+                                    </td>
                                     <td></td>
                                 </tr>
                                 <tr class="new">
@@ -1634,9 +1605,13 @@
                                             >CMAcctMail</span
                                         >
                                     </td>
-                                    <td>Post</td>
-                                    <td class="m">/getMailingAddress</td>
-                                    <td></td>
+                                    <td>Get</td>
+                                    <td class="m">
+                                        /getMailingAddress/{accountId}
+                                    </td>
+                                    <td class="m">
+                                        accountId (Path) → input/accountId
+                                    </td>
                                     <td></td>
                                 </tr>
                                 <tr class="new">
@@ -1649,9 +1624,11 @@
                                             >CMAcctAddr</span
                                         >
                                     </td>
-                                    <td>Post</td>
-                                    <td class="m">/getAddress</td>
-                                    <td></td>
+                                    <td>Get</td>
+                                    <td class="m">/getAddress/{accountId}</td>
+                                    <td class="m">
+                                        accountId (Path) → input/accountId
+                                    </td>
                                     <td></td>
                                 </tr>
                                 <tr class="new">
@@ -1664,9 +1641,14 @@
                                             >CMAddrDtl</span
                                         >
                                     </td>
-                                    <td>Post</td>
-                                    <td class="m">/getAddressDetails</td>
-                                    <td></td>
+                                    <td>Get</td>
+                                    <td class="m">
+                                        /getAddressDetails/{accountId}/{premiseId}
+                                    </td>
+                                    <td class="m">
+                                        accountId (Path) → input/accountId<br />premiseId
+                                        (Path) → input/premiseId
+                                    </td>
                                     <td></td>
                                 </tr>
                                 <tr class="new">
@@ -1679,9 +1661,13 @@
                                             >CMAcctFin</span
                                         >
                                     </td>
-                                    <td>Post</td>
-                                    <td class="m">/accountFinancialDetails</td>
-                                    <td></td>
+                                    <td>Get</td>
+                                    <td class="m">
+                                        /accountFinancialDetails/{accountId}
+                                    </td>
+                                    <td class="m">
+                                        accountId (Path) → input/accountId
+                                    </td>
                                     <td></td>
                                 </tr>
                                 <tr class="new">
@@ -1694,9 +1680,15 @@
                                             >CMAcctBlls</span
                                         >
                                     </td>
-                                    <td>Post</td>
-                                    <td class="m">/getAccountBills</td>
-                                    <td></td>
+                                    <td>Get</td>
+                                    <td class="m">
+                                        /getAccountBills/{accountId}
+                                    </td>
+                                    <td class="m">
+                                        accountId (Path) → input/accountId<br />startDt
+                                        (Query) → input/startDt<br />endDt
+                                        (Query) → input/endDt
+                                    </td>
                                     <td></td>
                                 </tr>
                                 <tr class="new">
@@ -1709,9 +1701,14 @@
                                             >CMBillDtl</span
                                         >
                                     </td>
-                                    <td>Post</td>
-                                    <td class="m">/getBillDetails</td>
-                                    <td></td>
+                                    <td>Get</td>
+                                    <td class="m">
+                                        /getBillDetails/{accountId}/{billId}
+                                    </td>
+                                    <td class="m">
+                                        accountId (Path) → input/accountId<br />billId
+                                        (Path) → input/billId
+                                    </td>
                                     <td></td>
                                 </tr>
                             </tbody>
@@ -2143,6 +2140,10 @@ end-edit;
 // this redesign to build its drill-down links, so only this script knows the
 // operation URIs. No business service, no SQL.
 // Input: accountId, scope (ACCOUNT | ADDRESS | BILL | FINANCIAL), premiseId, billId.
+// r2.1: links to the new operations are GET with the ids in the path
+// (/{operation}/{accountId}[/{premiseId|billId}]), so a link can be opened as is.
+// payments and getLinkedAccounts are existing POST operations and stay POST
+// (body: accountId) until GET aliases are added (OI-12).
 10: edit data
      move &quot;parm/input/accountId&quot; to $acct;
      move '/rest/apis/cm/customers/accounts/' to $base;
@@ -2154,23 +2155,23 @@ end-edit;
 
      if (&quot;string(parm/input/scope) = 'ACCOUNT'&quot;)
          move 'mailingAddress' to &quot;parm/output/+links/rel&quot;;
-         move &quot;concat($base,'getMailingAddress')&quot; to &quot;parm/output/links[last()]/href&quot;;
-         move 'POST' to &quot;parm/output/links[last()]/method&quot;;
+         move &quot;concat($base,'getMailingAddress/',$acct)&quot; to &quot;parm/output/links[last()]/href&quot;;
+         move 'GET' to &quot;parm/output/links[last()]/method&quot;;
          move &quot;$acct&quot; to &quot;parm/output/links[last()]/accountId&quot;;
 
          move 'serviceAddresses' to &quot;parm/output/+links/rel&quot;;
-         move &quot;concat($base,'getAddress')&quot; to &quot;parm/output/links[last()]/href&quot;;
-         move 'POST' to &quot;parm/output/links[last()]/method&quot;;
+         move &quot;concat($base,'getAddress/',$acct)&quot; to &quot;parm/output/links[last()]/href&quot;;
+         move 'GET' to &quot;parm/output/links[last()]/method&quot;;
          move &quot;$acct&quot; to &quot;parm/output/links[last()]/accountId&quot;;
 
          move 'financialDetails' to &quot;parm/output/+links/rel&quot;;
-         move &quot;concat($base,'accountFinancialDetails')&quot; to &quot;parm/output/links[last()]/href&quot;;
-         move 'POST' to &quot;parm/output/links[last()]/method&quot;;
+         move &quot;concat($base,'accountFinancialDetails/',$acct)&quot; to &quot;parm/output/links[last()]/href&quot;;
+         move 'GET' to &quot;parm/output/links[last()]/method&quot;;
          move &quot;$acct&quot; to &quot;parm/output/links[last()]/accountId&quot;;
 
          move 'bills' to &quot;parm/output/+links/rel&quot;;
-         move &quot;concat($base,'getAccountBills')&quot; to &quot;parm/output/links[last()]/href&quot;;
-         move 'POST' to &quot;parm/output/links[last()]/method&quot;;
+         move &quot;concat($base,'getAccountBills/',$acct)&quot; to &quot;parm/output/links[last()]/href&quot;;
+         move 'GET' to &quot;parm/output/links[last()]/method&quot;;
          move &quot;$acct&quot; to &quot;parm/output/links[last()]/accountId&quot;;
 
          move 'payments' to &quot;parm/output/+links/rel&quot;;
@@ -2185,33 +2186,36 @@ end-edit;
      end-if;
 
      if (&quot;string(parm/input/scope) = 'ADDRESS' and string(parm/input/premiseId) != $BLANK&quot;)
+         move &quot;parm/input/premiseId&quot; to $prem;
          move 'addressDetails' to &quot;parm/output/+links/rel&quot;;
-         move &quot;concat($base,'getAddressDetails')&quot; to &quot;parm/output/links[last()]/href&quot;;
-         move 'POST' to &quot;parm/output/links[last()]/method&quot;;
+         move &quot;concat($base,'getAddressDetails/',$acct,'/',$prem)&quot; to &quot;parm/output/links[last()]/href&quot;;
+         move 'GET' to &quot;parm/output/links[last()]/method&quot;;
          move &quot;$acct&quot; to &quot;parm/output/links[last()]/accountId&quot;;
-         move &quot;parm/input/premiseId&quot; to &quot;parm/output/links[last()]/premiseId&quot;;
+         move &quot;$prem&quot; to &quot;parm/output/links[last()]/premiseId&quot;;
      end-if;
 
      if (&quot;string(parm/input/scope) = 'BILL' and string(parm/input/billId) != $BLANK&quot;)
+         move &quot;parm/input/billId&quot; to $bill;
          move 'billDetails' to &quot;parm/output/+links/rel&quot;;
-         move &quot;concat($base,'getBillDetails')&quot; to &quot;parm/output/links[last()]/href&quot;;
-         move 'POST' to &quot;parm/output/links[last()]/method&quot;;
+         move &quot;concat($base,'getBillDetails/',$acct,'/',$bill)&quot; to &quot;parm/output/links[last()]/href&quot;;
+         move 'GET' to &quot;parm/output/links[last()]/method&quot;;
          move &quot;$acct&quot; to &quot;parm/output/links[last()]/accountId&quot;;
-         move &quot;parm/input/billId&quot; to &quot;parm/output/links[last()]/billId&quot;;
+         move &quot;$bill&quot; to &quot;parm/output/links[last()]/billId&quot;;
      end-if;
 
      if (&quot;string(parm/input/scope) = 'FINANCIAL'&quot;)
          if (&quot;string(parm/input/billId) != $BLANK&quot;)
+             move &quot;parm/input/billId&quot; to $bill;
              move 'latestBill' to &quot;parm/output/+links/rel&quot;;
-             move &quot;concat($base,'getBillDetails')&quot; to &quot;parm/output/links[last()]/href&quot;;
-             move 'POST' to &quot;parm/output/links[last()]/method&quot;;
+             move &quot;concat($base,'getBillDetails/',$acct,'/',$bill)&quot; to &quot;parm/output/links[last()]/href&quot;;
+             move 'GET' to &quot;parm/output/links[last()]/method&quot;;
              move &quot;$acct&quot; to &quot;parm/output/links[last()]/accountId&quot;;
-             move &quot;parm/input/billId&quot; to &quot;parm/output/links[last()]/billId&quot;;
+             move &quot;$bill&quot; to &quot;parm/output/links[last()]/billId&quot;;
          end-if;
 
          move 'bills' to &quot;parm/output/+links/rel&quot;;
-         move &quot;concat($base,'getAccountBills')&quot; to &quot;parm/output/links[last()]/href&quot;;
-         move 'POST' to &quot;parm/output/links[last()]/method&quot;;
+         move &quot;concat($base,'getAccountBills/',$acct)&quot; to &quot;parm/output/links[last()]/href&quot;;
+         move 'GET' to &quot;parm/output/links[last()]/method&quot;;
          move &quot;$acct&quot; to &quot;parm/output/links[last()]/accountId&quot;;
 
          move 'payments' to &quot;parm/output/+links/rel&quot;;
@@ -3280,6 +3284,23 @@ class CMChkBillAct extends GenericGroovyObject {
                                         doesn’t need them.
                                     </td>
                                     <td>HUB</td>
+                                </tr>
+                                <tr>
+                                    <td class="m id">OI-12</td>
+                                    <td>
+                                        Links to payments and getLinkedAccounts
+                                        stay POST with a body, because those
+                                        operations are unchanged. To make every
+                                        link a GET, add GET aliases
+                                        (/payments/{accountId},
+                                        /getLinkedAccounts/{accountId}) on the
+                                        same scripts after checking
+                                        CMGetAccPays’ input path. Account ids in
+                                        GET URLs appear in server and proxy
+                                        logs; HUB already sends them, so confirm
+                                        this is acceptable.
+                                    </td>
+                                    <td>Carmel / HUB</td>
                                 </tr>
                             </tbody>
                         </table>
