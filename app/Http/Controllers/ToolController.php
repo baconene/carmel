@@ -3,52 +3,38 @@
 namespace App\Http\Controllers;
 
 use App\Models\Tool;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
 
 class ToolController extends Controller
 {
-    /** @return Collection<int, array<string, mixed>> */
-    public function index(): Collection
+    public function index(): JsonResponse
     {
-        return Tool::active()
-            ->orderBy('order')
-            ->orderBy('name')
-            ->get()
-            ->map(fn ($tool) => [
-                'id' => $tool->id,
-                'name' => $tool->name,
-                'slug' => $tool->slug,
-                'description' => $tool->description,
-                'icon' => $tool->icon,
-                'route' => $tool->route,
-                'category' => $tool->category,
-            ]);
+        return response()->json(
+            Tool::active()
+                ->orderBy('order')
+                ->orderBy('name')
+                ->get()
+                ->map(fn (Tool $tool) => $this->present($tool)),
+        );
     }
 
-    /** @return Collection<int, array<string, mixed>> */
-    public function search(Request $request): Collection
+    public function search(Request $request): JsonResponse
     {
-        $query = $request->input('q', '');
+        $query = $request->string('q')->toString();
 
         if (blank($query)) {
             return $this->index();
         }
 
-        return Tool::active()
-            ->search($query)
-            ->orderBy('order')
-            ->orderBy('name')
-            ->get()
-            ->map(fn ($tool) => [
-                'id' => $tool->id,
-                'name' => $tool->name,
-                'slug' => $tool->slug,
-                'description' => $tool->description,
-                'icon' => $tool->icon,
-                'route' => $tool->route,
-                'category' => $tool->category,
-            ]);
+        return response()->json(
+            Tool::active()
+                ->search($query)
+                ->orderBy('order')
+                ->orderBy('name')
+                ->get()
+                ->map(fn (Tool $tool) => $this->present($tool)),
+        );
     }
 
     public function store(Request $request): Tool
@@ -63,5 +49,19 @@ class ToolController extends Controller
         ]);
 
         return Tool::create($validated);
+    }
+
+    /** @return array<string, mixed> */
+    private function present(Tool $tool): array
+    {
+        return [
+            'id' => $tool->id,
+            'name' => $tool->name,
+            'slug' => $tool->slug,
+            'description' => $tool->description,
+            'icon' => $tool->icon,
+            'route' => $tool->route,
+            'category' => $tool->category,
+        ];
     }
 }
