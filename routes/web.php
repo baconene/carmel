@@ -18,6 +18,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::inertia('dashboard', 'Dashboard')->name('dashboard');
     Route::inertia('tools/ccs-generator', 'CCSIntervalReadGenerator')->name('ccs-generator');
     Route::inertia('tools/iws-tester', 'IwsApiTester')->name('iws-tester');
+    // a run's response as tables, a timeline and breakdowns (opened in a new tab)
+    Route::get('tools/iws-tester/runs/{run}/visualize', [IwsTesterController::class, 'visualize'])->name('iws-tester.visualize');
 
     // Carmel IWS API Tester - JSON endpoints (session auth + CSRF)
     Route::prefix('tools/iws-tester/api')

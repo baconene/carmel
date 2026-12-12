@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CheckCircle2, Copy, XCircle } from '@lucide/vue';
+import { CheckCircle2, Copy, ExternalLink, XCircle } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -173,10 +173,24 @@ const tabs = [
                     {{ t.label }}
                 </button>
                 <Button
-                    v-if="tab === 'body'"
+                    v-if="run.id && run.response_body"
+                    as="a"
+                    :href="`/tools/iws-tester/runs/${run.id}/visualize`"
+                    target="_blank"
+                    rel="noopener"
                     variant="ghost"
                     size="sm"
                     class="my-1 ml-auto"
+                    title="Open this response as tables, a timeline and breakdowns in a new tab"
+                >
+                    <ExternalLink /> Visualize
+                </Button>
+                <Button
+                    v-if="tab === 'body'"
+                    variant="ghost"
+                    size="sm"
+                    class="my-1"
+                    :class="{ 'ml-auto': !(run.id && run.response_body) }"
                     @click="copyBody"
                 >
                     <Copy /> {{ copied ? 'Copied' : 'Copy' }}

@@ -16,6 +16,8 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Inertia\Inertia;
+use Inertia\Response as InertiaResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class IwsTesterController extends Controller
@@ -268,6 +270,18 @@ class IwsTesterController extends Controller
             $request->integer('test_case_id') ?: null,
             $request->integer('environment_id') ?: null,
         ));
+    }
+
+    /** Full-page visual view of one run's response (Tester > Visualize). */
+    public function visualize(IwsTestRun $run): InertiaResponse
+    {
+        $run->load([
+            'testCase:id,name,iws_service_id',
+            'testCase.service:id,in_svc_name',
+            'environment:id,name,is_production',
+        ]);
+
+        return Inertia::render('IwsVisualize', ['run' => $run]);
     }
 
     public function showRun(IwsTestRun $run): JsonResponse

@@ -14,6 +14,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class IwsTesterTest extends TestCase
@@ -119,6 +120,37 @@ class IwsTesterTest extends TestCase
             'https://ccs.test/T/D/ccs/rest/apis/customer/interactions/customerActivityHistory/1589809888'
                 .'?fromDateTime=2026-01-01T00%3A00%3A00-05%3A00&toDateTime=2026-12-31T23%3A59%3A59-05%3A00',
         )->assertJsonPath('method', 'GET');
+    }
+
+    public function test_visualize_page_renders_a_run(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $env = $this->env();
+        $run = IwsTestRun::create([
+            'iws_environment_id' => $env->id,
+            'http_method' => 'GET',
+            'url' => 'https://ccs.test/ouaf/rest/apis/customer/interactions/customerActivityHistory/1',
+            'status_code' => 200,
+            'duration_ms' => 120,
+            'response_headers' => ['content-type' => 'application/json'],
+            'response_body' => '{"accountId":"1","interactions":[]}',
+            'passed' => true,
+        ]);
+
+        $this->get("/tools/iws-tester/runs/{$run->id}/visualize")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('IwsVisualize')
+                ->where('run.id', $run->id)
+                ->where('run.environment.name', 'CARMEL-DEV')
+                ->where('run.response_body', '{"accountId":"1","interactions":[]}'));
+    }
+
+    public function test_visualize_requires_login(): void
+    {
+        $run = IwsTestRun::create(['http_method' => 'GET', 'url' => 'https://x.test', 'passed' => false]);
+
+        $this->get("/tools/iws-tester/runs/{$run->id}/visualize")->assertRedirect(route('login'));
     }
 
     public function test_tester_edits_only_the_variables_of_an_environment(): void
