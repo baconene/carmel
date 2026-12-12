@@ -3,9 +3,11 @@ import { Head } from '@inertiajs/vue3';
 import { CheckCircle2, Copy, Download, XCircle } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import LinkCaller from '@/components/iws/visualize/LinkCaller.vue';
+import LinkMap from '@/components/iws/visualize/LinkMap.vue';
 import ResponseVisual from '@/components/iws/visualize/ResponseVisual.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { createLinkTree, provideLinkTree } from '@/composables/useLinkTree';
 import { formatDate, parseBody } from '@/lib/responseAnalysis';
 import type { IwsRun } from '@/types/iws';
 
@@ -28,6 +30,10 @@ defineOptions({
         ],
     },
 });
+
+// links called from this run (shared by the map and the Links list)
+const linkTree = createLinkTree(props.run);
+provideLinkTree(linkTree);
 
 const data = computed(() =>
     parseBody(
@@ -162,11 +168,8 @@ function download() {
 
         <ResponseVisual v-else :data="data" />
 
-        <!-- links in the response: call them, visualize the results, drill down -->
-        <LinkCaller
-            :run-id="run.id"
-            :body="run.response_body"
-            :env-name="run.environment?.name"
-        />
+        <!-- links in the response: a map of the calls, then the list -->
+        <LinkMap :title="title" />
+        <LinkCaller node-id="root" :env-name="run.environment?.name" />
     </div>
 </template>

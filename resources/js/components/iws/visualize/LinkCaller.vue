@@ -7,114 +7,57 @@ import {
     Loader2,
     Play,
 } from '@lucide/vue';
-import { computed, reactive, ref } from 'vue';
+import { computed, ref } from 'vue';
 import ResponseVisual from '@/components/iws/visualize/ResponseVisual.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { ApiError, useIwsApi } from '@/composables/useIwsApi';
-import { collectLinks } from '@/lib/iwsLinks';
-import type { ResponseLink } from '@/lib/iwsLinks';
+import { isCallable, linkLabel, useLinkTree } from '@/composables/useLinkTree';
+import type { LinkNode } from '@/composables/useLinkTree';
 import { parseBody } from '@/lib/responseAnalysis';
-import type { IwsRun } from '@/types/iws';
 
 /**
- * The links in one response, with Call buttons. Each result is visualized
- * and gets its own LinkCaller, so you can keep drilling down (account ->
- * bills -> bill details -> …) up to MAX_DEPTH levels.
+ * The links under one node of the link tree (the page's run, or a called
+ * link), with Call buttons. Each result is visualized and gets its own
+ * LinkCaller, so you can keep drilling down (account -> bills -> bill
+ * details -> …). State lives in the shared link tree, so the map shows the
+ * same calls.
  */
 defineOptions({ name: 'LinkCaller' });
 
 const props = withDefaults(
-    defineProps<{
-        runId: number;
-        body: string | null;
-        envName?: string | null;
-        depth?: number;
-    }>(),
-    { envName: null, depth: 0 },
+    defineProps<{ nodeId: string; envName?: string | null }>(),
+    { envName: null },
 );
 
 const MAX_DEPTH = 6;
-// same prefixes as the server (OpenApiImporter::MUTATING_PREFIXES)
-const WRITES =
-    /^(update|create|add|delete|remove|link|set|cancel|stop|start|insert|save)/i;
 
-const api = useIwsApi();
+const tree = useLinkTree();
+const node = computed(() => tree.nodes[props.nodeId]);
+const depth = computed(() => node.value?.depth ?? 0);
+const children = computed<LinkNode[]>(() =>
+    (node.value?.children ?? [])
+        .map((id) => tree.nodes[id])
+        .filter((n): n is LinkNode => !!n && !!n.link),
+);
+const callableCount = computed(
+    () => children.value.filter((c) => isCallable(c.link!)).length,
+);
 
-const links = computed<ResponseLink[]>(() => [
-    ...collectLinks(props.body ?? '').values(),
-]);
-
-function operation(link: ResponseLink): string {
-    return (
-        link.href.split('?')[0].split('/').filter(Boolean).pop() ?? link.href
-    );
-}
-
-function callable(link: ResponseLink): boolean {
-    return (
-        (link.method === 'GET' || link.method === 'POST') &&
-        !WRITES.test(operation(link))
-    );
-}
-
-const callableLinks = computed(() => links.value.filter(callable));
-
-/** "billDetails · billId 549134324111" so repeated rels can be told apart. */
-function linkLabel(link: ResponseLink): { name: string; ids: string } {
-    const ids = Object.entries(link.fields)
-        .filter(([, v]) => v !== '')
-        .slice(0, 2)
-        .map(([k, v]) => `${k} ${v}`)
-        .join(' · ');
-
-    return { name: link.rel ?? operation(link), ids };
-}
-
-type Followed = {
-    loading: boolean;
-    run: IwsRun | null;
-    error: string;
-    open: boolean;
-};
-const followed = reactive<Record<string, Followed>>({});
 const callingAll = ref(false);
-
-async function call(link: ResponseLink) {
-    followed[link.href] = { loading: true, run: null, error: '', open: true };
-
-    try {
-        followed[link.href].run = await api.followLink(
-            props.runId,
-            link.href,
-            link.method === 'POST' ? 'POST' : 'GET',
-            link.fields,
-        );
-    } catch (e) {
-        followed[link.href].error =
-            e instanceof ApiError ? e.message : 'The call failed.';
-    } finally {
-        followed[link.href].loading = false;
-    }
-}
-
-// one at a time, so CCS isn't hit with a burst of requests
 async function callAll() {
     callingAll.value = true;
 
     try {
-        for (const link of callableLinks.value) {
-            await call(link);
-        }
+        await tree.callChildren(props.nodeId);
     } finally {
         callingAll.value = false;
     }
 }
 
-function followedData(f: Followed): unknown {
+function data(n: LinkNode): unknown {
     return parseBody(
-        f.run?.response_body,
-        f.run?.response_headers?.['content-type'] ?? '',
+        n.run?.response_body,
+        n.run?.response_headers?.['content-type'] ?? '',
     );
 }
 
@@ -129,7 +72,7 @@ function statusClass(s: number | null | undefined): string {
 
 <template>
     <section
-        v-if="links.length"
+        v-if="children.length"
         class="space-y-3 rounded-lg border bg-card p-4"
         :class="{ 'bg-muted/20': depth > 0 }"
     >
@@ -139,10 +82,10 @@ function statusClass(s: number | null | undefined): string {
                 {{ depth ? 'Links in this result' : 'Links in this response' }}
             </h2>
             <span class="text-xs text-muted-foreground"
-                >{{ links.length }} · {{ callableLinks.length }} callable</span
+                >{{ children.length }} · {{ callableCount }} callable</span
             >
             <Button
-                v-if="callableLinks.length > 1"
+                v-if="callableCount > 1"
                 size="sm"
                 class="ml-auto"
                 :disabled="callingAll"
@@ -162,59 +105,47 @@ function statusClass(s: number | null | undefined): string {
 
         <ul class="space-y-3">
             <li
-                v-for="link in links"
-                :key="link.href"
-                class="rounded-md border"
+                v-for="child in children"
+                :id="`link-${child.id}`"
+                :key="child.id"
+                class="scroll-mt-4 rounded-md border"
             >
                 <div class="flex flex-wrap items-center gap-2 px-3 py-2">
                     <button
-                        v-if="
-                            followed[link.href]?.run ||
-                            followed[link.href]?.error
-                        "
+                        v-if="child.run || child.error"
                         type="button"
                         class="text-muted-foreground"
                         :aria-label="
-                            followed[link.href].open
-                                ? 'Hide response'
-                                : 'Show response'
+                            child.open ? 'Hide response' : 'Show response'
                         "
-                        @click="
-                            followed[link.href].open = !followed[link.href].open
-                        "
+                        @click="child.open = !child.open"
                     >
-                        <ChevronDown
-                            v-if="followed[link.href].open"
-                            class="size-4"
-                        />
+                        <ChevronDown v-if="child.open" class="size-4" />
                         <ChevronRight v-else class="size-4" />
                     </button>
-                    <span class="font-medium">{{ linkLabel(link).name }}</span>
+                    <span class="font-medium">{{
+                        linkLabel(child.link!).name
+                    }}</span>
                     <Badge variant="outline" class="font-mono text-[10px]">{{
-                        link.method
+                        child.link!.method
                     }}</Badge>
-                    <template v-if="followed[link.href]?.run">
+                    <template v-if="child.run">
                         <Badge
                             :class="[
-                                statusClass(
-                                    followed[link.href].run!.status_code,
-                                ),
+                                statusClass(child.run.status_code),
                                 'border-transparent text-white',
                             ]"
-                            >{{
-                                followed[link.href].run!.status_code ??
-                                'No response'
-                            }}</Badge
+                            >{{ child.run.status_code ?? 'No response' }}</Badge
                         >
                         <span class="text-xs text-muted-foreground"
-                            >{{ followed[link.href].run!.duration_ms }} ms</span
+                            >{{ child.run.duration_ms }} ms</span
                         >
                     </template>
                     <div class="ml-auto flex gap-1">
                         <Button
-                            v-if="followed[link.href]?.run"
+                            v-if="child.run"
                             as="a"
-                            :href="`/tools/iws-tester/runs/${followed[link.href].run!.id}/visualize`"
+                            :href="`/tools/iws-tester/runs/${child.run.id}/visualize`"
                             target="_blank"
                             rel="noopener"
                             variant="ghost"
@@ -223,20 +154,18 @@ function statusClass(s: number | null | undefined): string {
                             ><ExternalLink /> Open</Button
                         >
                         <Button
-                            v-if="callable(link)"
+                            v-if="isCallable(child.link!)"
                             variant="outline"
                             size="sm"
-                            :disabled="followed[link.href]?.loading"
-                            @click="call(link)"
+                            :disabled="child.loading"
+                            @click="tree.call(child.id)"
                         >
                             <Loader2
-                                v-if="followed[link.href]?.loading"
+                                v-if="child.loading"
                                 class="animate-spin"
                             />
                             <Play v-else />
-                            {{
-                                followed[link.href]?.run ? 'Call again' : 'Call'
-                            }}
+                            {{ child.run ? 'Call again' : 'Call' }}
                         </Button>
                         <span
                             v-else
@@ -246,57 +175,45 @@ function statusClass(s: number | null | undefined): string {
                     </div>
                 </div>
                 <p
-                    v-if="linkLabel(link).ids"
+                    v-if="linkLabel(child.link!).ids"
                     class="px-3 text-xs text-muted-foreground"
                 >
-                    {{ linkLabel(link).ids }}
+                    {{ linkLabel(child.link!).ids }}
                 </p>
                 <p
                     class="truncate px-3 pb-2 font-mono text-[11px] text-muted-foreground"
-                    :title="link.href"
+                    :title="child.link!.href"
                 >
-                    {{ link.href }}
+                    {{ child.link!.href }}
                 </p>
 
                 <div
-                    v-if="
-                        followed[link.href]?.open &&
-                        (followed[link.href].run || followed[link.href].error)
-                    "
+                    v-if="child.open && (child.run || child.error)"
                     class="space-y-3 border-t p-3"
                 >
                     <p
-                        v-if="
-                            followed[link.href].error ||
-                            followed[link.href].run?.error
-                        "
+                        v-if="child.error || child.run?.error"
                         class="rounded-md bg-red-50 px-3 py-2 text-xs text-red-800 dark:bg-red-950/40 dark:text-red-200"
                     >
-                        {{
-                            followed[link.href].error ||
-                            followed[link.href].run?.error
-                        }}
+                        {{ child.error || child.run?.error }}
                     </p>
-                    <details
-                        v-if="followed[link.href].run?.request_body"
-                        class="text-xs"
-                    >
+                    <details v-if="child.run?.request_body" class="text-xs">
                         <summary class="cursor-pointer text-muted-foreground">
                             Body sent
                         </summary>
                         <pre
                             class="mt-1 overflow-x-auto rounded bg-muted/50 p-2 font-mono text-[11px]"
-                            >{{ followed[link.href].run!.request_body }}</pre>
+                            >{{ child.run.request_body }}</pre>
                     </details>
-                    <template v-if="followed[link.href].run">
+                    <template v-if="child.run">
                         <ResponseVisual
-                            v-if="followedData(followed[link.href]) !== null"
-                            :data="followedData(followed[link.href])"
+                            v-if="data(child) !== null"
+                            :data="data(child)"
                         />
                         <pre
-                            v-else-if="followed[link.href].run!.response_body"
+                            v-else-if="child.run.response_body"
                             class="max-h-80 overflow-auto font-mono text-xs break-all whitespace-pre-wrap"
-                            >{{ followed[link.href].run!.response_body }}</pre>
+                            >{{ child.run.response_body }}</pre>
                         <p v-else class="text-xs text-muted-foreground">
                             Empty response.
                         </p>
@@ -304,17 +221,10 @@ function statusClass(s: number | null | undefined): string {
                         <!-- the result's own links: keep drilling down -->
                         <LinkCaller
                             v-if="depth < MAX_DEPTH"
-                            :run-id="followed[link.href].run!.id"
-                            :body="followed[link.href].run!.response_body"
-                            :depth="depth + 1"
+                            :node-id="child.id"
                         />
                         <p
-                            v-else-if="
-                                collectLinks(
-                                    followed[link.href].run!.response_body ??
-                                        '',
-                                ).size
-                            "
+                            v-else-if="child.children.length"
                             class="text-xs text-muted-foreground"
                         >
                             More links inside: use Open to keep going in a new
