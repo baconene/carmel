@@ -6,12 +6,12 @@ import Breadcrumbs from '@/components/Breadcrumbs.vue';
 import EnvironmentSwitcher from '@/components/EnvironmentSwitcher.vue';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { Input } from '@/components/ui/input';
 import UserMenuContent from '@/components/UserMenuContent.vue';
 import { getInitials } from '@/composables/useInitials';
 import type { BreadcrumbItem } from '@/types';
@@ -29,9 +29,15 @@ const auth = computed(() => page.props.auth);
 const searchQuery = ref('');
 
 async function handleSearch(query: string) {
-    if (!query.trim()) return;
+    if (!query.trim()) {
+        return;
+    }
+
     try {
-        const response = await fetch(`/api/tools/search?q=${encodeURIComponent(query)}`);
+        const response = await fetch(
+            `/api/tools/search?q=${encodeURIComponent(query)}`,
+        );
+
         if (response.ok) {
             const tools = await response.json();
             console.log('Search results:', tools);
@@ -49,7 +55,9 @@ async function handleSearch(query: string) {
                 <!-- Search Bar -->
                 <div class="flex flex-1 items-center">
                     <div class="relative w-full max-w-md">
-                        <Search class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                        <Search
+                            class="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400"
+                        />
                         <Input
                             v-model="searchQuery"
                             @keyup.enter="handleSearch(searchQuery)"
@@ -70,7 +78,9 @@ async function handleSearch(query: string) {
                                 size="icon"
                                 class="relative size-10 w-auto rounded-full p-1 focus-within:ring-2 focus-within:ring-primary"
                             >
-                                <Avatar class="size-8 overflow-hidden rounded-full">
+                                <Avatar
+                                    class="size-8 overflow-hidden rounded-full"
+                                >
                                     <AvatarImage
                                         v-if="auth.user.avatar"
                                         :src="auth.user.avatar"
