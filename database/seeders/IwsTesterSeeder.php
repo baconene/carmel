@@ -8,7 +8,8 @@ use App\Models\IwsTestCase;
 use Illuminate\Database\Seeder;
 
 /**
- * Starter configuration for the Carmel IWS API Tester (CM-MyAccounts).
+ * Starter configuration for the Carmel IWS API Tester (CM-MyAccounts,
+ * C1-CustomerActivityHistory).
  * Data lives in database/data/iws_tester_seed.php. Idempotent: existing
  * rows are left alone so edits made in the tool survive a re-seed.
  */
@@ -24,6 +25,17 @@ class IwsTesterSeeder extends Seeder
                 ['name' => $env['name']],
                 $env + $seed['environment_defaults'],
             );
+        }
+
+        // variables added by newer services: give every environment the missing
+        // names (with the seed's default value); values already set are kept
+        $defaults = (array) ($seed['environment_defaults']['variables'] ?? []);
+        foreach (Environment::all() as $env) {
+            $vars = $env->variables ?? [];
+            $missing = array_diff_key($defaults, $vars);
+            if ($missing !== []) {
+                $env->update(['variables' => $vars + $missing]);
+            }
         }
 
         foreach ($seed['services'] as $serviceData) {

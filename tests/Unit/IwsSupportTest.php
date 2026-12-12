@@ -117,6 +117,29 @@ class IwsSupportTest extends TestCase
         );
     }
 
+    public function test_openapi_import_of_a_get_with_path_and_query_parameters(): void
+    {
+        $spec = json_decode((string) file_get_contents(__DIR__.'/../../docs/iws/openapi/C1-CustomerActivityHistory.json'), true);
+        $r = OpenApiImporter::import($spec);
+
+        $this->assertSame(['customer', 'interactions', 'customerActivityHistory'], [$r['service']['owner_uri'], $r['service']['resource_category_uri'], $r['service']['uri_component']]);
+        $this->assertSame(['accountId', 'fromDateTime', 'toDateTime'], $r['variables']);
+
+        $case = $r['test_cases'][0];
+        $this->assertSame('GET', $case['http_method']);
+        $this->assertSame('/{accountId}', $case['operation_uri']);
+        $this->assertSame(['accountId' => '{{accountId}}'], $case['path_params']);
+        // required query params only; optional ones are described, not sent blank
+        $this->assertSame(['fromDateTime' => '{{fromDateTime}}', 'toDateTime' => '{{toDateTime}}'], $case['query_params']);
+        $this->assertNull($case['body']);
+        $this->assertStringContainsString('interactionCategories', (string) $case['description']);
+        $this->assertStringContainsString('C1-GtCuAcHi', (string) $case['description']);
+        // no "output" group in base-product responses: check the first response field instead
+        $this->assertContains(['type' => 'json_path_exists', 'target' => 'accountId'], $case['assertions']);
+        $this->assertNotContains(['type' => 'json_path_exists', 'target' => 'output'], $case['assertions']);
+        $this->assertFalse($case['is_mutating']);
+    }
+
     public function test_postman_guards_writes_on_production(): void
     {
         $collection = PostmanExporter::collection([[

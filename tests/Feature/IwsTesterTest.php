@@ -66,9 +66,13 @@ class IwsTesterTest extends TestCase
 
         $this->getJson(self::API.'/bootstrap')
             ->assertOk()
-            ->assertJsonPath('services.0.in_svc_name', 'CM-MyAccounts')
-            ->assertJsonPath('services.0.computed_path', '/rest/apis/cm/customers/accounts')
-            ->assertJsonCount(14, 'services.0.test_cases')
+            // ordered by name: C1-CustomerActivityHistory, then CM-MyAccounts
+            ->assertJsonPath('services.0.in_svc_name', 'C1-CustomerActivityHistory')
+            ->assertJsonPath('services.0.computed_path', '/rest/apis/customer/interactions/customerActivityHistory')
+            ->assertJsonCount(4, 'services.0.test_cases')
+            ->assertJsonPath('services.1.in_svc_name', 'CM-MyAccounts')
+            ->assertJsonPath('services.1.computed_path', '/rest/apis/cm/customers/accounts')
+            ->assertJsonCount(14, 'services.1.test_cases')
             ->assertJsonCount(2, 'environments');
     }
 
@@ -77,11 +81,44 @@ class IwsTesterTest extends TestCase
         $this->seed(IwsTesterSeeder::class);
         $this->seed(IwsTesterSeeder::class);
 
-        $this->assertSame(1, IwsService::count());
-        $this->assertSame(14, IwsTestCase::count());
+        $this->assertSame(2, IwsService::count());
+        $this->assertSame(18, IwsTestCase::count());
         $this->assertSame(3, IwsTestCase::where('is_mutating', true)->count());
         $this->assertTrue(Environment::where('name', 'CARMEL-PROD')->value('is_production'));
         $this->assertSame(2, Environment::count());
+    }
+
+    public function test_reseeding_adds_new_variables_without_touching_existing_values(): void
+    {
+        $env = $this->env(['name' => 'CARMEL-TEST', 'variables' => ['accountId' => '1589809888']]);
+
+        $this->seed(IwsTesterSeeder::class);
+
+        $vars = $env->fresh()->variables;
+        $this->assertSame('1589809888', $vars['accountId']);
+        $this->assertSame('2026-01-01T00:00:00-05:00', $vars['fromDateTime']);
+        $this->assertArrayHasKey('toDateTime', $vars);
+    }
+
+    public function test_get_service_with_path_and_query_parameters_resolves_its_url(): void
+    {
+        $this->seed(IwsTesterSeeder::class);
+        $this->actingAs(User::factory()->create());
+
+        $service = IwsService::where('in_svc_name', 'C1-CustomerActivityHistory')->firstOrFail();
+        $env = Environment::where('name', 'CARMEL-TEST')->firstOrFail();
+        $env->update(['base_url' => 'https://ccs.test/T/D/ccs', 'variables' => ['accountId' => '1589809888'] + $env->variables]);
+        $case = $service->testCases()->orderBy('order')->firstOrFail();
+
+        $this->postJson(self::API.'/preview', [
+            'environment_id' => $env->id,
+            'service_id' => $service->id,
+            'definition' => $case->toArray(),
+        ])->assertOk()->assertJsonPath(
+            'url',
+            'https://ccs.test/T/D/ccs/rest/apis/customer/interactions/customerActivityHistory/1589809888'
+                .'?fromDateTime=2026-01-01T00%3A00%3A00-05%3A00&toDateTime=2026-12-31T23%3A59%3A59-05%3A00',
+        )->assertJsonPath('method', 'GET');
     }
 
     public function test_tester_edits_only_the_variables_of_an_environment(): void

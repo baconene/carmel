@@ -827,6 +827,235 @@
                     ]
                 }
             ]
+        },
+        {
+            "name": "C1-CustomerActivityHistory",
+            "description": "Historical customer activity records and navigation details for activity types including customer contacts, bills, payments, field activities, service orders, and service tasks.",
+            "item": [
+                {
+                    "name": "01 Get Customer Activity History",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/rest/apis/customer/interactions/customerActivityHistory/{{accountId}}?fromDateTime={{fromDateTime}}&toDateTime={{toDateTime}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "rest",
+                                "apis",
+                                "customer",
+                                "interactions",
+                                "customerActivityHistory",
+                                "{{accountId}}"
+                            ],
+                            "query": [
+                                {
+                                    "key": "fromDateTime",
+                                    "value": "{{fromDateTime}}"
+                                },
+                                {
+                                    "key": "toDateTime",
+                                    "value": "{{toDateTime}}"
+                                }
+                            ]
+                        },
+                        "description": "Get Customer Activity History\nHistorical customer activity records and navigation details for activity types including customer contacts, bills, payments, field activities, service orders, and service tasks.\nInternal schema: C1-GtCuAcHi\nOptional query parameters: interactionCategories (e.g. CI,CC,FI,OC); limit (e.g. 20); offset (e.g. 2)\n\nIWS operation: getCustomerActivityHistory"
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "var json; try { json = pm.response.json(); } catch (e) { json = undefined; }",
+                                    "function iwsPath(obj, path) { return String(path).replace(/^\\$\\.?/, \"\").split(/[.\\[\\]]+/).filter(Boolean).reduce(function (o, k) { return o == null ? undefined : o[k]; }, obj); }",
+                                    "pm.test(\"Status is 200\", function () { pm.expect(pm.response.code === 200).to.be.true; });",
+                                    "pm.test(\"Body does not contain problemType\", function () { pm.expect(pm.response.text()).to.not.include(\"problemType\"); });",
+                                    "pm.test(\"JSON has accountId\", function () { pm.expect(iwsPath(json, \"accountId\")).to.not.equal(undefined); });",
+                                    "pm.test(\"accountId = {{accountId}}\", function () { pm.expect(String(iwsPath(json, \"accountId\"))).to.eql(pm.variables.replaceIn(\"{{accountId}}\")); });",
+                                    "pm.test(\"JSON has interactionTypes\", function () { pm.expect(iwsPath(json, \"interactionTypes\")).to.not.equal(undefined); });",
+                                    "pm.test(\"Response time under 15000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(15001); });",
+                                    "pm.test(\"Body does not contain NullPointerException\", function () { pm.expect(pm.response.text()).to.not.include(\"NullPointerException\"); });",
+                                    "pm.test(\"Body does not contain ORA-\", function () { pm.expect(pm.response.text()).to.not.include(\"ORA-\"); });"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "02 Get Customer Activity History - bills and payments, first 20",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/rest/apis/customer/interactions/customerActivityHistory/{{accountId}}?fromDateTime={{fromDateTime}}&toDateTime={{toDateTime}}&interactionCategories={{interactionCategories}}&limit=20&offset=0",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "rest",
+                                "apis",
+                                "customer",
+                                "interactions",
+                                "customerActivityHistory",
+                                "{{accountId}}"
+                            ],
+                            "query": [
+                                {
+                                    "key": "fromDateTime",
+                                    "value": "{{fromDateTime}}"
+                                },
+                                {
+                                    "key": "toDateTime",
+                                    "value": "{{toDateTime}}"
+                                },
+                                {
+                                    "key": "interactionCategories",
+                                    "value": "{{interactionCategories}}"
+                                },
+                                {
+                                    "key": "limit",
+                                    "value": "20"
+                                },
+                                {
+                                    "key": "offset",
+                                    "value": "0"
+                                }
+                            ]
+                        },
+                        "description": "Paging and category filter. interactionCategories uses C1_ACT_CAT_FLG values (comma separated); set it per environment.\nGet Customer Activity History\nHistorical customer activity records and navigation details for activity types including customer contacts, bills, payments, field activities, service orders, and service tasks.\nInternal schema: C1-GtCuAcHi\nOptional query parameters: interactionCategories (e.g. CI,CC,FI,OC); limit (e.g. 20); offset (e.g. 2)\n\nIWS operation: getCustomerActivityHistory"
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "var json; try { json = pm.response.json(); } catch (e) { json = undefined; }",
+                                    "function iwsPath(obj, path) { return String(path).replace(/^\\$\\.?/, \"\").split(/[.\\[\\]]+/).filter(Boolean).reduce(function (o, k) { return o == null ? undefined : o[k]; }, obj); }",
+                                    "pm.test(\"Status is 200\", function () { pm.expect(pm.response.code === 200).to.be.true; });",
+                                    "pm.test(\"Body does not contain problemType\", function () { pm.expect(pm.response.text()).to.not.include(\"problemType\"); });",
+                                    "pm.test(\"JSON has accountId\", function () { pm.expect(iwsPath(json, \"accountId\")).to.not.equal(undefined); });",
+                                    "pm.test(\"accountId = {{accountId}}\", function () { pm.expect(String(iwsPath(json, \"accountId\"))).to.eql(pm.variables.replaceIn(\"{{accountId}}\")); });",
+                                    "pm.test(\"JSON has interactionTypes\", function () { pm.expect(iwsPath(json, \"interactionTypes\")).to.not.equal(undefined); });",
+                                    "pm.test(\"Response time under 15000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(15001); });",
+                                    "pm.test(\"Body does not contain NullPointerException\", function () { pm.expect(pm.response.text()).to.not.include(\"NullPointerException\"); });",
+                                    "pm.test(\"Body does not contain ORA-\", function () { pm.expect(pm.response.text()).to.not.include(\"ORA-\"); });",
+                                    "pm.test(\"JSON has hasMore\", function () { pm.expect(iwsPath(json, \"hasMore\")).to.not.equal(undefined); });"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "03 Get Customer Activity History - unknown account (negative)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/rest/apis/customer/interactions/customerActivityHistory/{{invalidAccountId}}?fromDateTime={{fromDateTime}}&toDateTime={{toDateTime}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "rest",
+                                "apis",
+                                "customer",
+                                "interactions",
+                                "customerActivityHistory",
+                                "{{invalidAccountId}}"
+                            ],
+                            "query": [
+                                {
+                                    "key": "fromDateTime",
+                                    "value": "{{fromDateTime}}"
+                                },
+                                {
+                                    "key": "toDateTime",
+                                    "value": "{{toDateTime}}"
+                                }
+                            ]
+                        },
+                        "description": "Expect a 400/404 problem document or an empty interactions list, never a stack trace or ORA- error.\n\nIWS operation: getCustomerActivityHistory"
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"Status is 200,400,404\", function () { pm.expect(pm.response.code === 200 || pm.response.code === 400 || pm.response.code === 404).to.be.true; });",
+                                    "pm.test(\"Body does not contain NullPointerException\", function () { pm.expect(pm.response.text()).to.not.include(\"NullPointerException\"); });",
+                                    "pm.test(\"Body does not contain ORA-\", function () { pm.expect(pm.response.text()).to.not.include(\"ORA-\"); });"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "04 Get Customer Activity History - missing toDateTime (negative)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/rest/apis/customer/interactions/customerActivityHistory/{{accountId}}?fromDateTime={{fromDateTime}}",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "rest",
+                                "apis",
+                                "customer",
+                                "interactions",
+                                "customerActivityHistory",
+                                "{{accountId}}"
+                            ],
+                            "query": [
+                                {
+                                    "key": "fromDateTime",
+                                    "value": "{{fromDateTime}}"
+                                }
+                            ]
+                        },
+                        "description": "toDateTime is required by the spec. Expect a 400 problem document.\n\nIWS operation: getCustomerActivityHistory"
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"Status is 400\", function () { pm.expect(pm.response.code === 400).to.be.true; });",
+                                    "pm.test(\"Body does not contain NullPointerException\", function () { pm.expect(pm.response.text()).to.not.include(\"NullPointerException\"); });",
+                                    "pm.test(\"Body does not contain ORA-\", function () { pm.expect(pm.response.text()).to.not.include(\"ORA-\"); });"
+                                ]
+                            }
+                        }
+                    ]
+                }
+            ]
         }
     ],
     "variable": []

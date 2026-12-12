@@ -15,8 +15,9 @@ It lives in the tools app at **`/tools/iws-tester`**, and the same test set is e
 | Global `environments` table + each user's current environment (`users.active_environment_id`) | `database/migrations/2026_12_12_000000_make_environments_global.php`, `app/Models/Environment.php` |
 | Settings > Environments (connection settings, shared by the whole app) | `app/Http/Controllers/Settings/EnvironmentController.php`, `resources/js/pages/settings/Environments.vue` |
 | CM-MyAccounts OpenAPI spec (from CCS *View Specification*) | `docs/iws/openapi/CM-MyAccounts.json` |
+| C1-CustomerActivityHistory OpenAPI spec (base product, `GET /{accountId}` with date-range query parameters) | `docs/iws/openapi/C1-CustomerActivityHistory.json` |
 | Starter set generated from that spec: 9 operations + 5 negative cases, CARMEL-TEST and CARMEL-PROD | `database/data/iws_tester_seed.php` → `IwsTesterSeeder` |
-| OpenAPI → service + test cases importer | `app/Support/Iws/OpenApiImporter.php` (also the *Import* button) |
+| OpenAPI → service + test cases importer (request bodies, path parameters, required query parameters) | `app/Support/Iws/OpenApiImporter.php` (also the *Import* button) |
 | Postman collection + environments | `postman/` |
 | SQL for the IWS definition and runtime log in `F1_IWS_*` | `docs/iws/CM-MyAccounts.sql` |
 

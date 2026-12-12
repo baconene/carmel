@@ -12,7 +12,11 @@ use InvalidArgumentException;
  *   and the rest_v2 URI parts.
  * - Each operation's request schema "input" group becomes a JSON body with
  *   {{variable}} placeholders (array items get "parent.field" names).
- * - Assertions: 200, no OUAF problem document, "output" present, and
+ * - Path parameters ("/{accountId}") and required query parameters become
+ *   {{variables}} of the same name; optional query parameters are listed in
+ *   the description so they can be added in the editor.
+ * - Assertions: 200, no OUAF problem document, "output" present (or, for
+ *   base-product APIs without an output group, the first response field), and
  *   errorInformation.isInError != true when the response schema has it.
  * - Operations whose id starts with Update/Create/Add/Delete/Remove/Link/Set/
  *   Cancel/Stop/Start are flagged is_mutating (guarded on production).
@@ -69,11 +73,17 @@ class OpenApiImporter
                     $body = json_encode(['input' => $template ?: new \stdClass], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
                 }
 
+                [$pathParams, $queryParams, $optionalQuery] = self::parameters((array) ($op['parameters'] ?? []), $variables);
+
                 $assertions = [
                     ['type' => 'status', 'expected' => '200'],
                     ['type' => 'body_not_contains', 'expected' => 'problemType'],
-                    ['type' => 'json_path_exists', 'target' => 'output'],
                 ];
+                $responseFields = array_keys((array) ($responseSchema['properties'] ?? []));
+                $mustHave = in_array('output', $responseFields, true) ? 'output' : ($responseFields[0] ?? null);
+                if ($mustHave !== null) {
+                    $assertions[] = ['type' => 'json_path_exists', 'target' => (string) $mustHave];
+                }
                 if (isset($responseSchema['properties']['errorInformation'])) {
                     $assertions[] = ['type' => 'json_path_not_equals', 'target' => 'errorInformation.isInError', 'expected' => 'true'];
                 }
@@ -84,6 +94,8 @@ class OpenApiImporter
                     'operation_name' => $operationId,
                     'http_method' => strtoupper((string) $method),
                     'operation_uri' => '/'.ltrim((string) $path, '/'),
+                    'path_params' => $pathParams ?: null,
+                    'query_params' => $queryParams ?: null,
                     'content_type' => $body !== null ? 'application/json' : null,
                     'body' => $body,
                     'assertions' => $assertions,
@@ -91,7 +103,10 @@ class OpenApiImporter
                     'description' => trim(implode("\n", array_filter([
                         $summary !== $operationId ? $summary : null,
                         trim((string) ($op['description'] ?? '')) ?: null,
-                        isset($requestSchema['xml']['name']) ? 'Internal schema: '.$requestSchema['xml']['name'] : null,
+                        isset($requestSchema['xml']['name'])
+                            ? 'Internal schema: '.$requestSchema['xml']['name']
+                            : (isset($responseSchema['xml']['name']) ? 'Internal schema: '.$responseSchema['xml']['name'] : null),
+                        $optionalQuery ? 'Optional query parameters: '.implode('; ', $optionalQuery) : null,
                         $mutating ? 'Writes data: blocked on production environments unless you confirm.' : null,
                     ]))) ?: null,
                 ];
@@ -104,6 +119,41 @@ class OpenApiImporter
             'variables' => array_values(array_unique($variables)),
             'test_cases' => $cases,
         ];
+    }
+
+    /**
+     * Path parameters and required query parameters become {{name}}; optional
+     * query parameters are only described (a blank one would still be sent).
+     *
+     * @param  array<mixed>  $parameters
+     * @param  list<string>  $variables
+     * @return array{0: array<string, string>, 1: array<string, string>, 2: list<string>}
+     */
+    private static function parameters(array $parameters, array &$variables): array
+    {
+        $path = [];
+        $query = [];
+        $optional = [];
+
+        foreach ($parameters as $param) {
+            if (! is_array($param) || ! isset($param['name'], $param['in'])) {
+                continue;
+            }
+            $name = (string) $param['name'];
+
+            if ($param['in'] === 'path') {
+                $path[$name] = '{{'.$name.'}}';
+                $variables[] = $name;
+            } elseif ($param['in'] === 'query' && ! empty($param['required'])) {
+                $query[$name] = '{{'.$name.'}}';
+                $variables[] = $name;
+            } elseif ($param['in'] === 'query') {
+                $example = isset($param['example']) ? ' (e.g. '.$param['example'].')' : '';
+                $optional[] = $name.$example;
+            }
+        }
+
+        return [$path, $query, $optional];
     }
 
     public static function isMutating(string $operationId): bool

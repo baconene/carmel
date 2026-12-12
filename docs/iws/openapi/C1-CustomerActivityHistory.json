@@ -1,0 +1,438 @@
+{
+	"openapi": "3.0.0",
+	"info": {
+		"title": "C1-CustomerActivityHistory",
+		"description": "Historical customer activity records and navigation details for activity types including customer contacts, bills, payments, field activities, service orders, and service tasks.",
+		"version": " "
+	},
+	"servers": [
+		{
+			"url": "https://ccs-host.example.invalid:443/TENANT/DOMAIN/ccs/rest/apis/customer/interactions/customerActivityHistory",
+			"description": "Customer Cloud Service",
+			"variables": {
+				"port": {
+					"enum": [
+						"443"
+					],
+					"default": "443"
+				}
+			}
+		}
+	],
+	"tags": [
+		{
+			"name": "Interactions/Customer Activity History",
+			"description": "Historical customer activity records and navigation details for activity types including customer contacts, bills, payments, field activities, service orders, and service tasks."
+		}
+	],
+	"paths": {
+		"/{accountId}": {
+			"get": {
+				"summary": "Get Customer Activity History",
+				"description": "Historical customer activity records and navigation details for activity types including customer contacts, bills, payments, field activities, service orders, and service tasks.",
+				"operationId": "getCustomerActivityHistory",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "accountId",
+						"required": true,
+						"schema": {
+							"type": "string"
+						},
+						"description": "The Account ID for which the customer activity history is returned.",
+						"example": "1589809888"
+					},
+					{
+						"in": "query",
+						"name": "fromDateTime",
+						"required": true,
+						"schema": {
+							"type": "string"
+						},
+						"description": "From Date Time is a required input of date range for which the customer activity history is returned."
+					},
+					{
+						"in": "query",
+						"name": "interactionCategories",
+						"required": false,
+						"schema": {
+							"type": "string"
+						},
+						"description": "An optional comma delimited list of activity categories to query. When not specified all categories are included. Refer to the C1_ACT_CAT_FLG lookup for valid values.",
+						"example": "CI,CC,FI,OC"
+					},
+					{
+						"in": "query",
+						"name": "limit",
+						"required": false,
+						"schema": {
+							"type": "number"
+						},
+						"description": "The limit element is an integer value that specifies the paging size for number of records to return when serving a client request.",
+						"example": "20"
+					},
+					{
+						"in": "query",
+						"name": "offset",
+						"required": false,
+						"schema": {
+							"type": "number"
+						},
+						"description": "Page Offset",
+						"example": "2"
+					},
+					{
+						"in": "query",
+						"name": "toDateTime",
+						"required": true,
+						"schema": {
+							"type": "string"
+						},
+						"description": "To Date Time is a required input of date range for which the customer activity history is returned."
+					}
+				],
+				"tags": [
+					"Interactions/Customer Activity History"
+				],
+				"responses": {
+					"200": {
+						"description": "Success response",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/GETCUSTOMERACTIVITYHISTORY_response"
+								}
+							},
+							"application/xml": {
+								"schema": {
+									"$ref": "#/components/schemas/GETCUSTOMERACTIVITYHISTORY_response"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "Bad Request",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/problemDetailDocument"
+								}
+							},
+							"application/xml": {
+								"schema": {
+									"$ref": "#/components/schemas/problemDetailDocument"
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "Internal Server Error",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/problemDetailDocument"
+								}
+							},
+							"application/xml": {
+								"schema": {
+									"$ref": "#/components/schemas/problemDetailDocument"
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	},
+	"components": {
+		"securitySchemes": {
+			"BasicAuth": {
+				"type": "http",
+				"scheme": "basic"
+			}
+		},
+		"schemas": {
+			"GETCUSTOMERACTIVITYHISTORY_response": {
+				"type": "object",
+				"properties": {
+					"accountId": {
+						"type": "string",
+						"maxLength": 10,
+						"description": "The Account ID for which the customer activity history is returned.",
+						"example": "1589809888"
+					},
+					"fromDateTime": {
+						"type": "string",
+						"format": "date-time",
+						"description": "From Date Time is a required input of date range for which the customer activity history is returned."
+					},
+					"toDateTime": {
+						"type": "string",
+						"format": "date-time",
+						"description": "To Date Time is a required input of date range for which the customer activity history is returned."
+					},
+					"timeZoneName": {
+						"type": "string",
+						"maxLength": 50,
+						"description": "The name of the time zone that is displayed to customers.",
+						"example": "US/Pacific"
+					},
+					"limit": {
+						"type": "number",
+						"maximum": 99999,
+						"minimum": 0,
+						"description": "The limit element is an integer value that specifies the paging size for number of records to return when serving a client request.",
+						"example": "20"
+					},
+					"offset": {
+						"type": "number",
+						"maximum": 999999999.999999,
+						"minimum": 0,
+						"description": "Page Offset",
+						"example": "2"
+					},
+					"totalNumberOfRecords": {
+						"type": "number",
+						"maximum": 99999,
+						"minimum": 0,
+						"description": "Total number of records",
+						"example": "4"
+					},
+					"hasMore": {
+						"type": "boolean",
+						"description": "The hasMore element indicates whether there are more items or result records to be retrieved.",
+						"example": "true"
+					},
+					"interactions": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"id": {
+									"type": "string",
+									"maxLength": 14,
+									"description": "Unique identifier of the row.  This is a concatenation of the \"activity type\" and the entity PK 1-5.",
+									"example": "BL549134324111"
+								},
+								"interactionDateTime": {
+									"type": "string",
+									"format": "date-time",
+									"description": "Account Activity Date Time",
+									"example": "2008-11-01T00:00:00-04:00"
+								},
+								"interactionType": {
+									"type": "string",
+									"enum": [
+										"BF  ",
+										"BL  ",
+										"C1  ",
+										"C2  ",
+										"CA  ",
+										"CC  ",
+										"CE  ",
+										"CO  ",
+										"CP  ",
+										"CR  ",
+										"D1  ",
+										"FA  ",
+										"OC  ",
+										"OE  ",
+										"OP  ",
+										"PA  ",
+										"PP  ",
+										"PY  ",
+										"RC  ",
+										"SE  ",
+										"SS  ",
+										"SV  ",
+										"WE  ",
+										"WO  "
+									],
+									"description": "Account Activity Type\n* `BF  ` - Business Flag,\n* `BL  ` - Bill,\n* `C1  ` - Cut Event,\n* `C2  ` - Cut Process,\n* `CA  ` - Case,\n* `CC  ` - Customer Contact,\n* `CE  ` - Collection Event,\n* `CO  ` - Cash Only History,\n* `CP  ` - Collection Process,\n* `CR  ` - Credit Rating History,\n* `D1  ` - Field Activity,\n* `FA  ` - Field Activity,\n* `OC  ` - Outage Call,\n* `OE  ` - Overdue Event,\n* `OP  ` - Overdue Process,\n* `PA  ` - Payment Arrangement,\n* `PP  ` - Pay Plan,\n* `PY  ` - Payment,\n* `RC  ` - Rebate Claim,\n* `SE  ` - Severance Event,\n* `SS  ` - Self-Service Task,\n* `SV  ` - Severance Process,\n* `WE  ` - Write Off Event,\n* `WO  ` - Write Off Process",
+									"example": "BL"
+								},
+								"primaryText": {
+									"type": "string",
+									"maxLength": 1000,
+									"description": "Primary text",
+									"example": "Bill for $1002.43"
+								},
+								"secondaryText": {
+									"type": "string",
+									"maxLength": 1000,
+									"description": "Secondary text",
+									"example": "Due 11-17-2008"
+								},
+								"tertiaryText": {
+									"type": "string",
+									"maxLength": 1000,
+									"description": "Tertiary text",
+									"example": "1037 days in bill period"
+								},
+								"displayIconOracle": {
+									"type": "string",
+									"maxLength": 12,
+									"description": "Icon Name from Redwood library for example \"ico-contacts.svg\", \"ico-check.svg\". This is the URL value from the display icon reference code definition.",
+									"example": "ico-financials.svg"
+								},
+								"navigationInfo": {
+									"type": "object",
+									"properties": {
+										"navigationType": {
+											"type": "string",
+											"maxLength": 32,
+											"description": "Navigation Type is a lookup with valid values: URL, data",
+											"example": "data"
+										},
+										"navigationContext": {
+											"type": "string",
+											"maxLength": 32,
+											"description": "Navigation Context includes navigation option, navigation key, context fields(1-5), and context values (1-5).",
+											"example": "navigationOption : customerContactMaint1\n\nnavigationKey: customerContactMaint\n\ncontextField1 : CC_ID\n\ncontextValue1 : 5545313333"
+										}
+									}
+								}
+							}
+						}
+					},
+					"interactionTypes": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"type": {
+									"type": "string",
+									"enum": [
+										"BF  ",
+										"BL  ",
+										"C1  ",
+										"C2  ",
+										"CA  ",
+										"CC  ",
+										"CE  ",
+										"CO  ",
+										"CP  ",
+										"CR  ",
+										"D1  ",
+										"FA  ",
+										"OC  ",
+										"OE  ",
+										"OP  ",
+										"PA  ",
+										"PP  ",
+										"PY  ",
+										"RC  ",
+										"SE  ",
+										"SS  ",
+										"SV  ",
+										"WE  ",
+										"WO  "
+									],
+									"description": "Account Activity Type\n* `BF  ` - Business Flag,\n* `BL  ` - Bill,\n* `C1  ` - Cut Event,\n* `C2  ` - Cut Process,\n* `CA  ` - Case,\n* `CC  ` - Customer Contact,\n* `CE  ` - Collection Event,\n* `CO  ` - Cash Only History,\n* `CP  ` - Collection Process,\n* `CR  ` - Credit Rating History,\n* `D1  ` - Field Activity,\n* `FA  ` - Field Activity,\n* `OC  ` - Outage Call,\n* `OE  ` - Overdue Event,\n* `OP  ` - Overdue Process,\n* `PA  ` - Payment Arrangement,\n* `PP  ` - Pay Plan,\n* `PY  ` - Payment,\n* `RC  ` - Rebate Claim,\n* `SE  ` - Severance Event,\n* `SS  ` - Self-Service Task,\n* `SV  ` - Severance Process,\n* `WE  ` - Write Off Event,\n* `WO  ` - Write Off Process",
+									"example": "BL"
+								},
+								"description": {
+									"type": "string",
+									"maxLength": 60,
+									"description": "Description of the interaction type value."
+								},
+								"displayIconOracle": {
+									"type": "string",
+									"maxLength": 12,
+									"description": "Icon Name from Redwood library for example \"ico-contacts.svg\", \"ico-check.svg\". This is the URL value from the display icon reference code definition.",
+									"example": "ico-financials.svg"
+								},
+								"tags": {
+									"type": "string",
+									"maxLength": 10,
+									"description": "Tag value for grouping of Interaction Types by categories."
+								}
+							}
+						}
+					}
+				},
+				"xml": {
+					"name": "C1-GtCuAcHi"
+				}
+			},
+			"problemDetailDocument": {
+				"type": "object",
+				"properties": {
+					"problemType": {
+						"type": "string",
+						"maxLength": 60,
+						"description": "URL of the format \"A/message/X/Y\" where A is the base URI, X is the Message Category and Y is the Message Number within Oracle Utilities Application Framework."
+					},
+					"title": {
+						"type": "string",
+						"maxLength": 60,
+						"description": "Fully qualified error message from Oracle Utilities Application Framework in CDATA format."
+					},
+					"httpStatus": {
+						"type": "number",
+						"maximum": 9999,
+						"minimum": 0,
+						"description": "The HTTP Status code for the error."
+					},
+					"detail": {
+						"type": "string",
+						"maxLength": 60,
+						"description": "The long message description from the Oracle Utilities Application Framework in CDATA format."
+					},
+					"problemInstance": {
+						"type": "string",
+						"maxLength": 60,
+						"description": "Fully qualified URL consisting of the Base URI Timestamp of error in ISO format, the User used for the transaction, the Message Category within Oracle Utilities Application Framework, the Message Number within Oracle Utilities Application Framework, the Request URL and the HTTP method used for the transaction."
+					},
+					"stackTrace": {
+						"type": "string",
+						"maxLength": 60,
+						"description": "The stack trace shows where the error occurs during the execution of a program."
+					},
+					"serverMessage": {
+						"type": "object",
+						"properties": {
+							"messageCategory": {
+								"type": "number",
+								"maximum": 0,
+								"minimum": 0,
+								"description": "Message Category within Oracle Utilities Application Framework."
+							},
+							"messageNbr": {
+								"type": "number",
+								"maximum": 99999,
+								"minimum": -99999,
+								"description": "Message Number within Oracle Utilities Application Framework."
+							},
+							"callSequence": {
+								"type": "string",
+								"maxLength": 60,
+								"description": "Delimited sequence of programs called."
+							},
+							"programName": {
+								"type": "string",
+								"maxLength": 60,
+								"description": "Name of the program that encountered the error."
+							},
+							"messageText": {
+								"type": "string",
+								"maxLength": 60,
+								"description": "Fully qualified error message from Oracle Utilities Application Framework in CDATA format."
+							},
+							"longDescription": {
+								"type": "string",
+								"maxLength": 60,
+								"description": "The long message description from the Oracle Utilities Application Framework in CDATA format."
+							}
+						}
+					}
+				}
+			}
+		}
+	},
+	"security": [
+		{
+			"BasicAuth": []
+		}
+	]
+}

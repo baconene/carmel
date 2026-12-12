@@ -7,8 +7,8 @@
 | Single source for IwsTesterSeeder and for the committed Postman files in
 | postman/. No credentials live here.
 |
-| CM-MyAccounts is generated from its real OpenAPI document
-| (docs/iws/openapi/CM-MyAccounts.json, from CCS "View Specification"),
+| CM-MyAccounts and C1-CustomerActivityHistory are generated from their real
+| OpenAPI documents (docs/iws/openapi/*.json, from CCS "View Specification"),
 | then tightened with extra assertions and negative cases below.
 */
 
@@ -66,6 +66,42 @@ $negative = fn (string $name, string $operationId, string $uri, array $input, st
     'description' => $description,
 ];
 
+// ---- C1-CustomerActivityHistory (base product, GET /{accountId}) -----------
+$activitySpec = json_decode((string) file_get_contents(__DIR__.'/../../docs/iws/openapi/C1-CustomerActivityHistory.json'), true);
+$activity = OpenApiImporter::import($activitySpec);
+
+$activityCases = array_map(function (array $case) use ($noCrash) {
+    $case['assertions'] = array_merge($case['assertions'], [
+        ['type' => 'json_path_equals', 'target' => 'accountId', 'expected' => '{{accountId}}'],
+        ['type' => 'json_path_exists', 'target' => 'interactionTypes'],
+        ['type' => 'duration_max', 'expected' => '15000'],
+    ], $noCrash);
+
+    return $case;
+}, $activity['test_cases']);
+
+$getActivity = $activity['test_cases'][0];
+$activityCases[] = array_merge($getActivity, [
+    'name' => '02 Get Customer Activity History - bills and payments, first 20',
+    'query_params' => $getActivity['query_params'] + ['interactionCategories' => '{{interactionCategories}}', 'limit' => '20', 'offset' => '0'],
+    'assertions' => array_merge($activityCases[0]['assertions'], [
+        ['type' => 'json_path_exists', 'target' => 'hasMore'],
+    ]),
+    'description' => "Paging and category filter. interactionCategories uses C1_ACT_CAT_FLG values (comma separated); set it per environment.\n".$getActivity['description'],
+]);
+$activityCases[] = array_merge($getActivity, [
+    'name' => '03 Get Customer Activity History - unknown account (negative)',
+    'path_params' => ['accountId' => '{{invalidAccountId}}'],
+    'assertions' => array_merge([['type' => 'status', 'expected' => '200,400,404']], $noCrash),
+    'description' => 'Expect a 400/404 problem document or an empty interactions list, never a stack trace or ORA- error.',
+]);
+$activityCases[] = array_merge($getActivity, [
+    'name' => '04 Get Customer Activity History - missing toDateTime (negative)',
+    'query_params' => ['fromDateTime' => '{{fromDateTime}}'],
+    'assertions' => array_merge([['type' => 'status', 'expected' => '400']], $noCrash),
+    'description' => 'toDateTime is required by the spec. Expect a 400 problem document.',
+]);
+
 $n = count($cases);
 $cases[] = $negative(sprintf('%02d AccountsAndServices - unknown account (negative)', ++$n), 'AccountsAndServices', '/accountsAndServices',
     ['accountId' => '{{invalidAccountId}}'],
@@ -83,10 +119,14 @@ $cases[] = $negative(sprintf('%02d Verify Account - wrong last four (negative)',
     ['accountId' => '{{accountId}}', 'email' => '{{email}}', 'idType' => '{{idType}}', 'lastFourId' => '0000', 'zipCode' => '{{zipCode}}', 'serviceAddress' => '{{serviceAddress}}'],
     'Expect output.verified to be negative. Once you have seen the real value (e.g. "false" / "N"), add a JSON path equals assertion for it.');
 
-$variables = array_fill_keys($imported['variables'], '');
+$variables = array_fill_keys(array_merge($imported['variables'], $activity['variables']), '');
 $variables['startDt'] = '2026-01-01';
 $variables['endDt'] = '2026-12-31';
 $variables['invalidAccountId'] = '0000000000';
+// Carmel, IN is US Eastern; CCS expects ISO 8601 date-times with an offset
+$variables['fromDateTime'] = '2026-01-01T00:00:00-05:00';
+$variables['toDateTime'] = '2026-12-31T23:59:59-05:00';
+$variables['interactionCategories'] = '';
 
 return [
     'environments' => [
@@ -121,6 +161,12 @@ return [
                 ."Internal schemas: CM-SCMLkdAcc, CMLinkedAcct, CMGetAcctBls, CMGetAccPays, CMVerActLink, CMPRUPEMAIL, CMUpdMailSvc, CMVerifyAct, CMUpdSvc.\n"
                 .'Re-import the spec from the Tester (Import OpenAPI) after the IWS changes; edited test cases are kept.',
             'test_cases' => $cases,
+        ],
+        $activity['service'] + [
+            'notes' => "Generated from docs/iws/openapi/C1-CustomerActivityHistory.json (CCS View Specification).\n"
+                ."Base product API (no input/output groups). Internal schema: C1-GtCuAcHi.\n"
+                .'Optional query parameters: interactionCategories (C1_ACT_CAT_FLG values, comma separated), limit, offset.',
+            'test_cases' => $activityCases,
         ],
     ],
 ];
