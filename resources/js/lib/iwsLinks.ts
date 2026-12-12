@@ -5,6 +5,8 @@ export interface ResponseLink {
     href: string;
     method: HttpMethod;
     fields: Record<string, string>;
+    /** the link's name in the response ("bills", "payments"), when it has one */
+    rel: string | null;
 }
 
 export type BodySegment = { text: string } | { href: string };
@@ -59,6 +61,10 @@ export function collectLinks(body: string): Map<string, ResponseLink> {
                 href: obj.href,
                 method: METHODS.includes(method) ? method : 'GET',
                 fields,
+                rel:
+                    typeof obj.rel === 'string' && obj.rel.trim()
+                        ? obj.rel.trim()
+                        : null,
             });
         }
 

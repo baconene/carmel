@@ -146,6 +146,72 @@ class IwsTesterTest extends TestCase
                 ->where('run.response_body', '{"accountId":"1","interactions":[]}'));
     }
 
+    private function runOn(Environment $env): IwsTestRun
+    {
+        return IwsTestRun::create([
+            'iws_environment_id' => $env->id,
+            'http_method' => 'POST',
+            'url' => rtrim($env->base_url, '/').'/rest/apis/cm/customers/accounts/accountsAndServices',
+            'status_code' => 200,
+            'response_body' => '{"output":{"links":[{"rel":"bills","href":"/rest/apis/cm/customers/accounts/bills?accountId=1"}]}}',
+            'passed' => true,
+        ]);
+    }
+
+    public function test_follow_link_calls_a_relative_get_link_on_the_runs_environment(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+        $env = $this->env(['base_url' => 'https://ccs.test/T/D/ccs']);
+        $run = $this->runOn($env);
+
+        Http::fake(['ccs.test/*' => Http::response(['output' => ['billData' => [['billId' => '1']]]], 200)]);
+
+        $this->postJson(self::API."/runs/{$run->id}/follow", [
+            'href' => '/rest/apis/cm/customers/accounts/bills?accountId=1',
+        ])->assertOk()
+            ->assertJsonPath('status_code', 200)
+            ->assertJsonPath('http_method', 'GET')
+            ->assertJsonPath('environment.name', 'CARMEL-DEV');
+
+        Http::assertSent(fn (Request $r) => $r->method() === 'GET'
+            && $r->url() === 'https://ccs.test/T/D/ccs/rest/apis/cm/customers/accounts/bills?accountId=1'
+            && $r->hasHeader('Authorization'));
+        $this->assertSame(2, IwsTestRun::count());
+    }
+
+    public function test_follow_link_accepts_absolute_links_under_the_base_url(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $env = $this->env(['base_url' => 'https://ccs.test/T/D/ccs']);
+        Http::fake(['ccs.test/*' => Http::response('{}', 200)]);
+
+        $this->postJson(self::API."/runs/{$this->runOn($env)->id}/follow", [
+            'href' => 'https://ccs.test/T/D/ccs/rest/apis/cm/customers/accounts/payments',
+        ])->assertOk();
+
+        Http::assertSent(fn (Request $r) => $r->url() === 'https://ccs.test/T/D/ccs/rest/apis/cm/customers/accounts/payments');
+    }
+
+    public function test_follow_link_never_sends_credentials_to_another_host(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $run = $this->runOn($this->env(['base_url' => 'https://ccs.test/T/D/ccs']));
+        Http::fake();
+
+        foreach ([
+            'https://evil.test/rest/apis/x',
+            '//evil.test/rest/apis/x',
+            'https://ccs.test/OTHER/ccs/rest/apis/x',
+            '/rest/apis/../../admin',
+        ] as $href) {
+            $this->postJson(self::API."/runs/{$run->id}/follow", ['href' => $href])
+                ->assertStatus(422);
+        }
+
+        Http::assertNothingSent();
+    }
+
     public function test_visualize_requires_login(): void
     {
         $run = IwsTestRun::create(['http_method' => 'GET', 'url' => 'https://x.test', 'passed' => false]);

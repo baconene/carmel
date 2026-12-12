@@ -139,6 +139,9 @@ export function useIwsApi() {
                 'GET',
                 `/runs${testCaseId ? `?test_case_id=${testCaseId}` : ''}`,
             ),
+        // call a GET link from a run's response on the same environment (new run)
+        followLink: (runId: number, href: string) =>
+            request<IwsRun>('POST', `/runs/${runId}/follow`, { href }),
         showRun: (id: number) => request<IwsRun>('GET', `/runs/${id}`),
 
         collectionUrl: (serviceId?: number) =>

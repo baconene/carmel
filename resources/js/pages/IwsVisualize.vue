@@ -1,31 +1,25 @@
 <script setup lang="ts">
 import { Head } from '@inertiajs/vue3';
 import {
-    ChartBar,
     CheckCircle2,
+    ChevronDown,
+    ChevronRight,
     Copy,
     Download,
-    ChartGantt,
-    Table2,
+    ExternalLink,
+    Link2,
+    Loader2,
+    Play,
     XCircle,
 } from '@lucide/vue';
 import { computed, reactive, ref } from 'vue';
-import Breakdown from '@/components/iws/visualize/Breakdown.vue';
-import DataTable from '@/components/iws/visualize/DataTable.vue';
-import JsonTree from '@/components/iws/visualize/JsonTree.vue';
-import Timeline from '@/components/iws/visualize/Timeline.vue';
+import ResponseVisual from '@/components/iws/visualize/ResponseVisual.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-    badgeClass,
-    displayValue,
-    findCollections,
-    findLookups,
-    formatDate,
-    isLookup,
-    parseBody,
-    summaryFields,
-} from '@/lib/responseAnalysis';
+import { ApiError, useIwsApi } from '@/composables/useIwsApi';
+import { collectLinks } from '@/lib/iwsLinks';
+import type { ResponseLink } from '@/lib/iwsLinks';
+import { formatDate, parseBody } from '@/lib/responseAnalysis';
 import type { IwsRun } from '@/types/iws';
 
 type VisualRun = IwsRun & {
@@ -48,31 +42,14 @@ defineOptions({
     },
 });
 
-const contentType = computed(
-    () => props.run.response_headers?.['content-type'] ?? '',
-);
+const api = useIwsApi();
+
 const data = computed(() =>
-    parseBody(props.run.response_body, contentType.value),
+    parseBody(
+        props.run.response_body,
+        props.run.response_headers?.['content-type'] ?? '',
+    ),
 );
-const collections = computed(() => findCollections(data.value));
-const lookups = computed(() => findLookups(collections.value));
-const summary = computed(() => summaryFields(data.value));
-
-// lookup lists (code + description) are shown as the meaning of codes, not as data
-const dataCollections = computed(() => {
-    const main = collections.value.filter((c) => !isLookup(c));
-
-    return main.length ? main : collections.value;
-});
-
-type View = 'timeline' | 'table' | 'breakdown';
-const views = reactive<Record<string, View>>({});
-
-function viewFor(path: string): View {
-    const c = dataCollections.value.find((x) => x.path === path);
-
-    return views[path] ?? (c?.dateColumn ? 'timeline' : 'table');
-}
 
 const title = computed(
     () =>
@@ -80,15 +57,13 @@ const title = computed(
         `${props.run.http_method} ${props.run.url.split('?')[0].split('/').slice(-2).join('/')}`,
 );
 
-const statusClass = computed(() => {
-    const s = props.run.status_code;
-
+function statusClass(s: number | null | undefined): string {
     if (!s) {
         return 'bg-slate-500';
     }
 
     return s < 300 ? 'bg-emerald-600' : s < 500 ? 'bg-amber-600' : 'bg-red-600';
-});
+}
 
 const copied = ref(false);
 async function copyJson() {
@@ -118,8 +93,60 @@ function download() {
     URL.revokeObjectURL(a.href);
 }
 
-function label(path: string): string {
-    return path.split('.').pop() ?? path;
+// ---- links in the response: call the GET ones and show what they return ----
+const links = computed<ResponseLink[]>(() => [
+    ...collectLinks(props.run.response_body ?? '').values(),
+]);
+const getLinks = computed(() => links.value.filter((l) => l.method === 'GET'));
+
+type Followed = {
+    loading: boolean;
+    run: IwsRun | null;
+    error: string;
+    open: boolean;
+};
+const followed = reactive<Record<string, Followed>>({});
+const callingAll = ref(false);
+
+function linkName(link: ResponseLink): string {
+    return (
+        link.rel ??
+        link.href.split('?')[0].split('/').filter(Boolean).pop() ??
+        link.href
+    );
+}
+
+async function call(link: ResponseLink) {
+    followed[link.href] = { loading: true, run: null, error: '', open: true };
+
+    try {
+        followed[link.href].run = await api.followLink(props.run.id, link.href);
+    } catch (e) {
+        followed[link.href].error =
+            e instanceof ApiError ? e.message : 'The call failed.';
+    } finally {
+        followed[link.href].loading = false;
+    }
+}
+
+// one at a time, so CCS isn't hit with a burst of requests
+async function callAll() {
+    callingAll.value = true;
+
+    try {
+        for (const link of getLinks.value) {
+            await call(link);
+        }
+    } finally {
+        callingAll.value = false;
+    }
+}
+
+function followedData(f: Followed): unknown {
+    return parseBody(
+        f.run?.response_body,
+        f.run?.response_headers?.['content-type'] ?? '',
+    );
 }
 </script>
 
@@ -138,7 +165,12 @@ function label(path: string): string {
                 >
             </div>
             <div class="flex flex-wrap items-center gap-2 text-xs">
-                <Badge :class="[statusClass, 'border-transparent text-white']">
+                <Badge
+                    :class="[
+                        statusClass(run.status_code),
+                        'border-transparent text-white',
+                    ]"
+                >
                     {{ run.status_code ?? 'No response' }}
                 </Badge>
                 <Badge
@@ -199,129 +231,175 @@ function label(path: string): string {
             </template>
         </div>
 
-        <template v-else>
-            <!-- single values (accountId, totals, flags) -->
-            <section
-                v-if="summary.length"
-                class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4"
-            >
-                <div
-                    v-for="f in summary"
-                    :key="f.path"
-                    class="rounded-lg border bg-card px-3 py-2"
+        <ResponseVisual v-else :data="data" />
+
+        <!-- links in the response: call the GET ones and visualize their responses -->
+        <section
+            v-if="links.length"
+            class="space-y-3 rounded-lg border bg-card p-4"
+        >
+            <div class="flex flex-wrap items-center gap-2">
+                <h2 class="flex items-center gap-1.5 font-medium">
+                    <Link2 class="size-4" /> Links in this response
+                </h2>
+                <span class="text-xs text-muted-foreground"
+                    >{{ links.length }} · {{ getLinks.length }} GET</span
                 >
+                <Button
+                    v-if="getLinks.length"
+                    size="sm"
+                    class="ml-auto"
+                    :disabled="callingAll"
+                    @click="callAll"
+                >
+                    <Loader2 v-if="callingAll" class="animate-spin" />
+                    <Play v-else />
+                    Call all GET links
+                </Button>
+            </div>
+            <p class="text-xs text-muted-foreground">
+                Calls go to {{ run.environment?.name ?? 'this environment' }}
+                with its saved login and are kept in History. Only GET links are
+                called; open others in the tester to send them with a body.
+            </p>
+
+            <ul class="space-y-3">
+                <li
+                    v-for="link in links"
+                    :key="link.href"
+                    class="rounded-md border"
+                >
+                    <div class="flex flex-wrap items-center gap-2 px-3 py-2">
+                        <button
+                            v-if="
+                                followed[link.href]?.run ||
+                                followed[link.href]?.error
+                            "
+                            type="button"
+                            class="text-muted-foreground"
+                            :aria-label="
+                                followed[link.href].open
+                                    ? 'Hide response'
+                                    : 'Show response'
+                            "
+                            @click="
+                                followed[link.href].open =
+                                    !followed[link.href].open
+                            "
+                        >
+                            <ChevronDown
+                                v-if="followed[link.href].open"
+                                class="size-4"
+                            />
+                            <ChevronRight v-else class="size-4" />
+                        </button>
+                        <span class="font-medium">{{ linkName(link) }}</span>
+                        <Badge
+                            variant="outline"
+                            class="font-mono text-[10px]"
+                            >{{ link.method }}</Badge
+                        >
+                        <template v-if="followed[link.href]?.run">
+                            <Badge
+                                :class="[
+                                    statusClass(
+                                        followed[link.href].run!.status_code,
+                                    ),
+                                    'border-transparent text-white',
+                                ]"
+                                >{{
+                                    followed[link.href].run!.status_code ??
+                                    'No response'
+                                }}</Badge
+                            >
+                            <span class="text-xs text-muted-foreground"
+                                >{{
+                                    followed[link.href].run!.duration_ms
+                                }}
+                                ms</span
+                            >
+                        </template>
+                        <div class="ml-auto flex gap-1">
+                            <Button
+                                v-if="followed[link.href]?.run"
+                                as="a"
+                                :href="`/tools/iws-tester/runs/${followed[link.href].run!.id}/visualize`"
+                                target="_blank"
+                                rel="noopener"
+                                variant="ghost"
+                                size="sm"
+                                title="Open this response in its own tab"
+                                ><ExternalLink /> Open</Button
+                            >
+                            <Button
+                                v-if="link.method === 'GET'"
+                                variant="outline"
+                                size="sm"
+                                :disabled="followed[link.href]?.loading"
+                                @click="call(link)"
+                            >
+                                <Loader2
+                                    v-if="followed[link.href]?.loading"
+                                    class="animate-spin"
+                                />
+                                <Play v-else />
+                                {{
+                                    followed[link.href]?.run
+                                        ? 'Call again'
+                                        : 'Call'
+                                }}
+                            </Button>
+                        </div>
+                    </div>
+                    <p
+                        class="truncate px-3 pb-2 font-mono text-[11px] text-muted-foreground"
+                        :title="link.href"
+                    >
+                        {{ link.href }}
+                    </p>
+
                     <div
-                        class="truncate text-[11px] text-muted-foreground"
-                        :title="f.path"
+                        v-if="
+                            followed[link.href]?.open &&
+                            (followed[link.href].run ||
+                                followed[link.href].error)
+                        "
+                        class="space-y-3 border-t p-3"
                     >
-                        {{ f.path }}
-                    </div>
-                    <div
-                        class="truncate text-sm font-medium"
-                        :title="String(f.value)"
-                    >
-                        {{ displayValue(f.value, lookups) || '—' }}
-                    </div>
-                </div>
-            </section>
-
-            <!-- every list in the response -->
-            <section
-                v-for="c in dataCollections"
-                :key="c.path"
-                class="space-y-3 rounded-lg border bg-card p-4"
-            >
-                <div class="flex flex-wrap items-center gap-2">
-                    <h2 class="font-medium" :title="c.path">
-                        {{ label(c.path) }}
-                    </h2>
-                    <span class="text-xs text-muted-foreground"
-                        >{{ c.rows.length }} row{{
-                            c.rows.length === 1 ? '' : 's'
-                        }}</span
-                    >
-                    <span
-                        v-if="c.path.includes('.')"
-                        class="font-mono text-[11px] text-muted-foreground"
-                        >{{ c.path }}</span
-                    >
-                    <div class="ml-auto flex rounded-md border p-0.5">
-                        <Button
-                            v-if="c.dateColumn"
-                            size="sm"
-                            :variant="
-                                viewFor(c.path) === 'timeline'
-                                    ? 'secondary'
-                                    : 'ghost'
+                        <p
+                            v-if="
+                                followed[link.href].error ||
+                                followed[link.href].run?.error
                             "
-                            class="h-7"
-                            @click="views[c.path] = 'timeline'"
-                            ><ChartGantt /> Timeline</Button
+                            class="rounded-md bg-red-50 px-3 py-2 text-xs text-red-800 dark:bg-red-950/40 dark:text-red-200"
                         >
-                        <Button
-                            size="sm"
-                            :variant="
-                                viewFor(c.path) === 'table'
-                                    ? 'secondary'
-                                    : 'ghost'
-                            "
-                            class="h-7"
-                            @click="views[c.path] = 'table'"
-                            ><Table2 /> Table</Button
-                        >
-                        <Button
-                            v-if="c.categoryColumns.length"
-                            size="sm"
-                            :variant="
-                                viewFor(c.path) === 'breakdown'
-                                    ? 'secondary'
-                                    : 'ghost'
-                            "
-                            class="h-7"
-                            @click="views[c.path] = 'breakdown'"
-                            ><ChartBar /> Breakdown</Button
-                        >
+                            {{
+                                followed[link.href].error ||
+                                followed[link.href].run?.error
+                            }}
+                        </p>
+                        <template v-if="followed[link.href].run">
+                            <ResponseVisual
+                                v-if="
+                                    followedData(followed[link.href]) !== null
+                                "
+                                :data="followedData(followed[link.href])"
+                            />
+                            <pre
+                                v-else-if="
+                                    followed[link.href].run!.response_body
+                                "
+                                class="max-h-80 overflow-auto font-mono text-xs break-all whitespace-pre-wrap"
+                                >{{
+                                    followed[link.href].run!.response_body
+                                }}</pre>
+                            <p v-else class="text-xs text-muted-foreground">
+                                Empty response.
+                            </p>
+                        </template>
                     </div>
-                </div>
-
-                <Timeline
-                    v-if="viewFor(c.path) === 'timeline'"
-                    :collection="c"
-                    :lookups="lookups"
-                />
-                <Breakdown
-                    v-else-if="viewFor(c.path) === 'breakdown'"
-                    :collection="c"
-                    :lookups="lookups"
-                />
-                <DataTable v-else :collection="c" :lookups="lookups" />
-            </section>
-
-            <!-- code meanings found in the response (e.g. interactionTypes) -->
-            <section
-                v-if="lookups.size"
-                class="space-y-2 rounded-lg border bg-card p-4"
-            >
-                <h2 class="text-sm font-medium">Codes in this response</h2>
-                <div class="flex flex-wrap gap-1.5">
-                    <span
-                        v-for="[code, meaning] in lookups"
-                        :key="code"
-                        class="rounded px-1.5 py-0.5 text-[11px]"
-                        :class="badgeClass(code)"
-                        >{{ code }} · {{ meaning }}</span
-                    >
-                </div>
-            </section>
-
-            <details class="rounded-lg border bg-card p-4">
-                <summary class="cursor-pointer text-sm font-medium">
-                    Full response (tree)
-                </summary>
-                <div class="mt-3 overflow-x-auto">
-                    <JsonTree :value="data" />
-                </div>
-            </details>
-        </template>
+                </li>
+            </ul>
+        </section>
     </div>
 </template>

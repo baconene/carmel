@@ -47,6 +47,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('preview', 'preview')->name('preview');
             Route::get('runs', 'runs')->name('runs');
             Route::get('runs/{run}', 'showRun')->name('runs.show');
+            Route::post('runs/{run}/follow', 'followLink')->name('runs.follow');
 
             Route::get('export/postman/collection', 'exportCollection')->name('export.collection');
             Route::get('export/postman/environments/{environment}', 'exportEnvironment')->name('export.environment');

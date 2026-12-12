@@ -272,6 +272,92 @@ class IwsTesterController extends Controller
         ));
     }
 
+    /**
+     * Call a link found in a run's response (GET only), against the same
+     * environment, and record it as a new run. Only links on that
+     * environment's own CCS (relative, or same host under its base URL) are
+     * followed, so the OUAF credentials never go to another host.
+     */
+    public function followLink(Request $request, IwsTestRun $run): JsonResponse
+    {
+        $validated = $request->validate([
+            'href' => ['required', 'string', 'max:2000'],
+        ]);
+
+        $environment = $run->environment ?? Environment::current($request->user());
+        if (! $environment) {
+            return response()->json(['message' => 'No environment to call the link on.'], 422);
+        }
+
+        $target = $this->linkTarget($validated['href'], $environment->base_url);
+        if (is_string($target)) {
+            return response()->json(['message' => $target, 'errors' => ['href' => [$target]]], 422);
+        }
+        [$path, $query] = $target;
+
+        // a throwaway service whose path is the link's path; the run isn't tied to a test case
+        $service = new IwsService(['url_style' => 'custom', 'custom_path' => $path]);
+
+        $followed = $this->runner->run(
+            $service,
+            [
+                'http_method' => 'GET',
+                'operation_uri' => '',
+                'query_params' => $query,
+                'assertions' => [['type' => 'status', 'expected' => '200']],
+            ],
+            $environment,
+            null,
+            $request->user()?->id,
+        );
+
+        return response()->json($followed->load('environment:id,name'));
+    }
+
+    /**
+     * Path (relative to the environment base URL) and query of a link, or an
+     * error message when the link points somewhere else.
+     *
+     * @return array{0: string, 1: array<string, string>}|string
+     */
+    private function linkTarget(string $href, string $baseUrl): array|string
+    {
+        $href = trim($href);
+        $parts = parse_url($href);
+        if ($parts === false) {
+            return 'That link is not a valid URL.';
+        }
+
+        $base = parse_url($baseUrl) ?: [];
+        $basePath = '/'.trim((string) ($base['path'] ?? ''), '/');
+
+        if (isset($parts['scheme']) || isset($parts['host'])) {
+            $sameHost = strcasecmp((string) ($parts['host'] ?? ''), (string) ($base['host'] ?? '')) === 0
+                && ($parts['port'] ?? null) === ($base['port'] ?? null);
+            if (! $sameHost) {
+                return 'Only links on this environment\'s CCS host are called.';
+            }
+        }
+
+        $path = '/'.ltrim(rawurldecode((string) ($parts['path'] ?? '')), '/');
+        if (preg_match('#(^|/)\.\.?(/|$)#', $path)) {
+            return 'Links with "." or ".." segments are not called.';
+        }
+
+        // links may carry the base path (/TENANT/DOMAIN/ccs/rest/...) or start at /rest/...
+        if ($basePath !== '/' && str_starts_with($path.'/', $basePath.'/')) {
+            $path = substr($path, strlen($basePath)) ?: '/';
+        } elseif (isset($parts['host'])) {
+            return 'Only links under this environment\'s base URL are called.';
+        }
+
+        $query = [];
+        parse_str((string) ($parts['query'] ?? ''), $query);
+        $query = array_map(fn ($v) => is_scalar($v) ? (string) $v : '', array_filter($query, 'is_scalar'));
+
+        return [$path, $query];
+    }
+
     /** Full-page visual view of one run's response (Tester > Visualize). */
     public function visualize(IwsTestRun $run): InertiaResponse
     {
