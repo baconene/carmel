@@ -564,7 +564,9 @@ async function importSpec(event: Event) {
     importing.value = true;
 
     try {
-        const result = await api.importOpenApi(await file.text());
+        // some phones save text files with a byte-order mark, which breaks JSON parsing
+        const text = (await file.text()).replace(/^\uFEFF/, '');
+        const result = await api.importOpenApi(text);
         onServiceSaved(result.service);
         environments.value = result.environments;
         notice.value = '';
@@ -958,10 +960,12 @@ const textareaClass =
                             ><Plus /> IWS</Button
                         >
                     </div>
+                    <!-- no accept filter: Android pickers filter by MIME type and
+                         grey out .json files saved as text/plain or octet-stream;
+                         the server rejects anything that isn't valid JSON -->
                     <input
                         ref="importInput"
                         type="file"
-                        accept=".json,application/json"
                         class="hidden"
                         aria-label="OpenAPI file"
                         @change="importSpec"
