@@ -351,9 +351,14 @@ class IwsTesterController extends Controller
             return 'Only links under this environment\'s base URL are called.';
         }
 
+        $raw = [];
+        parse_str((string) ($parts['query'] ?? ''), $raw);
         $query = [];
-        parse_str((string) ($parts['query'] ?? ''), $query);
-        $query = array_map(fn ($v) => is_scalar($v) ? (string) $v : '', array_filter($query, 'is_scalar'));
+        foreach ($raw as $key => $value) {
+            if (is_string($value)) {
+                $query[(string) $key] = $value;
+            }
+        }
 
         return [$path, $query];
     }
