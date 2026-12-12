@@ -8,7 +8,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        if (!Schema::hasTable('tools')) {
+        if (! Schema::hasTable('tools')) {
             Schema::create('tools', function (Blueprint $table) {
                 $table->id();
                 $table->string('name')->unique();

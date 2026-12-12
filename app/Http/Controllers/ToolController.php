@@ -13,7 +13,7 @@ class ToolController extends Controller
             ->orderBy('order')
             ->orderBy('name')
             ->get()
-            ->map(fn($tool) => [
+            ->map(fn ($tool) => [
                 'id' => $tool->id,
                 'name' => $tool->name,
                 'slug' => $tool->slug,
@@ -37,7 +37,7 @@ class ToolController extends Controller
             ->orderBy('order')
             ->orderBy('name')
             ->get()
-            ->map(fn($tool) => [
+            ->map(fn ($tool) => [
                 'id' => $tool->id,
                 'name' => $tool->name,
                 'slug' => $tool->slug,
