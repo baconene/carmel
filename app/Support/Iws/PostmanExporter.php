@@ -14,7 +14,7 @@ class PostmanExporter
     public const SCHEMA = 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json';
 
     /**
-     * @param  list<array{in_svc_name: string, description?: string|null, path: string, test_cases: list<array<string, mixed>>}>  $services
+     * @param  array<int, array<string, mixed>>  $services  each: in_svc_name, description?, path, test_cases (list of test-case arrays)
      * @param  array<string, string>  $collectionVariables
      * @return array<string, mixed>
      */
@@ -87,7 +87,7 @@ class PostmanExporter
     }
 
     /**
-     * @param  array{name: string, base_url: string, username?: string|null, variables?: array<string, string>|null, is_production?: bool}  $environment
+     * @param  array<string, mixed>  $environment  name, base_url, username?, variables?, is_production?
      * @return array<string, mixed>
      */
     public static function environment(array $environment): array
@@ -210,7 +210,7 @@ class PostmanExporter
     }
 
     /**
-     * @param  list<array<string, mixed>>  $assertions
+     * @param  array<mixed>  $assertions
      * @return list<string>
      */
     public static function testScript(array $assertions): array

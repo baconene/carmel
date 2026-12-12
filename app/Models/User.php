@@ -50,7 +50,11 @@ class User extends Authenticatable implements PasskeyUser
         ];
     }
 
-    /** The environment this user chose in the header (see Environment::current()). */
+    /**
+     * The environment this user chose in the header (see Environment::current()).
+     *
+     * @return BelongsTo<Environment, $this>
+     */
     public function activeEnvironment(): BelongsTo
     {
         return $this->belongsTo(Environment::class, 'active_environment_id');

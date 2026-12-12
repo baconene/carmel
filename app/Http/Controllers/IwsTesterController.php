@@ -132,8 +132,8 @@ class IwsTesterController extends Controller
         ]);
 
         $definition = validator($validated['definition'], $this->testCaseRules(false))->validate();
-        $environment = Environment::findOrFail($validated['environment_id']);
-        $testCase = isset($validated['test_case_id']) ? IwsTestCase::find($validated['test_case_id']) : null;
+        $environment = Environment::findOrFail((int) $validated['environment_id']);
+        $testCase = isset($validated['test_case_id']) ? IwsTestCase::find((int) $validated['test_case_id']) : null;
 
         // the saved flag counts too, so unticking it in the editor can't skip the guard
         $mutating = ! empty($definition['is_mutating']) || (bool) $testCase?->is_mutating;
@@ -145,7 +145,7 @@ class IwsTesterController extends Controller
         }
 
         $run = $this->runner->run(
-            IwsService::findOrFail($validated['service_id']),
+            IwsService::findOrFail((int) $validated['service_id']),
             $definition,
             $environment,
             $testCase,
@@ -161,7 +161,7 @@ class IwsTesterController extends Controller
         $validated = $request->validate([
             'environment_id' => ['required', 'integer', 'exists:environments,id'],
         ]);
-        $environment = Environment::findOrFail($validated['environment_id']);
+        $environment = Environment::findOrFail((int) $validated['environment_id']);
 
         // never run write operations against production in a bulk run
         [$skipped, $cases] = $service->testCases->partition(
@@ -251,14 +251,14 @@ class IwsTesterController extends Controller
             'definition' => ['required', 'array'],
         ]);
 
-        $service = IwsService::findOrFail($validated['service_id']);
-        $env = isset($validated['environment_id']) ? Environment::find($validated['environment_id']) : null;
+        $service = IwsService::findOrFail((int) $validated['service_id']);
+        $env = isset($validated['environment_id']) ? Environment::find((int) $validated['environment_id']) : null;
 
         return response()->json(IwsRequestBuilder::build(
             $service->computedPath(),
             $validated['definition'],
             $env?->resolvedVariables() ?? [],
-            $env?->default_headers ?? [],
+            $env->default_headers ?? [],
         ));
     }
 

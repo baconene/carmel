@@ -22,16 +22,28 @@ class Tool extends Model
         'active' => 'boolean',
     ];
 
+    /**
+     * @param  Builder<Tool>  $query
+     * @return Builder<Tool>
+     */
     public function scopeActive(Builder $query): Builder
     {
         return $query->where('active', true);
     }
 
+    /**
+     * @param  Builder<Tool>  $query
+     * @return Builder<Tool>
+     */
     public function scopeByCategory(Builder $query, string $category): Builder
     {
         return $query->where('category', $category);
     }
 
+    /**
+     * @param  Builder<Tool>  $query
+     * @return Builder<Tool>
+     */
     public function scopeSearch(Builder $query, string $search): Builder
     {
         return $query->where('name', 'like', "%{$search}%")

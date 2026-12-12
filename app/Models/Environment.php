@@ -100,7 +100,12 @@ class Environment extends Model
         return static::query()->ordered()->first();
     }
 
-    /** Default first, then by name. */
+    /**
+     * Default first, then by name.
+     *
+     * @param  Builder<Environment>  $query
+     * @return Builder<Environment>
+     */
     public function scopeOrdered(Builder $query): Builder
     {
         return $query->orderByDesc('is_default')->orderBy('name');

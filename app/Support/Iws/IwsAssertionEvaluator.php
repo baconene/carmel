@@ -176,7 +176,8 @@ class IwsAssertionEvaluator
 
         $current = $data;
         foreach ($tokens as $token) {
-            $key = isset($token[1]) && $token[1] !== '' ? (int) $token[1] : $token[0];
+            // group 1 (an [index]) is only present when it matched
+            $key = isset($token[1]) ? (int) $token[1] : $token[0];
             if (! is_array($current) || ! array_key_exists($key, $current)) {
                 return [false, null];
             }
@@ -227,13 +228,13 @@ class IwsAssertionEvaluator
             return [false, null, "Element <{$element}> not found"];
         }
 
-        $actual = trim((string) $nodes->item(0)?->textContent);
+        $actual = trim((string) $nodes->item(0)?->nodeValue);
         if ($expected === null) {
             return [true, $actual, "Element <{$element}> found"];
         }
 
         foreach ($nodes as $node) {
-            if (trim($node->textContent) === $expected) {
+            if (trim((string) $node->nodeValue) === $expected) {
                 return [true, $expected, "<{$element}> = {$expected}"];
             }
         }

@@ -82,7 +82,7 @@ class EnvironmentController extends Controller
         $request->user()->forceFill(['active_environment_id' => $validated['environment_id']])->save();
 
         if ($request->wantsJson() && ! $request->header('X-Inertia')) {
-            return response()->json(Environment::findOrFail($validated['environment_id'])->summary());
+            return response()->json(Environment::findOrFail((int) $validated['environment_id'])->summary());
         }
 
         return back();

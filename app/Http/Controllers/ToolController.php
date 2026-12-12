@@ -4,10 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\Tool;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 
 class ToolController extends Controller
 {
-    public function index()
+    /** @return Collection<int, array<string, mixed>> */
+    public function index(): Collection
     {
         return Tool::active()
             ->orderBy('order')
@@ -24,7 +26,8 @@ class ToolController extends Controller
             ]);
     }
 
-    public function search(Request $request)
+    /** @return Collection<int, array<string, mixed>> */
+    public function search(Request $request): Collection
     {
         $query = $request->input('q', '');
 
@@ -48,7 +51,7 @@ class ToolController extends Controller
             ]);
     }
 
-    public function store(Request $request)
+    public function store(Request $request): Tool
     {
         $validated = $request->validate([
             'name' => 'required|string|unique:tools',
