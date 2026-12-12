@@ -372,8 +372,10 @@ class IwsTesterTest extends TestCase
             ->assertOk()
             ->assertJsonPath('info.schema', 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json')
             ->assertJsonPath('auth.type', 'basic')
-            ->assertJsonPath('item.0.name', 'CM-MyAccounts')
-            ->assertJsonCount(14, 'item.0.item')
+            ->assertJsonPath('item.0.name', 'C1-CustomerActivityHistory')
+            ->assertJsonCount(4, 'item.0.item')
+            ->assertJsonPath('item.1.name', 'CM-MyAccounts')
+            ->assertJsonCount(14, 'item.1.item')
             ->json();
 
         $environment = $this->getJson(self::API."/export/postman/environments/{$env->id}?inline=1")->assertOk()->json();
