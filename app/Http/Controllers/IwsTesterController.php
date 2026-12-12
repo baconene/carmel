@@ -290,7 +290,7 @@ class IwsTesterController extends Controller
             'href' => ['required', 'string', 'max:2000'],
             'method' => ['nullable', Rule::in(['GET', 'POST'])],
             'fields' => ['nullable', 'array'],
-            'fields.*' => ['nullable', 'scalar'],
+            'fields.*' => ['nullable', 'string', 'max:2000'],
         ]);
         $method = $validated['method'] ?? 'GET';
 
