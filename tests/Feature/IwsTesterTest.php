@@ -193,6 +193,68 @@ class IwsTesterTest extends TestCase
         Http::assertSent(fn (Request $r) => $r->url() === 'https://ccs.test/T/D/ccs/rest/apis/cm/customers/accounts/payments');
     }
 
+    public function test_follow_post_link_sends_input_from_the_parent_run_plus_link_fields(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $env = $this->env(['base_url' => 'https://ccs.test/T/D/ccs']);
+        $run = $this->runOn($env);
+        $run->update(['request_body' => '{"input":{"accountId":"1589809888","startDt":""}}']);
+        Http::fake(['ccs.test/*' => Http::response(['output' => ['paymentData' => []]], 200)]);
+
+        $followed = $this->postJson(self::API."/runs/{$run->id}/follow", [
+            'href' => '/rest/apis/cm/customers/accounts/payments',
+            'method' => 'POST',
+            'fields' => ['billId' => '651909230071'],
+        ])->assertOk()->assertJsonPath('http_method', 'POST')->json();
+
+        Http::assertSent(fn (Request $r) => $r->method() === 'POST'
+            && $r->url() === 'https://ccs.test/T/D/ccs/rest/apis/cm/customers/accounts/payments'
+            && $r->data() === ['input' => ['billId' => '651909230071', 'accountId' => '1589809888']]);
+
+        // a POST link followed from that result inherits the same input
+        $this->postJson(self::API."/runs/{$followed['id']}/follow", [
+            'href' => '/rest/apis/cm/customers/accounts/getLinkedAccounts',
+            'method' => 'POST',
+        ])->assertOk();
+        Http::assertSent(fn (Request $r) => str_ends_with($r->url(), '/getLinkedAccounts')
+            && ($r->data()['input']['accountId'] ?? null) === '1589809888');
+    }
+
+    public function test_follow_post_link_takes_input_from_a_get_runs_query(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $env = $this->env(['base_url' => 'https://ccs.test/T/D/ccs']);
+        $run = IwsTestRun::create([
+            'iws_environment_id' => $env->id,
+            'http_method' => 'GET',
+            'url' => 'https://ccs.test/T/D/ccs/rest/apis/cm/customers/accounts/getAccountBills?accountId=42',
+            'passed' => true,
+        ]);
+        Http::fake(['ccs.test/*' => Http::response('{}', 200)]);
+
+        $this->postJson(self::API."/runs/{$run->id}/follow", [
+            'href' => '/rest/apis/cm/customers/accounts/payments', 'method' => 'POST',
+        ])->assertOk();
+
+        Http::assertSent(fn (Request $r) => $r->data() === ['input' => ['accountId' => '42']]);
+    }
+
+    public function test_follow_link_refuses_operations_that_write(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $run = $this->runOn($this->env(['base_url' => 'https://ccs.test/T/D/ccs']));
+        Http::fake();
+
+        $this->postJson(self::API."/runs/{$run->id}/follow", [
+            'href' => '/rest/apis/cm/customers/accounts/updateEmailAfterLink', 'method' => 'POST',
+        ])->assertStatus(422);
+        $this->postJson(self::API."/runs/{$run->id}/follow", [
+            'href' => '/rest/apis/cm/customers/accounts/payments', 'method' => 'DELETE',
+        ])->assertStatus(422);
+
+        Http::assertNothingSent();
+    }
+
     public function test_follow_link_never_sends_credentials_to_another_host(): void
     {
         $this->actingAs(User::factory()->create());

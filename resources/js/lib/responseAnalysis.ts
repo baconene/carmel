@@ -236,7 +236,16 @@ function describe(path: string, rows: Row[]): Collection {
             (v) => typeof v === 'string' || typeof v === 'boolean',
         );
 
-        if (values.length < 2) {
+        // dates and nested lists/objects ("[2 items]", "{…}") are not categories
+        if (
+            values.length < 2 ||
+            values.some(
+                (v) =>
+                    isDateLike(v) ||
+                    (typeof v === 'string' &&
+                        /^\[\d+ items?\]$|^\{…\}$/.test(v)),
+            )
+        ) {
             return false;
         }
 

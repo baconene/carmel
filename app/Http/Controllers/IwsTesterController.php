@@ -273,16 +273,26 @@ class IwsTesterController extends Controller
     }
 
     /**
-     * Call a link found in a run's response (GET only), against the same
-     * environment, and record it as a new run. Only links on that
-     * environment's own CCS (relative, or same host under its base URL) are
-     * followed, so the OUAF credentials never go to another host.
+     * Call a link found in a run's response against the same environment and
+     * record it as a new run. Only links on that environment's own CCS
+     * (relative, or same host under its base URL) are followed, so the OUAF
+     * credentials never go to another host.
+     *
+     * GET links are called as they are. POST links follow the CCS REST
+     * convention of an {"input": {...}} body: the input of the run the link
+     * came from (its body input, or its query parameters) plus the link's own
+     * id fields, so e.g. a payments link inherits the accountId. Operations
+     * whose name says they write (update, delete, …) are refused.
      */
     public function followLink(Request $request, IwsTestRun $run): JsonResponse
     {
         $validated = $request->validate([
             'href' => ['required', 'string', 'max:2000'],
+            'method' => ['nullable', Rule::in(['GET', 'POST'])],
+            'fields' => ['nullable', 'array'],
+            'fields.*' => ['nullable', 'scalar'],
         ]);
+        $method = $validated['method'] ?? 'GET';
 
         $environment = $run->environment ?? Environment::current($request->user());
         if (! $environment) {
@@ -295,15 +305,30 @@ class IwsTesterController extends Controller
         }
         [$path, $query] = $target;
 
+        $operation = (string) Str::of($path)->rtrim('/')->afterLast('/');
+        if (OpenApiImporter::isMutating($operation)) {
+            $message = "{$operation} writes data, so it isn't called from here. Open it in the tester to send it on purpose.";
+
+            return response()->json(['message' => $message, 'errors' => ['href' => [$message]]], 422);
+        }
+
+        $body = null;
+        if ($method === 'POST') {
+            $fields = array_map(fn ($v) => (string) $v, array_filter((array) ($validated['fields'] ?? []), fn ($v) => $v !== null && $v !== ''));
+            $body = json_encode(['input' => ($fields + $this->inputOf($run)) ?: new \stdClass], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+        }
+
         // a throwaway service whose path is the link's path; the run isn't tied to a test case
         $service = new IwsService(['url_style' => 'custom', 'custom_path' => $path]);
 
         $followed = $this->runner->run(
             $service,
             [
-                'http_method' => 'GET',
+                'http_method' => $method,
                 'operation_uri' => '',
                 'query_params' => $query,
+                'content_type' => $body !== null ? 'application/json' : null,
+                'body' => $body,
                 'assertions' => [['type' => 'status', 'expected' => '200']],
             ],
             $environment,
@@ -312,6 +337,32 @@ class IwsTesterController extends Controller
         );
 
         return response()->json($followed->load('environment:id,name'));
+    }
+
+    /**
+     * The scalar input a run was called with: its JSON body's "input" group,
+     * else its query parameters. Passed on to POST links followed from it.
+     *
+     * @return array<string, string>
+     */
+    private function inputOf(IwsTestRun $run): array
+    {
+        $source = [];
+        $decoded = json_decode((string) $run->request_body, true);
+        if (is_array($decoded) && is_array($decoded['input'] ?? null)) {
+            $source = $decoded['input'];
+        } else {
+            parse_str((string) parse_url($run->url, PHP_URL_QUERY), $source);
+        }
+
+        $input = [];
+        foreach ($source as $key => $value) {
+            if (is_scalar($value) && (string) $value !== '') {
+                $input[(string) $key] = (string) $value;
+            }
+        }
+
+        return $input;
     }
 
     /**

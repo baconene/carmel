@@ -79,7 +79,7 @@ function title(row: Record<string, unknown>): string {
     <ol v-else class="space-y-6">
         <li v-for="[day, items] in groups" :key="day">
             <div
-                class="sticky top-0 z-10 mb-2 bg-background/95 py-1 text-xs font-semibold text-muted-foreground backdrop-blur"
+                class="mb-2 border-b pb-1 text-xs font-semibold text-muted-foreground"
             >
                 {{ day }}
             </div>
