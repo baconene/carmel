@@ -206,6 +206,11 @@ const edges = computed(() =>
                 id: n.id,
                 d: `M ${x1} ${y1} C ${x1 + c} ${y1}, ${x2 - c} ${y2}, ${x2} ${y2}`,
                 status: statusOf(n),
+                // HTTP method, drawn just above the flat end of the line,
+                // where sibling lines are a card apart
+                method: (n.link?.method ?? '').toUpperCase(),
+                labelX: x2 - c / 2,
+                labelY: y2 - 6,
             };
         }),
 );
@@ -505,6 +510,15 @@ const STROKE: Record<string, string> = {
     bad: 'stroke-red-500',
     blocked: 'stroke-muted-foreground/25',
 };
+const FILL: Record<string, string> = {
+    root: 'fill-primary',
+    idle: 'fill-muted-foreground',
+    loading: 'fill-sky-500',
+    ok: 'fill-emerald-500',
+    warn: 'fill-amber-500',
+    bad: 'fill-red-500',
+    blocked: 'fill-muted-foreground/60',
+};
 </script>
 
 <template>
@@ -611,6 +625,21 @@ const STROKE: Record<string, string> = {
                                     : undefined
                             "
                         />
+                        <template v-for="e in edges" :key="`m-${e.id}`">
+                            <text
+                                v-if="e.method"
+                                :x="e.labelX"
+                                :y="e.labelY"
+                                text-anchor="middle"
+                                class="stroke-card font-mono text-[10px] font-semibold"
+                                :class="FILL[e.status]"
+                                stroke-width="4"
+                                paint-order="stroke"
+                                stroke-linejoin="round"
+                            >
+                                {{ e.method }}
+                            </text>
+                        </template>
                     </svg>
 
                     <div
