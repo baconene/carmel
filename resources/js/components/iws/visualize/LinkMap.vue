@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+    ChevronDown,
     ExternalLink,
     Loader2,
     Maximize2,
@@ -9,6 +10,7 @@ import {
     Play,
     Plus,
     Scan,
+    Timer,
     X,
 } from '@lucide/vue';
 import {
@@ -23,6 +25,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { isCallable, linkLabel, useLinkTree } from '@/composables/useLinkTree';
 import type { LinkNode } from '@/composables/useLinkTree';
+import { formatBytes, formatMs, linkTreeStats } from '@/lib/linkTreeStats';
 import {
     displayValue,
     findCollections,
@@ -223,6 +226,12 @@ const counts = computed(() => {
         called: all.filter((n) => n.run).length,
     };
 });
+
+// ---- response statistics (top-left panel) ------------------------------------
+const stats = computed(() =>
+    linkTreeStats(tree.nodes, (n) => (n.link ? isCallable(n.link) : false)),
+);
+const showStats = ref(true);
 
 // ---- pan & zoom ------------------------------------------------------------
 const viewport = ref<HTMLElement | null>(null);
@@ -716,6 +725,123 @@ const FILL: Record<string, string> = {
                         </ul>
                     </div>
                 </div>
+            </div>
+
+            <!-- response statistics: what an integration waits for -->
+            <div
+                class="absolute top-2 left-2 z-10 w-[17.5rem] max-w-[calc(100%-1rem)] rounded-lg border bg-background/95 text-xs shadow-lg backdrop-blur"
+            >
+                <button
+                    type="button"
+                    class="flex w-full items-center gap-2 px-3 py-2 text-left"
+                    :aria-expanded="showStats"
+                    @click="showStats = !showStats"
+                >
+                    <Timer class="size-3.5 shrink-0 text-muted-foreground" />
+                    <span class="font-medium">Response stats</span>
+                    <span
+                        class="ml-auto font-mono text-muted-foreground tabular-nums"
+                        :title="'Slowest drill-down path'"
+                        >{{ formatMs(stats.path.ms) }}</span
+                    >
+                    <ChevronDown
+                        class="size-3.5 shrink-0 text-muted-foreground transition-transform"
+                        :class="showStats ? 'rotate-180' : ''"
+                    />
+                </button>
+                <dl
+                    v-if="showStats"
+                    class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5 border-t px-3 py-2"
+                >
+                    <dt class="text-muted-foreground">First call</dt>
+                    <dd class="text-right font-mono tabular-nums">
+                        {{ formatMs(stats.rootMs) }}
+                        <span class="text-muted-foreground"
+                            >· {{ formatBytes(stats.rootBytes) }}</span
+                        >
+                    </dd>
+
+                    <dt class="text-muted-foreground">Deepest drill-down</dt>
+                    <dd class="text-right font-mono font-semibold tabular-nums">
+                        {{ formatMs(stats.path.ms) }}
+                        <span class="font-normal text-muted-foreground"
+                            >· {{ stats.path.calls }} call{{
+                                stats.path.calls === 1 ? '' : 's'
+                            }}</span
+                        >
+                    </dd>
+                    <dd
+                        v-if="stats.path.calls > 1"
+                        class="col-span-2 -mt-1 truncate text-[11px] text-muted-foreground"
+                        :title="stats.path.names.join(' → ')"
+                    >
+                        {{ stats.path.names.join(' → ') }}
+                    </dd>
+
+                    <dt class="text-muted-foreground">All calls in a row</dt>
+                    <dd class="text-right font-mono tabular-nums">
+                        {{ formatMs(stats.sequentialMs) }}
+                        <span class="text-muted-foreground"
+                            >· {{ stats.called + 1 }}</span
+                        >
+                    </dd>
+
+                    <template v-if="stats.called">
+                        <dt class="text-muted-foreground">Link avg / p95</dt>
+                        <dd class="text-right font-mono tabular-nums">
+                            {{ formatMs(stats.avgMs) }} /
+                            {{ formatMs(stats.p95Ms) }}
+                        </dd>
+
+                        <dt class="text-muted-foreground">Slowest link</dt>
+                        <dd
+                            class="truncate text-right font-mono tabular-nums"
+                            :title="stats.slowest?.name"
+                        >
+                            {{ stats.slowest?.name }}
+                            {{ formatMs(stats.slowest?.ms ?? null) }}
+                        </dd>
+                    </template>
+
+                    <dt class="text-muted-foreground">Not called yet</dt>
+                    <dd class="text-right font-mono tabular-nums">
+                        {{ stats.pending }}
+                        <span
+                            v-if="
+                                stats.pending &&
+                                stats.pendingEstimateMs !== null
+                            "
+                            class="text-muted-foreground"
+                            >· ~{{ formatMs(stats.pendingEstimateMs) }}</span
+                        >
+                    </dd>
+
+                    <dt class="text-muted-foreground">Failed</dt>
+                    <dd
+                        class="text-right font-mono tabular-nums"
+                        :class="stats.failed ? 'text-red-500' : ''"
+                    >
+                        {{ stats.failed }} of {{ stats.called + 1 }}
+                    </dd>
+
+                    <dt class="text-muted-foreground">Data received</dt>
+                    <dd class="text-right font-mono tabular-nums">
+                        {{ formatBytes(stats.totalBytes) }}
+                    </dd>
+
+                    <dt class="text-muted-foreground">Depth reached</dt>
+                    <dd class="text-right font-mono tabular-nums">
+                        {{ stats.maxDepth }}
+                    </dd>
+
+                    <dd
+                        class="col-span-2 border-t pt-1.5 text-[11px] leading-snug text-muted-foreground"
+                    >
+                        Deepest drill-down is the slowest chain from the first
+                        call: each call must finish before its links exist.
+                        Times are this tool's round trips.
+                    </dd>
+                </dl>
             </div>
 
             <!-- what you can do with the tapped card -->
