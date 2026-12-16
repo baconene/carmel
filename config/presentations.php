@@ -32,5 +32,11 @@ return [
             'summary' => 'Design revision 2 for splitting the CM-MyAccounts accountsAndServices IWS into a slim summary with links to smaller operations, with the service script drafts. For review before build.',
             'public' => true,
         ],
+        'acar-1421-landlord-premise-defect' => [
+            'title' => 'Landlord premise defect',
+            'ticket' => 'ACAR-1421',
+            'summary' => 'Why a HUB account in a landlord relationship fails accountsAndServices with Premise ID field missing when a linked account has no premise, and the proposed guard.',
+            'public' => true,
+        ],
     ],
 ];

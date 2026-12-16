@@ -65,7 +65,7 @@ class PresentationLibraryTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('presentations/Index')
-                ->has('presentations', 3)
+                ->has('presentations', 4)
                 ->where('presentations.0.slug', self::SLUG)
                 ->where('presentations.0.ticket', 'ACAR-1410')
                 ->where('presentations.0.public', false)
@@ -75,7 +75,9 @@ class PresentationLibraryTest extends TestCase
                 ->where('presentations.1.public', true)
                 ->where('presentations.1.slides', null)
                 ->where('presentations.2.slug', 'cm-myaccounts-accountsandservices-redesign')
-                ->where('presentations.2.public', true));
+                ->where('presentations.2.public', true)
+                ->where('presentations.3.slug', 'acar-1421-landlord-premise-defect')
+                ->where('presentations.3.ticket', 'ACAR-1421'));
     }
 
     public function test_toggle_validates_input_and_unknown_slugs(): void
@@ -203,6 +205,23 @@ class PresentationLibraryTest extends TestCase
         // No live object-storage links or environment hosts.
         $this->assertStringNotContainsString('oraclecloud.com', $html);
         $this->assertStringNotContainsString('oracleindustry.com', $html);
+    }
+
+    public function test_acar_1421_defect_page_is_served_without_customer_data(): void
+    {
+        $this->get('/docs/acar-1421-landlord-premise-defect')
+            ->assertOk()
+            ->assertSee('ACAR-1421 landlord premise defect', false)
+            ->assertSee('Where the call breaks', false)
+            ->assertSee('C1-GetPremiseAddress', false);
+
+        $html = (string) file_get_contents(resource_path('presentations/acar-1421-landlord-premise-defect.html'));
+
+        // No account, premise or person ids, no street addresses, no environment host.
+        $this->assertDoesNotMatchRegularExpression('/(?<!\d)\d{9,}(?!\d)/', $html);
+        $this->assertDoesNotMatchRegularExpression('/\b\d+ [A-Z][a-z]+ (?:Ave|Blvd|Cir|Ct|Dr|Rd|Ln|Trl|Way|St)\b/', $html);
+        $this->assertStringNotContainsString('oracleindustry.com', $html);
+        $this->assertStringNotContainsString('oraclecloud.com', $html);
     }
 
     private function assertOnlyExampleData(string $content): void
