@@ -539,6 +539,112 @@
                 font-size: 13px;
                 color: var(--soft);
             }
+            #detail h4 {
+                font-size: 15px;
+                margin: 22px 0 8px;
+            }
+            .ep {
+                display: flex;
+                gap: 8px;
+                align-items: center;
+                flex-wrap: wrap;
+                margin: 4px 0 6px;
+            }
+            .ep code {
+                font: 13px var(--mono);
+                overflow-wrap: anywhere;
+            }
+            .mth {
+                font: 600 12px var(--mono);
+                padding: 3px 8px;
+                border-radius: 3px;
+                background: var(--cm);
+                color: var(--bg);
+            }
+            .mth.GET {
+                background: var(--zn);
+            }
+            .tbl {
+                overflow-x: auto;
+            }
+            .tbl table {
+                border-collapse: collapse;
+                width: 100%;
+                font-size: 13px;
+                min-width: 560px;
+            }
+            .tbl th {
+                text-align: left;
+                font-weight: 600;
+                color: var(--soft);
+                border-bottom: 2px solid var(--ink);
+                padding: 6px 8px;
+            }
+            .tbl td {
+                border-bottom: 1px solid var(--rule);
+                padding: 8px;
+                vertical-align: top;
+            }
+            .tbl td.why {
+                color: var(--soft);
+            }
+            .req {
+                font: 600 12px var(--sans);
+                padding: 1px 8px;
+                border-radius: 999px;
+            }
+            .req.y {
+                background: var(--on-tint);
+                color: var(--on);
+            }
+            .req.n {
+                background: var(--off-tint);
+                color: var(--off);
+            }
+            .pl-h {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                font: 600 12px var(--sans);
+                color: var(--soft);
+                margin: 10px 0 4px;
+            }
+            .copy {
+                font: 12px var(--sans);
+                background: none;
+                border: 1px solid var(--rule);
+                color: var(--soft);
+                border-radius: 3px;
+                padding: 2px 8px;
+                cursor: pointer;
+            }
+            .copy:hover {
+                color: var(--ink);
+                border-color: var(--soft);
+            }
+            .json {
+                background: var(--tint);
+                border-radius: 4px;
+                overflow: auto;
+                max-height: 420px;
+            }
+            .json pre {
+                margin: 0;
+                padding: 12px 14px;
+                font: 12.5px/1.5 var(--mono);
+            }
+            .jk {
+                color: var(--zn);
+            }
+            .js {
+                color: var(--str);
+            }
+            .jn {
+                color: var(--on);
+            }
+            .jl {
+                color: var(--kw);
+            }
             .lnk {
                 color: var(--cm);
                 text-decoration: none;
@@ -565,8 +671,9 @@
                 >
                 <h1>accountsAndServices code flow</h1>
                 <p class="sub">
-                    Pick an operation, then click anything in the call tree.
-                    Steps open as a flow: every gate shows whether it is open or
+                    Pick an operation to see its endpoint, request fields and
+                    sample payloads, then click anything in the call tree. Steps
+                    open as a flow: every gate shows whether it is open or
                     closed with the master configuration on TEST, and every call
                     links to its own definition. Base (Oracle) objects are grey
                     and not opened.
@@ -640,6 +747,237 @@
                             "svc": "HTHMyAccounts",
                             "m": "POST",
                             "uri": "/accountsAndServices"
+                        },
+                        "pay": {
+                            "method": "POST",
+                            "url": "{host}/{tenant}/{domain}/ccs/rest/apis/cm/customers/hthAccounts/accountsAndServices",
+                            "template": "{host}/{tenant}/{domain}/ccs/rest/apis/cm/customers/hthAccounts/accountsAndServices",
+                            "reqFields": [
+                                {
+                                    "field": "input.accountId",
+                                    "where": "body",
+                                    "type": "string",
+                                    "required": "Yes",
+                                    "rule": "Not marked in the schema, but the script returns error 3/21301 \"Account ID is missing.\" when it is blank, while master config accountIdValidationSw = true (TEST)."
+                                }
+                            ],
+                            "request": {
+                                "input": { "accountId": "1000000101" }
+                            },
+                            "response": {
+                                "input": { "accountId": "1000000101" },
+                                "output": {
+                                    "myAccount": {
+                                        "accountId": "1000000101",
+                                        "isGuestAccount": false,
+                                        "newAccountId": "1000000104",
+                                        "accountStatus": "ACTIVE",
+                                        "isRegisteredToPortal": true,
+                                        "accountType": "RES",
+                                        "isCollectiveChild": false,
+                                        "colMasterToTBal": "125.40",
+                                        "collMasterAcctId": "1000000105",
+                                        "cisDivision": "CU",
+                                        "personName": "Jane Doe",
+                                        "mobileNumber": "317-555-0100",
+                                        "alternateNumber": "317-555-0100",
+                                        "portalPhone": "317-555-0100",
+                                        "email": "jane.doe@example.com",
+                                        "customerType": "RES",
+                                        "mailingAddress": {
+                                            "addressLine1": "100 Example St",
+                                            "addressLine2": "",
+                                            "city": "Carmel",
+                                            "state": "IN",
+                                            "postal": "46032",
+                                            "country": "USA"
+                                        },
+                                        "paperlessFlg": "N",
+                                        "autoPayFlg": "N",
+                                        "pickADateFlg": "N",
+                                        "pabDateSelected": "2026-12-01",
+                                        "budgetBillFlg": "N",
+                                        "budgetDetails": {
+                                            "budgetPlan": "W-RES",
+                                            "description": "Sample text",
+                                            "totalBudgetAmount": "125.40",
+                                            "monthsForTrueUp": "12",
+                                            "saList": [
+                                                {
+                                                    "saId": "4000000106",
+                                                    "saInfo": "sample",
+                                                    "startDate": "2026-12-01",
+                                                    "endDate": "2026-12-01",
+                                                    "lastChangedDate": "2026-12-01",
+                                                    "budgetAmount": "125.40"
+                                                }
+                                            ],
+                                            "prev12MnthAccDiff": "sample",
+                                            "prev12MnthBillAmt": "125.40"
+                                        },
+                                        "payArrangFlg": "N",
+                                        "payArrangDetails": {
+                                            "paymentArrangement": [
+                                                {
+                                                    "paymentArrangementSA": "125.40",
+                                                    "entityName": "Jane Doe",
+                                                    "saType": "RES",
+                                                    "startDate": "2026-12-01",
+                                                    "status": "ACTIVE",
+                                                    "statusDesc": "ACTIVE",
+                                                    "saTypeInfo": "RES",
+                                                    "paCurBal": 0,
+                                                    "paTotBal": 0,
+                                                    "frzAdjTotAmt": 0,
+                                                    "paRqstId": "7000000107",
+                                                    "paRqstDt": "2026-12-01",
+                                                    "paRqstReason": "Sample reason",
+                                                    "paRqstTotAmt": "125.40",
+                                                    "paRqstDownPayAmt": "125.40",
+                                                    "paRqstDownPayDueDt": "2026-12-01",
+                                                    "paRqstNbrInstallment": "12",
+                                                    "paRqstInstallmentAmt": "12"
+                                                }
+                                            ]
+                                        },
+                                        "payExtensionFlg": "N",
+                                        "payExtensionDetails": {
+                                            "billDueDate": "2026-12-01",
+                                            "extendedPaymentDate": "125.40",
+                                            "outstandingBalance": "125.40",
+                                            "eligibleForExtension": "false"
+                                        },
+                                        "notificationPreferences": [
+                                            {
+                                                "notificationType": "RES",
+                                                "notificationChannels": [
+                                                    { "deliveryType": "RES" }
+                                                ]
+                                            }
+                                        ],
+                                        "serviceAddresses": [
+                                            {
+                                                "legacyAcctNumber": "317-555-0100",
+                                                "premiseId": "2000000108",
+                                                "serviceAddress": "100 Example St",
+                                                "isGuestAccount": false,
+                                                "meterNumber": "317-555-0100"
+                                            }
+                                        ],
+                                        "previousBalance": "125.40",
+                                        "latestPayment": "125.40",
+                                        "latestPaymentReceived": "125.40",
+                                        "adjustments": "125.40",
+                                        "latestBillAmount": "125.40",
+                                        "endingBalOnBill": "125.40",
+                                        "accountBalance": "125.40",
+                                        "billStartDt": "2026-12-01",
+                                        "billEndDt": "2026-12-01",
+                                        "dueDate": "2026-12-01",
+                                        "lateFees": "125.40",
+                                        "billSegments": [
+                                            {
+                                                "billSegmentId": "5000000109",
+                                                "saType": "RES",
+                                                "saTypeDescription": "RES",
+                                                "billSegmentAmount": "125.40"
+                                            }
+                                        ],
+                                        "wastewaterTreatmentCharge": "125.40",
+                                        "wastewaterBaseCharge": "125.40",
+                                        "wastewaterCitySanitarySewerCharge": "Carmel",
+                                        "billDisplayURL": "https://example.com/bills/sample.pdf",
+                                        "unbilledCharges": {
+                                            "payments": "125.40",
+                                            "adjustments": "125.40",
+                                            "lateFees": "125.40"
+                                        },
+                                        "isAMI": "false",
+                                        "isPropertyManager": "false",
+                                        "hasLoan": "false",
+                                        "isInPayPlan": false,
+                                        "isInPaymentArrangement": false,
+                                        "isInactiveAcctViewable": false,
+                                        "meterNumber": "317-555-0100",
+                                        "saType": "RES",
+                                        "rate": "W-RES"
+                                    },
+                                    "perAcctList": [
+                                        {
+                                            "accountId": "1000000110",
+                                            "mailingAddress": {
+                                                "addressLine1": "100 Example St",
+                                                "addressLine2": "",
+                                                "city": "Carmel",
+                                                "state": "IN",
+                                                "postal": "46032",
+                                                "country": "USA"
+                                            },
+                                            "paperlessFlg": "N",
+                                            "autoPayFlg": "N",
+                                            "notificationPreferences": [
+                                                {
+                                                    "notificationType": "RES",
+                                                    "notificationChannels": [
+                                                        {
+                                                            "deliveryType": "RES"
+                                                        }
+                                                    ]
+                                                }
+                                            ],
+                                            "serviceAddresses": [
+                                                {
+                                                    "legacyAcctNumber": "317-555-0100",
+                                                    "premiseId": "2000000111",
+                                                    "serviceAddress": "100 Example St",
+                                                    "isGuestAccount": false,
+                                                    "meterNumber": "317-555-0100"
+                                                }
+                                            ],
+                                            "accountBalance": "125.40",
+                                            "dueDate": "2026-12-01",
+                                            "lateFees": "125.40",
+                                            "isRegisteredToPortal": true
+                                        }
+                                    ],
+                                    "perAcctPropertyList": [
+                                        {
+                                            "accountId": "1000000112",
+                                            "isPropertyManager": "false",
+                                            "serviceAddress": "100 Example St",
+                                            "isGuestAccount": false,
+                                            "premiseId": "2000000113",
+                                            "balance": "125.40",
+                                            "isRegisteredToPortal": true,
+                                            "service": "W-RES"
+                                        }
+                                    ],
+                                    "secondaryPersonList": [
+                                        {
+                                            "personId": "6000000114",
+                                            "personName": "Jane Doe",
+                                            "phoneNumber": "317-555-0100",
+                                            "email": "jane.doe@example.com",
+                                            "status": "ACTIVE",
+                                            "activationChar": "Y",
+                                            "deactivationChar": "Y"
+                                        }
+                                    ],
+                                    "data": "sample"
+                                }
+                            },
+                            "error": {
+                                "input": { "accountId": "" },
+                                "errorInformation": {
+                                    "errorReference": {
+                                        "category": "3",
+                                        "number": "21301"
+                                    },
+                                    "errorMessage": "Account ID is missing.",
+                                    "isInError": true
+                                }
+                            },
+                            "errGate": "returnErrorMessageSw = true"
                         }
                     },
                     "IWSOP:CM-MyAccounts/AccountsAndServices": {
@@ -651,6 +989,143 @@
                             "svc": "CM-MyAccounts",
                             "m": "POST",
                             "uri": "/accountsAndServices"
+                        },
+                        "pay": {
+                            "method": "POST",
+                            "url": "{host}/{tenant}/{domain}/ccs/rest/apis/cm/customers/accounts/accountsAndServices",
+                            "template": "{host}/{tenant}/{domain}/ccs/rest/apis/cm/customers/accounts/accountsAndServices",
+                            "reqFields": [
+                                {
+                                    "field": "input.accountId",
+                                    "where": "body",
+                                    "type": "string",
+                                    "required": "Yes",
+                                    "rule": "Not marked in the schema, but the script returns error 3/21301 \"Account ID is missing.\" when it is blank."
+                                }
+                            ],
+                            "request": {
+                                "input": { "accountId": "1000000101" }
+                            },
+                            "response": {
+                                "input": { "accountId": "1000000101" },
+                                "output": {
+                                    "myAccount": {
+                                        "accountId": "1000000101",
+                                        "isGuestAccount": false,
+                                        "personName": "Jane Doe",
+                                        "mobileNumber": "317-555-0100",
+                                        "alternateNumber": "317-555-0100",
+                                        "portalPhone": "317-555-0100",
+                                        "email": "jane.doe@example.com",
+                                        "customerType": "RES",
+                                        "mailingAddress": {
+                                            "addressLine1": "100 Example St",
+                                            "addressLine2": "",
+                                            "city": "Carmel",
+                                            "state": "IN",
+                                            "postal": "46032",
+                                            "country": "USA"
+                                        },
+                                        "paperlessFlg": "N",
+                                        "autoPayFlg": "N",
+                                        "notificationPreferences": [
+                                            {
+                                                "notificationType": "RES",
+                                                "notificationChannels": [
+                                                    { "deliveryType": "RES" }
+                                                ]
+                                            }
+                                        ],
+                                        "serviceAddresses": [
+                                            {
+                                                "legacyAcctNumber": "317-555-0100",
+                                                "isGuestAccount": false,
+                                                "premiseId": "2000000104",
+                                                "serviceAddress": "100 Example St"
+                                            }
+                                        ],
+                                        "previousBalance": "125.40",
+                                        "latestPayment": "125.40",
+                                        "latestPaymentReceived": "125.40",
+                                        "adjustments": "125.40",
+                                        "latestBillAmount": "125.40",
+                                        "endingBalOnBill": "125.40",
+                                        "accountBalance": "125.40",
+                                        "billStartDt": "2026-12-01",
+                                        "billEndDt": "2026-12-01",
+                                        "dueDate": "2026-12-01",
+                                        "lateFees": "125.40",
+                                        "wastewaterTreatmentCharge": "125.40",
+                                        "wastewaterBaseCharge": "125.40",
+                                        "wastewaterCitySanitarySewerCharge": "Carmel",
+                                        "billDisplayURL": "https://example.com/bills/sample.pdf",
+                                        "unbilledCharges": {
+                                            "payments": "125.40",
+                                            "adjustments": "125.40",
+                                            "lateFees": "125.40"
+                                        },
+                                        "isAMI": "false",
+                                        "isPropertyManager": "false"
+                                    },
+                                    "perAcctList": [
+                                        {
+                                            "accountId": "1000000105",
+                                            "mailingAddress": {
+                                                "addressLine1": "100 Example St",
+                                                "addressLine2": "",
+                                                "city": "Carmel",
+                                                "state": "IN",
+                                                "postal": "46032",
+                                                "country": "USA"
+                                            },
+                                            "paperlessFlg": "N",
+                                            "autoPayFlg": "N",
+                                            "notificationPreferences": [
+                                                {
+                                                    "notificationType": "RES",
+                                                    "notificationChannels": [
+                                                        {
+                                                            "deliveryType": "RES"
+                                                        }
+                                                    ]
+                                                }
+                                            ],
+                                            "serviceAddresses": [
+                                                {
+                                                    "legacyAcctNumber": "317-555-0100",
+                                                    "isGuestAccount": false,
+                                                    "premiseId": "2000000106",
+                                                    "serviceAddress": "100 Example St"
+                                                }
+                                            ],
+                                            "accountBalance": "125.40",
+                                            "dueDate": "2026-12-01",
+                                            "lateFees": "125.40"
+                                        }
+                                    ],
+                                    "perAcctPropertyList": [
+                                        {
+                                            "accountId": "1000000107",
+                                            "isPropertyManager": "false",
+                                            "isGuestAccount": false,
+                                            "premiseId": "2000000108",
+                                            "serviceAddress": "100 Example St"
+                                        }
+                                    ]
+                                }
+                            },
+                            "error": {
+                                "input": { "accountId": "" },
+                                "errorInformation": {
+                                    "errorReference": {
+                                        "category": "3",
+                                        "number": "21301"
+                                    },
+                                    "errorMessage": "Account ID is missing.",
+                                    "isInError": true
+                                }
+                            },
+                            "errGate": ""
                         }
                     },
                     "IWSOP:CM-MyAccounts/AccountsAndServicesV2": {
@@ -662,6 +1137,81 @@
                             "svc": "CM-MyAccounts",
                             "m": "GET",
                             "uri": "/accountsAndServicesV2/{accountId}"
+                        },
+                        "pay": {
+                            "method": "GET",
+                            "url": "{host}/{tenant}/{domain}/ccs/rest/apis/cm/customers/accounts/accountsAndServicesV2/1000000101",
+                            "template": "{host}/{tenant}/{domain}/ccs/rest/apis/cm/customers/accounts/accountsAndServicesV2/{accountId}",
+                            "reqFields": [
+                                {
+                                    "field": "input.accountId",
+                                    "where": "path",
+                                    "type": "string",
+                                    "required": "Yes",
+                                    "rule": "Path parameter {accountId}: the URL does not match without it. Also required=\"true\" in the schema."
+                                }
+                            ],
+                            "request": null,
+                            "response": {
+                                "input": { "accountId": "1000000101" },
+                                "output": {
+                                    "myAccount": {
+                                        "accountId": "1000000101",
+                                        "isGuestAccount": false,
+                                        "personName": "Jane Doe",
+                                        "mobileNumber": "317-555-0100",
+                                        "alternateNumber": "317-555-0100",
+                                        "portalPhone": "317-555-0100",
+                                        "email": "jane.doe@example.com",
+                                        "customerType": "RES",
+                                        "paperlessFlg": "N",
+                                        "autoPayFlg": "N",
+                                        "notificationPreferences": [
+                                            {
+                                                "notificationType": "RES",
+                                                "notificationChannels": [
+                                                    { "deliveryType": "RES" }
+                                                ]
+                                            }
+                                        ],
+                                        "isAMI": "false",
+                                        "isPropertyManager": "false",
+                                        "links": [
+                                            {
+                                                "rel": "self",
+                                                "href": "/accountsAndServicesV2/1000000101",
+                                                "method": "GET",
+                                                "accountId": "1000000104",
+                                                "premiseId": "2000000105",
+                                                "billId": "B-0001"
+                                            }
+                                        ]
+                                    },
+                                    "perAcctList": [
+                                        {
+                                            "accountId": "1000000106",
+                                            "links": [
+                                                {
+                                                    "rel": "self",
+                                                    "href": "/accountsAndServicesV2/1000000101",
+                                                    "method": "GET",
+                                                    "accountId": "1000000107",
+                                                    "premiseId": "2000000108",
+                                                    "billId": "B-0001"
+                                                }
+                                            ]
+                                        }
+                                    ],
+                                    "perAcctPropertyList": [
+                                        {
+                                            "accountId": "1000000109",
+                                            "isPropertyManager": "false"
+                                        }
+                                    ]
+                                }
+                            },
+                            "error": null,
+                            "errGate": ""
                         }
                     },
                     "SCRIPT:HTHSCMLkdAcc": {
@@ -7411,14 +7961,15 @@
                             esc(n.d) +
                             '</p>';
                         if (n.op)
-                            h +=
-                                '<p><code>' +
-                                esc(n.op.m) +
-                                ' ' +
-                                esc(n.op.uri) +
-                                '</code> on web service <code>' +
-                                esc(n.op.svc) +
-                                '</code></p>';
+                            h += n.pay
+                                ? payloadHtml(n)
+                                : '<p><code>' +
+                                  esc(n.op.m) +
+                                  ' ' +
+                                  esc(n.op.uri) +
+                                  '</code> on web service <code>' +
+                                  esc(n.op.svc) +
+                                  '</code></p>';
                         if (n.steps && n.steps.length) {
                             h +=
                                 '<div class="list">' +
@@ -7542,7 +8093,148 @@
                                 if (r) r.scrollIntoView({ block: 'center' });
                             };
                         });
+                    detail
+                        .querySelectorAll('[data-copy]')
+                        .forEach(function (b) {
+                            b.onclick = function () {
+                                var t = detail.querySelector(
+                                    '#' + b.dataset.copy,
+                                );
+                                if (!t) return;
+                                var txt = t.dataset.raw || t.textContent;
+                                try {
+                                    navigator.clipboard.writeText(txt).then(
+                                        function () {
+                                            b.textContent = 'Copied';
+                                        },
+                                        function () {
+                                            b.textContent = 'Copy failed';
+                                        },
+                                    );
+                                } catch (e) {
+                                    b.textContent = 'Copy failed';
+                                }
+                                setTimeout(function () {
+                                    b.textContent = 'Copy';
+                                }, 1600);
+                            };
+                        });
                     view.line = null;
+                }
+                function jsonHtml(v) {
+                    var txt = JSON.stringify(v, null, 2);
+                    return esc(txt).replace(
+                        /(&quot;(?:[^&]|&(?!quot;))*?&quot;)(s*:)?|(true|false|null)|(-?d+(?:.d+)?)/g,
+                        function (m, str, colon, lit, num) {
+                            if (str)
+                                return colon
+                                    ? '<span class="jk">' +
+                                          str +
+                                          '</span>' +
+                                          colon
+                                    : '<span class="js">' + str + '</span>';
+                            if (lit)
+                                return '<span class="jl">' + lit + '</span>';
+                            return '<span class="jn">' + num + '</span>';
+                        },
+                    );
+                }
+                function block(id, title, v, note) {
+                    return (
+                        '<div class="pl-h"><span>' +
+                        esc(title) +
+                        '</span><button type="button" class="copy" data-copy="' +
+                        id +
+                        '">Copy</button></div>' +
+                        (note
+                            ? '<p class="note" style="margin:0 0 6px">' +
+                              note +
+                              '</p>'
+                            : '') +
+                        '<div class="json"><pre id="' +
+                        id +
+                        '" data-raw="' +
+                        esc(JSON.stringify(v, null, 2)) +
+                        '">' +
+                        jsonHtml(v) +
+                        '</pre></div>'
+                    );
+                }
+                function payloadHtml(n) {
+                    var p = n.pay,
+                        h = '';
+                    h +=
+                        '<div class="ep"><span class="mth ' +
+                        esc(p.method) +
+                        '">' +
+                        esc(p.method) +
+                        '</span><code>' +
+                        esc(p.template) +
+                        '</code></div>';
+                    h +=
+                        '<p class="note">Web service <code>' +
+                        esc(n.op.svc) +
+                        '</code>. Host, tenant and domain are left out. Content type <code>application/json</code>.</p>';
+                    h +=
+                        '<h4>Request fields</h4><div class="tbl"><table><thead><tr><th>Field</th><th>In</th><th>Type</th><th>Required</th><th>Why</th></tr></thead><tbody>' +
+                        p.reqFields
+                            .map(function (f) {
+                                return (
+                                    '<tr><td><code>' +
+                                    esc(f.field) +
+                                    '</code></td><td>' +
+                                    esc(f.where) +
+                                    '</td><td>' +
+                                    esc(f.type) +
+                                    '</td><td><span class="req ' +
+                                    (f.required === 'Yes' ? 'y' : 'n') +
+                                    '">' +
+                                    esc(f.required) +
+                                    '</span></td><td class="why">' +
+                                    esc(f.rule) +
+                                    '</td></tr>'
+                                );
+                            })
+                            .join('') +
+                        '</tbody></table></div>';
+                    h += '<h4>Sample request</h4>';
+                    h += p.request
+                        ? block('pl-req', 'POST body', p.request)
+                        : '<p class="note">No body. The account id goes in the path:</p><div class="json"><pre>' +
+                          esc(p.method + ' ' + p.url) +
+                          '</pre></div>';
+                    h +=
+                        '<h4>Sample response</h4>' +
+                        block(
+                            'pl-res',
+                            '200 OK',
+                            p.response,
+                            'Shape from the script schema; every element is shown. The service leaves out elements it does not fill.',
+                        );
+                    if (p.error)
+                        h += block(
+                            'pl-err',
+                            'Blank accountId',
+                            p.error,
+                            'Returned with errorInformation when accountId is empty' +
+                                (p.errGate
+                                    ? ' (message text only while ' +
+                                      esc(p.errGate) +
+                                      ')'
+                                    : '') +
+                                '.',
+                        );
+                    h +=
+                        '<p class="note">Sample values are invented. Ids are invented placeholders (accounts 1000000xxx, premises 2000000xxx, service points 300000000xxx, other ids 4000000xxx to 7000000xxx).</p>';
+                    var scr = (E[n.op ? 'IWSOP:' + n.n : ''] || [])[0];
+                    if (scr)
+                        h +=
+                            '<p><a href="#" class="lnk" data-go="' +
+                            esc(scr.to) +
+                            '">Open the script ' +
+                            esc(scr.to.split(':')[1]) +
+                            ' →</a></p>';
+                    return h;
                 }
                 function callersHtml(k) {
                     var by = [];
@@ -7862,9 +8554,7 @@
                     });
                     var scr = (E[op.key] || [])[0];
                     renderTree();
-                    if (scr) {
-                        goTo(scr.to);
-                    }
+                    goTo(op.key);
                 }
                 window.addEventListener('hashchange', route);
                 document

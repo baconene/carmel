@@ -255,7 +255,9 @@ class PresentationLibraryTest extends TestCase
         $map = (string) file_get_contents(resource_path('presentations/hth-accounts-and-services-config.html'));
 
         $this->assertStringContainsString('/docs/hth-accounts-and-services-flow#hth', $map);
-        $this->assertDoesNotMatchRegularExpression('/(?<!\d)\d{9,}(?!\d)/', $html);
+        $this->assertOnlyExampleData($html);
+        $this->assertStringContainsString('Request fields', $html);
+        $this->assertStringContainsString('Account ID is missing.', $html);
         $this->assertStringNotContainsString('oracleindustry.com', $html);
         $this->assertStringNotContainsString('oraclecloud.com', $html);
     }
@@ -263,12 +265,13 @@ class PresentationLibraryTest extends TestCase
     private function assertOnlyExampleData(string $content): void
     {
         // Account (10 digits), premise (10) and service point (12) values must
-        // all be from the invented 1000000xxx / 2000000xxx / 300000000xxx ranges.
+        // all be from the invented 1000000xxx / 2000000xxx / 300000000xxx ranges;
+        // other sample ids (SA, bill segment, person, request) use 4000000xxx to 7000000xxx.
         preg_match_all('/(?<!\d)\d{10}(?:\d{2})?(?!\d)/', $content, $ids);
         $this->assertNotEmpty($ids[0]);
 
         foreach ($ids[0] as $id) {
-            $this->assertMatchesRegularExpression('/^(1000000\d{3}|2000000\d{3}|300000000\d{3})$/', $id);
+            $this->assertMatchesRegularExpression('/^([1-7]000000\d{3}|300000000\d{3})$/', $id);
         }
 
         // Every street in a sample address is an obviously invented one.
