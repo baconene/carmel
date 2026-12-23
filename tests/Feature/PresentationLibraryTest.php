@@ -65,7 +65,7 @@ class PresentationLibraryTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('presentations/Index')
-                ->has('presentations', 5)
+                ->has('presentations', 6)
                 ->where('presentations.0.slug', self::SLUG)
                 ->where('presentations.0.ticket', 'ACAR-1410')
                 ->where('presentations.0.public', false)
@@ -79,7 +79,8 @@ class PresentationLibraryTest extends TestCase
                 ->where('presentations.3.slug', 'acar-1421-landlord-premise-defect')
                 ->where('presentations.3.ticket', 'ACAR-1421')
                 ->where('presentations.4.slug', 'hth-accounts-and-services-config')
-                ->where('presentations.4.ticket', null));
+                ->where('presentations.4.ticket', null)
+                ->where('presentations.5.slug', 'hth-accounts-and-services-flow'));
     }
 
     public function test_toggle_validates_input_and_unknown_slugs(): void
@@ -241,6 +242,22 @@ class PresentationLibraryTest extends TestCase
         $this->assertStringNotContainsString('oracleindustry.com', $html);
         $this->assertStringNotContainsString('oraclecloud.com', $html);
         $this->assertMatchesRegularExpression('/pre-authenticated\s+URL\s+masked/', $html);
+    }
+
+    public function test_hth_code_flow_page_is_served_and_linked_from_the_map(): void
+    {
+        $this->get('/docs/hth-accounts-and-services-flow')
+            ->assertOk()
+            ->assertSee('accountsAndServices code flow', false)
+            ->assertSee('HTHSCMLkdAcc', false);
+
+        $html = (string) file_get_contents(resource_path('presentations/hth-accounts-and-services-flow.html'));
+        $map = (string) file_get_contents(resource_path('presentations/hth-accounts-and-services-config.html'));
+
+        $this->assertStringContainsString('/docs/hth-accounts-and-services-flow#hth', $map);
+        $this->assertDoesNotMatchRegularExpression('/(?<!\d)\d{9,}(?!\d)/', $html);
+        $this->assertStringNotContainsString('oracleindustry.com', $html);
+        $this->assertStringNotContainsString('oraclecloud.com', $html);
     }
 
     private function assertOnlyExampleData(string $content): void

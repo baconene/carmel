@@ -477,6 +477,34 @@
             .notes li {
                 margin-bottom: 6px;
             }
+            .oplink {
+                color: var(--cm);
+                text-decoration: none;
+                font-weight: 500;
+                white-space: nowrap;
+            }
+            .oplink:hover {
+                text-decoration: underline;
+            }
+            .oprow {
+                cursor: pointer;
+            }
+            .oprow:hover td {
+                background: var(--tint);
+            }
+            .cta {
+                display: inline-block;
+                font-weight: 600;
+                color: var(--bg);
+                background: var(--cm);
+                padding: 8px 14px;
+                border-radius: 4px;
+                text-decoration: none;
+                margin: 4px 0 16px;
+            }
+            .cta:hover {
+                opacity: 0.9;
+            }
             footer {
                 padding-block: 28px 48px;
                 font-size: 13px;
@@ -1138,11 +1166,18 @@
                                 <th>Method and URI</th>
                                 <th>Script</th>
                                 <th>Steps</th>
+                                <th></th>
                             </tr>
                         </thead>
                         <tbody>
-                            <tr>
-                                <td><code>HTHMyAccounts</code></td>
+                            <tr class="oprow">
+                                <td>
+                                    <a
+                                        class="oplink"
+                                        href="/docs/hth-accounts-and-services-flow#hth"
+                                        ><code>HTHMyAccounts</code></a
+                                    >
+                                </td>
                                 <td>AccountsAndServices</td>
                                 <td><code>POST /accountsAndServices</code></td>
                                 <td>
@@ -1150,9 +1185,22 @@
                                     Accounts and Its Services
                                 </td>
                                 <td class="num">13</td>
+                                <td>
+                                    <a
+                                        class="oplink"
+                                        href="/docs/hth-accounts-and-services-flow#hth"
+                                        >Code flow →</a
+                                    >
+                                </td>
                             </tr>
-                            <tr>
-                                <td><code>CM-MyAccounts</code></td>
+                            <tr class="oprow">
+                                <td>
+                                    <a
+                                        class="oplink"
+                                        href="/docs/hth-accounts-and-services-flow#cm"
+                                        ><code>CM-MyAccounts</code></a
+                                    >
+                                </td>
                                 <td>AccountsAndServices</td>
                                 <td><code>POST /accountsAndServices</code></td>
                                 <td>
@@ -1160,9 +1208,22 @@
                                     Accounts and Services
                                 </td>
                                 <td class="num">3</td>
+                                <td>
+                                    <a
+                                        class="oplink"
+                                        href="/docs/hth-accounts-and-services-flow#cm"
+                                        >Code flow →</a
+                                    >
+                                </td>
                             </tr>
-                            <tr>
-                                <td><code>CM-MyAccounts</code></td>
+                            <tr class="oprow">
+                                <td>
+                                    <a
+                                        class="oplink"
+                                        href="/docs/hth-accounts-and-services-flow#v2"
+                                        ><code>CM-MyAccounts</code></a
+                                    >
+                                </td>
                                 <td>AccountsAndServicesV2</td>
                                 <td>
                                     <code
@@ -1175,6 +1236,13 @@
                                     Account Summary with Links
                                 </td>
                                 <td class="num">3</td>
+                                <td>
+                                    <a
+                                        class="oplink"
+                                        href="/docs/hth-accounts-and-services-flow#v2"
+                                        >Code flow →</a
+                                    >
+                                </td>
                             </tr>
                         </tbody>
                     </table>
@@ -1187,6 +1255,13 @@
                 <h2>
                     <small>2</small>HTHSCMLkdAcc: calls and switches per step
                 </h2>
+                <p>
+                    <a
+                        class="cta"
+                        href="/docs/hth-accounts-and-services-flow#hth"
+                        >Open the interactive call tree and code flow →</a
+                    >
+                </p>
                 <p class="intro">
                     Step 3 reads the master configuration into variables; every
                     later step checks those variables before calling anything.
@@ -5838,6 +5913,15 @@ ORDER BY OLD_ACCT_ID DESC;</pre>
                 </ul>
             </div>
         </section>
+        <script>
+            document.querySelectorAll('.oprow').forEach(function (r) {
+                r.addEventListener('click', function (e) {
+                    if (e.target.closest('a')) return;
+                    var a = r.querySelector('a.oplink');
+                    if (a) location.href = a.href;
+                });
+            });
+        </script>
         <footer>
             <div class="wrap">
                 HomeTownHub configuration map · accountsAndServices · generated

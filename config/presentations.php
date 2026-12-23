@@ -44,5 +44,11 @@ return [
             'summary' => 'Every CM configuration behind the HomeTownHub accountsAndServices web service: script steps, master configuration switches, business services with their zone SQL, lookups and characteristic types.',
             'public' => true,
         ],
+        'hth-accounts-and-services-flow' => [
+            'title' => 'accountsAndServices code flow',
+            'ticket' => null,
+            'summary' => 'Interactive call tree and code flow for the accountsAndServices operations: every script step, the master configuration gates that open or close each call, and the zone SQL behind each business service.',
+            'public' => true,
+        ],
     ],
 ];
