@@ -240,7 +240,7 @@ class PresentationLibraryTest extends TestCase
         $this->assertDoesNotMatchRegularExpression('/(?<!\d)\d{9,}(?!\d)/', $html);
         $this->assertStringNotContainsString('oracleindustry.com', $html);
         $this->assertStringNotContainsString('oraclecloud.com', $html);
-        $this->assertStringContainsString('pre-authenticated URL masked', $html);
+        $this->assertMatchesRegularExpression('/pre-authenticated\s+URL\s+masked/', $html);
     }
 
     private function assertOnlyExampleData(string $content): void
