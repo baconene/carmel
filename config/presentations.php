@@ -38,5 +38,11 @@ return [
             'summary' => 'Why a HUB account in a landlord relationship fails accountsAndServices with Premise ID field missing when a linked account has no premise, and the proposed guard.',
             'public' => true,
         ],
+        'hth-accounts-and-services-config' => [
+            'title' => 'accountsAndServices configuration',
+            'ticket' => null,
+            'summary' => 'Every CM configuration behind the HomeTownHub accountsAndServices web service: script steps, master configuration switches, business services with their zone SQL, lookups and characteristic types.',
+            'public' => true,
+        ],
     ],
 ];
