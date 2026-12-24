@@ -421,6 +421,9 @@
                 font: 600 14px/28px var(--sans);
                 text-align: center;
             }
+            .open.done {
+                border-left-color: var(--cm);
+            }
             .open {
                 border-left: 3px solid var(--key);
                 padding: 6px 0 6px 14px;
@@ -635,18 +638,18 @@
                 </table>
             </div>
 
-            <h2><small>06</small>Still open</h2>
-            <div class="open">
+            <h2><small>06</small>Message fixed in configuration</h2>
+            <div class="open done">
                 <p style="margin: 0">
-                    The key <code>LEGACY_ACCOUNT_NOT_FOUND</code> still points
-                    to <b>90000/101</b>, whose text is
+                    Before, a lookup with no match returned 90000/101,
                     <i
                         >"Sewer SP consumption is more than water SP
                         consumption"</i
-                    >. Customers get that text today, and still will. After this
-                    change, it is fixed in configuration alone: create a message
-                    such as "No account was found for this legacy account number
-                    and name." and point the key at it.
+                    >. On TEST the key <code>LEGACY_ACCOUNT_NOT_FOUND</code> now
+                    points to its own message,
+                    <b>90100/101 "Legacy Account ID not found."</b> No script
+                    change was needed: this is the first message changed through
+                    HTH-CustomMessages alone.
                 </p>
             </div>
             <p class="note" style="margin-top: 28px">
@@ -738,7 +741,7 @@
                         x: 30,
                         y: 92,
                         t: 'Configured message',
-                        k: 'e.g. 90000/101',
+                        k: '90100/101',
                         end: 'cfg',
                     },
                     def: {
@@ -779,16 +782,12 @@
                         name: 'No match',
                         route: ['start', 'cfg', 'scr', 'look', 'key', 'cfgmsg'],
                         h: '400 configured message',
-                        j: err(
-                            90000,
-                            101,
-                            'Sewer SP consumption is more than water SP consumption',
-                        ),
+                        j: err(90100, 101, 'Legacy Account ID not found.'),
                         setup: 'Configuration imported',
                         req: 'Existing legacy account + a different name',
                         exp: [
                             'cfg',
-                            '400 with 90000/101, the configured LEGACY_ACCOUNT_NOT_FOUND',
+                            '400 with 90100/101 "Legacy Account ID not found.", the configured LEGACY_ACCOUNT_NOT_FOUND',
                         ],
                     },
                     {
@@ -801,7 +800,7 @@
                             22,
                             'No account was found for this legacy account number and name.',
                         ),
-                        setup: 'Point LEGACY_ACCOUNT_NOT_FOUND at another message (example 90100/22)',
+                        setup: 'Point LEGACY_ACCOUNT_NOT_FOUND at another message (example 90100/22), then set it back to 90100/101',
                         req: 'As test 2',
                         exp: [
                             'cfg',

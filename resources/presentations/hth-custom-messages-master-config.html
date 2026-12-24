@@ -788,7 +788,7 @@
                                         <span class="keyc"
                                             >LEGACY_ACCOUNT_NOT_FOUND</span
                                         ><span class="mono">90100</span
-                                        ><span class="mono" id="s-nbr">22</span
+                                        ><span class="mono" id="s-nbr">101</span
                                         ><span class="note"
                                             >No CCS account matches…</span
                                         >
@@ -1053,10 +1053,10 @@ invokeBS 'F1-RethrowError' using "F1-RethrowError";</pre>
                         "msgs": [
                             {
                                 "key": "LEGACY_ACCOUNT_NOT_FOUND",
-                                "cat": "90000",
+                                "cat": "90100",
                                 "nbr": "101",
-                                "purpose": "No CCS account matches the legacy account number and last/business name. NOTE: the current message text is about sewer vs water consumption and does not fit; give this key its own message.",
-                                "text": "Sewer SP consumption is more than water SP consumption",
+                                "purpose": "No CCS account matches the legacy account number and last/business name.",
+                                "text": "Legacy Account ID not found.",
                                 "steps": ["2"]
                             }
                         ]
@@ -1897,7 +1897,7 @@ invokeBS 'F1-RethrowError' using "F1-RethrowError";</pre>
                     {
                         s: 'result',
                         crumb: 'retrieveCCSAccountId',
-                        cap: 'The next lookup that finds no account returns the newly configured message 90100/22.',
+                        cap: 'The next lookup that finds no account returns the configured message 90100/101, "Legacy Account ID not found."',
                         run: async (c) => {
                             fillResult();
                             await go(c, 'r-res');
@@ -2015,11 +2015,12 @@ invokeBS 'F1-RethrowError' using "F1-RethrowError";</pre>
                         );
                     $('r-res').textContent = JSON.stringify(
                         {
-                            title: 'No CCS account was found for this legacy account number and name.',
+                            title: 'Legacy Account ID not found.',
                             httpStatus: 400,
                             serverMessage: {
                                 messageCategory: 90100,
-                                messageNbr: 22,
+                                messageNbr: 101,
+                                messageText: 'Legacy Account ID not found.',
                             },
                         },
                         null,
@@ -2094,7 +2095,7 @@ invokeBS 'F1-RethrowError' using "F1-RethrowError";</pre>
                             ['w-scr', 'CM_LegAccLk'],
                             ['w-key', 'LEGACY_ACCOUNT_NOT_FOUND'],
                             ['w-cat', '90100'],
-                            ['w-nbr', '22'],
+                            ['w-nbr', '101'],
                             ['w-when', WHEN],
                         ].forEach(([id, v]) => ($(id).textContent = v));
                     }
