@@ -65,7 +65,7 @@ class PresentationLibraryTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('presentations/Index')
-                ->has('presentations', 8)
+                ->has('presentations', 9)
                 ->where('presentations.0.slug', self::SLUG)
                 ->where('presentations.0.ticket', 'ACAR-1410')
                 ->where('presentations.0.public', false)
@@ -82,7 +82,8 @@ class PresentationLibraryTest extends TestCase
                 ->where('presentations.4.ticket', null)
                 ->where('presentations.5.slug', 'hth-accounts-and-services-flow')
                 ->where('presentations.6.slug', 'hth-custom-messages-master-config')
-                ->where('presentations.7.slug', 'hth-cm-legacclk-custom-messages'));
+                ->where('presentations.7.slug', 'hth-cm-legacclk-custom-messages')
+                ->where('presentations.8.slug', 'hth-secondary-person-review'));
     }
 
     public function test_toggle_validates_input_and_unknown_slugs(): void
@@ -345,6 +346,25 @@ class PresentationLibraryTest extends TestCase
         foreach ($ids[0] as $id) {
             $this->assertMatchesRegularExpression('/^[1-7]000000\d{3}$/', $id);
         }
+        $this->assertStringNotContainsString('oracleindustry.com', $html);
+        $this->assertStringNotContainsString('oraclecloud.com', $html);
+    }
+
+    public function test_secondary_person_review_is_served_with_example_data_only(): void
+    {
+        $this->get('/docs/hth-secondary-person-review')
+            ->assertOk()
+            ->assertSee('Cm-SecPerson', false)
+            ->assertSee('HTH-SCMLkdAcc', false);
+
+        $html = (string) file_get_contents(resource_path('presentations/hth-secondary-person-review.html'));
+
+        preg_match_all('/(?<!\d)\d{9,}(?!\d)/', $html, $ids);
+        $this->assertNotEmpty($ids[0]);
+        foreach ($ids[0] as $id) {
+            $this->assertMatchesRegularExpression('/^[1-7]000000\d{3}$/', $id);
+        }
+        $this->assertStringContainsString('/docs/hth-custom-messages-master-config', $html);
         $this->assertStringNotContainsString('oracleindustry.com', $html);
         $this->assertStringNotContainsString('oraclecloud.com', $html);
     }

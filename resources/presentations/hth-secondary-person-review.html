@@ -1,0 +1,1429 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta
+            name="viewport"
+            content="width=device-width, initial-scale=1, viewport-fit=cover"
+        />
+        <meta name="robots" content="noindex, nofollow" />
+        <title>secondaryPerson review and tuning</title>
+        <meta
+            name="description"
+            content="Test results, defects, tuning and master configuration opportunities for the HTH secondaryPerson web service (CM-MyAccounts/SecondaryUser, script Cm-SecPerson), with the recommended changes."
+        />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+            href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
+            rel="stylesheet"
+        />
+        <style>
+            /* VOICE work: a technical review for the Carmel CCS team
+   IDEA an invitation's life drawn as a track: invited, accepted, revoked, with rejected and expired as sidings; each portal account has two such tracks (slots)
+   PICTURE the two-slot lifecycle; picking an action lights its move, lists what the script writes, and shows what TEST returns today
+   COLOUR white ground, near-black ink, teal for the working path, red for where it stops, amber for defects
+   TYPE IBM Plex Sans + IBM Plex Mono
+   LAYOUT title with four facts; the lifecycle with action buttons beside it; results, findings, configuration, changes, tests */
+            :root {
+                --bg: #fff;
+                --ink: #16181b;
+                --soft: #5b6168;
+                --rule: #dfe2e6;
+                --tint: #f4f6f8;
+                --cm: #0b6e69;
+                --cm-tint: #dcefed;
+                --key: #9a5b00;
+                --key-tint: #fbecd2;
+                --bad: #b3261e;
+                --bad-tint: #fbe4e2;
+                --sans:
+                    'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI',
+                    sans-serif;
+                --mono:
+                    'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
+            }
+            @media (prefers-color-scheme: dark) {
+                :root:not([data-theme='light']) {
+                    --bg: #121416;
+                    --ink: #e8eaed;
+                    --soft: #9aa1a9;
+                    --rule: #2c3035;
+                    --tint: #1a1d20;
+                    --cm: #5cc2b9;
+                    --cm-tint: #13302e;
+                    --key: #f0b357;
+                    --key-tint: #3a2a10;
+                    --bad: #f2928b;
+                    --bad-tint: #3b1a18;
+                }
+            }
+            :root[data-theme='dark'] {
+                --bg: #121416;
+                --ink: #e8eaed;
+                --soft: #9aa1a9;
+                --rule: #2c3035;
+                --tint: #1a1d20;
+                --cm: #5cc2b9;
+                --cm-tint: #13302e;
+                --key: #f0b357;
+                --key-tint: #3a2a10;
+                --bad: #f2928b;
+                --bad-tint: #3b1a18;
+            }
+            * {
+                box-sizing: border-box;
+            }
+            html,
+            body {
+                background: var(--bg);
+                color: var(--ink);
+            }
+            body {
+                margin: 0;
+                font: 16px/1.55 var(--sans);
+            }
+            .wrap {
+                max-width: 1180px;
+                margin: 0 auto;
+                padding: 28px max(5vw, 16px, env(safe-area-inset-left, 0px))
+                    64px;
+            }
+            a {
+                color: var(--cm);
+            }
+            code,
+            .mono {
+                font-family: var(--mono);
+                font-size: 0.92em;
+            }
+            .back {
+                font-size: 14px;
+                text-decoration: none;
+            }
+            h1 {
+                font-size: clamp(30px, 5vw, 44px);
+                line-height: 1.05;
+                letter-spacing: -0.02em;
+                margin: 14px 0 10px;
+            }
+            .lede {
+                max-width: 800px;
+                color: var(--soft);
+                margin: 0 0 18px;
+            }
+            .figs {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(11em, 1fr));
+                gap: 12px;
+                margin: 0 0 26px;
+            }
+            .fig {
+                border-top: 2px solid var(--ink);
+                padding-top: 8px;
+                min-width: 0;
+            }
+            .fig b {
+                display: block;
+                overflow-wrap: anywhere;
+                font-size: 22px;
+                line-height: 1.2;
+                letter-spacing: -0.01em;
+            }
+            .fig span {
+                font-size: 14px;
+                color: var(--soft);
+            }
+            .fig.bad {
+                border-top-color: var(--bad);
+            }
+            .fig.bad b {
+                color: var(--bad);
+            }
+            h2 {
+                font-size: 24px;
+                letter-spacing: -0.01em;
+                margin: 44px 0 6px;
+            }
+            h2 small {
+                font: 500 14px var(--mono);
+                color: var(--soft);
+                margin-right: 8px;
+            }
+            h3 {
+                font-size: 17px;
+                margin: 22px 0 8px;
+            }
+            .sub {
+                color: var(--soft);
+                margin: 0 0 16px;
+                max-width: 800px;
+            }
+            /* lifecycle */
+            .life {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) 290px;
+                gap: 18px;
+                align-items: start;
+            }
+            .board {
+                border: 1px solid var(--rule);
+                border-radius: 10px;
+                background: var(--tint);
+                padding: 16px;
+                min-width: 0;
+            }
+            .slot {
+                margin-bottom: 14px;
+            }
+            .slot:last-child {
+                margin-bottom: 0;
+            }
+            .slot h4 {
+                margin: 0 0 8px;
+                font: 600 13px var(--sans);
+                color: var(--soft);
+            }
+            .slot h4 code {
+                color: var(--ink);
+            }
+            .track {
+                display: grid;
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+                gap: 0;
+                align-items: center;
+                position: relative;
+            }
+            .st {
+                position: relative;
+                z-index: 1;
+                margin: 0 6px;
+                background: var(--bg);
+                border: 1.5px solid var(--rule);
+                border-radius: 8px;
+                padding: 8px 10px;
+                min-height: 60px;
+            }
+            .st b {
+                display: block;
+                font-size: 14px;
+            }
+            .st span {
+                display: block;
+                font: 12px var(--mono);
+                color: var(--soft);
+                overflow-wrap: anywhere;
+            }
+            .track::before {
+                content: '';
+                position: absolute;
+                left: 8%;
+                right: 8%;
+                top: 50%;
+                height: 2px;
+                background: var(--rule);
+            }
+            .sidings {
+                display: flex;
+                gap: 12px;
+                margin: 8px 6px 0;
+                flex-wrap: wrap;
+            }
+            .sidings .st {
+                flex: 1 1 9em;
+                margin: 0;
+                min-height: 0;
+            }
+            .st.on {
+                border-color: var(--cm);
+                box-shadow: 0 0 0 3px var(--cm-tint);
+            }
+            .st.stop {
+                border-color: var(--bad);
+                box-shadow: 0 0 0 3px var(--bad-tint);
+            }
+            .acts {
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+            }
+            .acts button {
+                text-align: left;
+                border: 1px solid var(--rule);
+                background: var(--bg);
+                color: var(--ink);
+                border-radius: 8px;
+                padding: 9px 12px;
+                cursor: pointer;
+                font: 14px/1.35 var(--sans);
+            }
+            .acts button b {
+                display: block;
+                font: 600 12px var(--mono);
+                color: var(--soft);
+            }
+            .acts button.sel {
+                border-color: var(--cm);
+                box-shadow: 0 0 0 3px var(--cm-tint);
+            }
+            .detail {
+                margin-top: 14px;
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+                gap: 14px;
+            }
+            .panel {
+                border: 1px solid var(--rule);
+                border-radius: 8px;
+                padding: 12px 14px;
+                min-width: 0;
+                background: var(--bg);
+            }
+            .panel h3 {
+                margin: 0 0 8px;
+                font-size: 15px;
+            }
+            .panel ol {
+                margin: 0;
+                padding-left: 20px;
+                font-size: 14.5px;
+            }
+            .panel ol li {
+                margin: 2px 0;
+            }
+            .panel p {
+                margin: 0;
+                font-size: 14.5px;
+            }
+            .panel.today {
+                border-color: var(--bad);
+            }
+            .panel.today h3 {
+                color: var(--bad);
+            }
+            .tags {
+                margin-top: 8px;
+                display: flex;
+                gap: 6px;
+                flex-wrap: wrap;
+            }
+            .tag {
+                font: 12px var(--mono);
+                padding: 2px 7px;
+                border-radius: 4px;
+                background: var(--key-tint);
+                color: var(--key);
+                text-decoration: none;
+            }
+            /* tables */
+            .tblwrap {
+                overflow-x: auto;
+                border: 1px solid var(--rule);
+                border-radius: 8px;
+            }
+            table.t {
+                width: 100%;
+                border-collapse: collapse;
+                font-size: 14px;
+            }
+            table.t th {
+                text-align: left;
+                font-weight: 600;
+                font-size: 13px;
+                color: var(--soft);
+                padding: 8px 10px;
+                border-bottom: 1px solid var(--ink);
+            }
+            table.t td {
+                padding: 8px 10px;
+                border-bottom: 1px solid var(--rule);
+                vertical-align: top;
+            }
+            table.t tr:last-child td {
+                border-bottom: 0;
+            }
+            .nw {
+                white-space: nowrap;
+            }
+            .pill {
+                font: 12px var(--mono);
+                padding: 1px 6px;
+                border-radius: 4px;
+                white-space: nowrap;
+            }
+            .pill.hi {
+                background: var(--bad-tint);
+                color: var(--bad);
+            }
+            .pill.md {
+                background: var(--key-tint);
+                color: var(--key);
+            }
+            .pill.lo {
+                background: var(--tint);
+                color: var(--soft);
+                border: 1px solid var(--rule);
+            }
+            .pill.ok {
+                background: var(--cm-tint);
+                color: var(--cm);
+            }
+            /* findings */
+            .fgrid {
+                display: grid;
+                grid-template-columns: repeat(
+                    auto-fit,
+                    minmax(min(100%, 340px), 1fr)
+                );
+                gap: 12px;
+            }
+            .fd {
+                border: 1px solid var(--rule);
+                border-radius: 8px;
+                padding: 12px 14px;
+                min-width: 0;
+            }
+            .fd:target {
+                box-shadow: 0 0 0 3px var(--key-tint);
+                border-color: var(--key);
+            }
+            .fd h4 {
+                margin: 0 0 6px;
+                font-size: 15px;
+                display: flex;
+                gap: 8px;
+                align-items: baseline;
+                flex-wrap: wrap;
+            }
+            .fd h4 .id {
+                font: 600 13px var(--mono);
+                color: var(--soft);
+            }
+            .fd p {
+                margin: 0 0 6px;
+                font-size: 14.5px;
+            }
+            .fd p:last-child {
+                margin-bottom: 0;
+            }
+            .fd .fix {
+                color: var(--soft);
+            }
+            .fd .fix b {
+                color: var(--ink);
+                font-weight: 600;
+            }
+            pre.code {
+                margin: 0;
+                border: 1px solid var(--rule);
+                border-radius: 8px;
+                padding: 12px 14px;
+                overflow-x: auto;
+                font: 13px/1.55 var(--mono);
+                background: var(--tint);
+            }
+            .steps {
+                counter-reset: s;
+                list-style: none;
+                padding: 0;
+                margin: 0;
+                display: grid;
+                gap: 14px;
+                max-width: 900px;
+            }
+            .steps > li {
+                counter-increment: s;
+                padding-left: 40px;
+                position: relative;
+                min-width: 0;
+            }
+            .steps > li::before {
+                content: counter(s);
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 28px;
+                height: 28px;
+                border-radius: 50%;
+                background: var(--ink);
+                color: var(--bg);
+                font: 600 14px/28px var(--sans);
+                text-align: center;
+            }
+            .steps > li p {
+                margin: 2px 0 8px;
+            }
+            .two {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+                gap: 14px;
+            }
+            .note {
+                font-size: 13.5px;
+                color: var(--soft);
+            }
+            @media (max-width: 860px) {
+                .life {
+                    grid-template-columns: minmax(0, 1fr);
+                }
+                .acts {
+                    flex-direction: row;
+                    flex-wrap: wrap;
+                }
+                .acts button {
+                    flex: 1 1 10em;
+                }
+                .detail,
+                .two {
+                    grid-template-columns: minmax(0, 1fr);
+                }
+            }
+            @media (max-width: 560px) {
+                .track {
+                    grid-template-columns: minmax(0, 1fr);
+                }
+                .track::before {
+                    display: none;
+                }
+                .st {
+                    margin: 4px 0;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <div class="wrap">
+            <a class="back" href="/docs/hth-accounts-and-services-config"
+                >← HomeTownHub configuration map</a
+            >
+            <h1>secondaryPerson: test results and tuning plan</h1>
+            <p class="lede">
+                <code>POST …/secondaryPerson</code> lets a portal admin invite
+                up to two secondary users to an account, and moves each
+                invitation through its life: invited, accepted, rejected,
+                expired, revoked. It is operation <code>SecondaryUser</code> of
+                web service <code>CM-MyAccounts</code>, run by service script
+                <code>Cm-SecPerson</code>. This page shows what each action does
+                on TEST, the defects found, and the changes that make it work,
+                run faster and read its values from the HTH master
+                configurations.
+            </p>
+            <div class="figs">
+                <div class="fig">
+                    <b>5 actions</b
+                    ><span
+                        >ADD, ACCEPTED, REJECTED, EXPIRED, DEACTIVATE; each
+                        writes</span
+                    >
+                </div>
+                <div class="fig bad">
+                    <b>ADD stops on TEST</b
+                    ><span
+                        >2 characteristic types, 1 relationship type and 2
+                        contact types it uses are not defined</span
+                    >
+                </div>
+                <div class="fig">
+                    <b>27 findings</b
+                    ><span
+                        >4 configuration, 11 logic, 1 security, 2 response, 4
+                        tuning, 5 master config</span
+                    >
+                </div>
+                <div class="fig">
+                    <b>11 hard-coded codes</b
+                    ><span>8 of them already in HTH-SCMLkdAcc</span>
+                </div>
+            </div>
+
+            <h2><small>01</small>How an invitation moves</h2>
+            <p class="sub">
+                Each account has two secondary-user slots. A slot is a set of
+                account characteristics: the person, a status that carries
+                <code>personId/STATUS</code>, and activation and deactivation
+                dates. Pick an action to see what the script writes and what
+                TEST returns today.
+            </p>
+            <div class="life">
+                <div class="board" id="board"></div>
+                <div class="acts" id="acts"></div>
+            </div>
+            <div class="detail">
+                <div class="panel">
+                    <h3 id="d-h">What the script does</h3>
+                    <ol id="d-steps"></ol>
+                </div>
+                <div class="panel today">
+                    <h3>On TEST today</h3>
+                    <p id="d-today"></p>
+                    <div class="tags" id="d-tags"></div>
+                </div>
+            </div>
+
+            <h2><small>02</small>Test results on TEST</h2>
+            <p class="sub">
+                Every action writes to the account, so each was tested by
+                following its path through the script against TEST's
+                configuration and data with read-only SQL, and by running the
+                two zones with their own SQL. Sample request:
+            </p>
+            <pre class="code" style="margin: 0 0 14px">
+{
+  "input": {
+    "action": "ADD",
+    "accountId": "1000000101",
+    "personData": { "firstName": "Alex", "lastName": "Sample", "email": "alex.sample@example.com", "phoneNumber": "5550100" },
+    "selectedlinkedAccts": [{ "acctId": "1000000102" }]
+  }
+}</pre>
+            <div class="tblwrap">
+                <table class="t">
+                    <thead>
+                        <tr>
+                            <th>Action</th>
+                            <th>Path taken</th>
+                            <th>Result</th>
+                            <th>Evidence</th>
+                        </tr>
+                    </thead>
+                    <tbody id="results"></tbody>
+                </table>
+            </div>
+
+            <h2><small>03</small>Findings</h2>
+            <p class="sub">
+                High stops the service or corrupts data; medium gives a wrong
+                result in some cases; low is cost or clarity.
+            </p>
+            <div id="findings"></div>
+
+            <h2><small>04</small>Using the HTH master configurations</h2>
+            <p class="sub">
+                <code>HTHSCMLkdAcc</code> already shows secondary users by
+                reading the slot characteristic types from
+                <code>HTH-SCMLkdAcc</code>. <code>Cm-SecPerson</code> writes the
+                same characteristics with hard-coded codes, so the two can drift
+                apart. Reading one source keeps the writer and the reader on the
+                same codes.
+            </p>
+            <div class="tblwrap">
+                <table class="t">
+                    <thead>
+                        <tr>
+                            <th>Hard-coded in Cm-SecPerson</th>
+                            <th>Master configuration</th>
+                            <th>Value on TEST</th>
+                            <th>Change</th>
+                        </tr>
+                    </thead>
+                    <tbody id="mcfg"></tbody>
+                </table>
+            </div>
+            <h3>Messages for HTH-CustomMessages</h3>
+            <p class="sub">
+                The script returns English text in
+                <code>errorInformation/errorMessage</code>. With these keys
+                under script <code>Cm-SecPerson</code>, it reads its messages
+                from
+                <a href="/docs/hth-custom-messages-master-config"
+                    >HTH-CustomMessages</a
+                >
+                like
+                <a href="/docs/hth-cm-legacclk-custom-messages">CM_LegAccLk</a>,
+                with 90100/900 when not configured.
+            </p>
+            <div class="tblwrap">
+                <table class="t">
+                    <thead>
+                        <tr>
+                            <th>Message key</th>
+                            <th>Today's text</th>
+                            <th>When</th>
+                        </tr>
+                    </thead>
+                    <tbody id="keys"></tbody>
+                </table>
+            </div>
+
+            <h2><small>05</small>Recommended changes, in order</h2>
+            <ol class="steps">
+                <li>
+                    <b>Configuration first (no code).</b>
+                    <p>
+                        Create characteristic types <code>CMSECPER</code> and
+                        <code>CMSECPR2</code> (foreign key to person, entity
+                        Account), an account relationship type for portal users,
+                        or choose an existing one, and turn
+                        <code>secondaryUserCheck</code> on in HTH-SCMLkdAcc
+                        where secondary users are offered. Fixes
+                        <a href="#C1">C1</a>, <a href="#C2">C2</a>,
+                        <a href="#C4">C4</a>.
+                    </p>
+                </li>
+                <li>
+                    <b>Read every code from HTH-SCMLkdAcc.</b>
+                    <p>
+                        Step 10 reads the configuration once into variables: the
+                        six slot types, the two new person types, the
+                        relationship type and the email and phone contact types.
+                        The zone <code>CMRETPEREXST</code> takes the contact
+                        type as a parameter. Fixes <a href="#C3">C3</a>,
+                        <a href="#M1">M1</a>–<a href="#M5">M5</a>.
+                    </p>
+                    <pre class="code">
+-- CMRETPEREXST: contact type passed in (F3) instead of 'EMAIL'
+SELECT DISTINCT PC.PER_ID, PC.CND_PRIMARY_FLG, PC.CONTACT_VALUE
+  FROM C1_PER_CONTDET PC, CI_PER_NAME N
+ WHERE N.PER_ID = PC.PER_ID
+   AND N.ENTITY_NAME_UPR = UPPER(:F1)
+   AND PC.COMM_RTE_TYPE_CD = :F3
+   AND UPPER(PC.CONTACT_VALUE) = UPPER(:F2)</pre>
+                </li>
+                <li>
+                    <b>Guard the entry.</b>
+                    <p>
+                        Step 10 ends with an error for a blank or unknown action
+                        instead of falling into ADD, and checks that
+                        <code>accountId</code> and every
+                        <code>selectedlinkedAccts/acctId</code> are linked to
+                        the caller's account (the same check the linked-accounts
+                        services use). Fixes <a href="#L1">L1</a>,
+                        <a href="#S1">S1</a>.
+                    </p>
+                </li>
+                <li>
+                    <b>Decide a slot from its latest status.</b>
+                    <p>
+                        A slot is free when it has no status, or its latest
+                        status is REJECTED, EXPIRED or DEACTIVATE. One zone call
+                        returns the latest row per slot type; ADD and every
+                        transition use it. Each transition checks the state it
+                        starts from. Fixes <a href="#L2">L2</a>,
+                        <a href="#L3">L3</a>, <a href="#L9">L9</a>,
+                        <a href="#L11">L11</a>, <a href="#P1">P1</a>,
+                        <a href="#P4">P4</a>.
+                    </p>
+                    <pre class="code">
+-- CMGETSECUSC: only this person's slot rows, latest first
+SELECT ACCT_ID, CHAR_TYPE_CD, EFFDT, ADHOC_CHAR_VAL
+  FROM CI_ACCT_CHAR
+ WHERE ACCT_ID = :F1
+   AND CHAR_TYPE_CD IN (:F3, :F4, :F5, :F6, :F7, :F8)
+   AND ADHOC_CHAR_VAL LIKE :F2 || '/%'
+ ORDER BY CHAR_TYPE_CD, EFFDT DESC</pre>
+                    <pre class="code">
+ADD, slot choice (sketch)
+  latest status of slot 1 = blank, REJECTED, EXPIRED or DEACTIVATE  → use slot 1
+  else the same test on slot 2                                       → use slot 2
+  else                                                               → SECONDARY_LIMIT_REACHED
+transitions
+  ACCEPTED   from PENDING
+  REJECTED   from PENDING
+  EXPIRED    from PENDING
+  DEACTIVATE from ACCEPTED or PENDING                     anything else → INVITE_STATE_INVALID</pre>
+                </li>
+                <li>
+                    <b>Fix the linked-account loops.</b>
+                    <p>
+                        One loop over the primary account plus
+                        <code>selectedlinkedAccts</code>, each account read
+                        once, linked only when the person is not already on it,
+                        and updated once with every characteristic for this
+                        action, all values in the <code>personId/…</code> form.
+                        Fixes <a href="#L4">L4</a>–<a href="#L8">L8</a>,
+                        <a href="#L10">L10</a>, <a href="#P2">P2</a>,
+                        <a href="#P3">P3</a>.
+                    </p>
+                </li>
+                <li>
+                    <b>Return errors the HTH way.</b>
+                    <p>
+                        Raise the configured message (HTTP 400 with
+                        <code>serverMessage</code>) like the other HTH services,
+                        through HTH-CustomMessages. Return the account of the
+                        link that was made, not the first account of the person.
+                        Fixes <a href="#R1">R1</a>, <a href="#R2">R2</a>.
+                    </p>
+                </li>
+            </ol>
+
+            <h2><small>06</small>Test cases for the changed script</h2>
+            <p class="sub">
+                Run on TEST in this order with one prepared portal account
+                (sample ids below; use a TEST account with a portal admin and
+                one linked account).
+            </p>
+            <div class="tblwrap">
+                <table class="t">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Action and input</th>
+                            <th>Expected</th>
+                        </tr>
+                    </thead>
+                    <tbody id="cases"></tbody>
+                </table>
+            </div>
+            <p class="note" style="margin-top: 28px">
+                Sample values only: account 1000000101 with linked account
+                1000000102, person 6000000101. Counts and codes are from Carmel
+                TEST, 2026-12-25.
+            </p>
+        </div>
+
+        <script>
+            (function () {
+                'use strict';
+                const $ = (id) => document.getElementById(id);
+                const el = (t, c, x) => {
+                    const e = document.createElement(t);
+                    if (c) e.className = c;
+                    if (x != null) e.textContent = x;
+                    return e;
+                };
+
+                // ---------- lifecycle ----------
+                const SLOTS = [
+                    {
+                        n: 'Slot 1',
+                        who: 'CMSECPER',
+                        st: 'CMSECST',
+                        ad: 'CMSECAD',
+                        dd: 'CMSECDDT',
+                    },
+                    {
+                        n: 'Slot 2',
+                        who: 'CMSECPR2',
+                        st: 'CMSECST2',
+                        ad: 'CMSECAD2',
+                        dd: 'CMSECDD2',
+                    },
+                ];
+                const ST = [
+                    ['free', 'Free', 'no status'],
+                    ['pending', 'Invited', 'status personId/PENDING'],
+                    [
+                        'accepted',
+                        'Accepted',
+                        'status …/ACCEPTED, activation date',
+                    ],
+                    [
+                        'revoked',
+                        'Revoked',
+                        'status …/DEACTIVATE, deactivation date',
+                    ],
+                ];
+                const SIDE = [
+                    ['rejected', 'Rejected', 'status …/REJECTED'],
+                    ['expired', 'Expired', 'status …/EXPIRED'],
+                ];
+                const board = $('board');
+                SLOTS.forEach((s, i) => {
+                    const w = el('div', 'slot');
+                    const h = el('h4');
+                    h.append(
+                        document.createTextNode(s.n + ' · '),
+                        el(
+                            'code',
+                            null,
+                            s.who + ' · ' + s.st + ' · ' + s.ad + ' · ' + s.dd,
+                        ),
+                    );
+                    w.append(h);
+                    const tr = el('div', 'track');
+                    ST.forEach(([k, t, d]) => {
+                        const b = el('div', 'st');
+                        b.dataset.k = i + ':' + k;
+                        b.append(el('b', null, t), el('span', null, d));
+                        tr.append(b);
+                    });
+                    w.append(tr);
+                    const sd = el('div', 'sidings');
+                    SIDE.forEach(([k, t, d]) => {
+                        const b = el('div', 'st');
+                        b.dataset.k = i + ':' + k;
+                        b.append(el('b', null, t), el('span', null, d));
+                        sd.append(b);
+                    });
+                    w.append(sd);
+                    board.append(w);
+                });
+
+                const ACT = [
+                    {
+                        a: 'ADD',
+                        name: 'Invite a person',
+                        from: 'free',
+                        to: 'pending',
+                        stop: true,
+                        steps: [
+                            'Read the whole account to see which slot characteristics it has.',
+                            'Pick slot 1 or 2 (by whether the person and deactivation characteristics exist).',
+                            'Find the person by name and email (zone CMRETPEREXST), or create one with EMAIL and CELL contacts.',
+                            'Link the person to the account, and to each selected linked account, as PORTAL.',
+                            'Add the slot person and status personId/PENDING to the account and each selected linked account.',
+                        ],
+                        today: 'Ends in a validation error and nothing is saved. The person lookup cannot match, because Carmel has no EMAIL contacts. Creating the person uses the same undefined type, and the later steps use PORTAL and CMSECPER, which are not defined either.',
+                        tags: ['C1', 'C2', 'C3', 'L2', 'L4', 'L5', 'L6', 'P1'],
+                    },
+                    {
+                        a: 'ACCEPTED',
+                        name: 'Invitation accepted',
+                        from: 'pending',
+                        to: 'accepted',
+                        steps: [
+                            "Find the person's slot rows (zone CMGETSECUSC) and pick slot 1 if it has a status, else slot 2.",
+                            'Add the activation date personId/date.',
+                            'Read the account again and change the status PENDING → ACCEPTED.',
+                            'For each selected linked account: add an activation date without the personId, then re-read and re-write the primary account.',
+                        ],
+                        today: 'Returns isInError true, "No Activation Request Invite found." No account on TEST has a slot, because ADD has never completed.',
+                        tags: ['L7', 'L8', 'L9', 'L11', 'P2', 'P3'],
+                    },
+                    {
+                        a: 'REJECTED',
+                        name: 'Invitation rejected',
+                        from: 'pending',
+                        to: 'rejected',
+                        steps: [
+                            "Find the person's slot.",
+                            'Change the status PENDING → REJECTED.',
+                            'For each selected linked account: re-read and re-write the primary account.',
+                        ],
+                        today: 'Returns "No Activation Request Invite found." When it does run, the slot stays taken: a rejected invite still counts against the two users.',
+                        tags: ['L3', 'L7', 'L9'],
+                    },
+                    {
+                        a: 'EXPIRED',
+                        name: 'Invitation expired',
+                        from: 'pending',
+                        to: 'expired',
+                        steps: [
+                            "Find the person's slot.",
+                            'Change the status PENDING → EXPIRED.',
+                            'For each selected linked account: re-read and re-write the primary account.',
+                        ],
+                        today: 'Returns "No Activation Request Invite found." When it does run, the slot stays taken.',
+                        tags: ['L3', 'L7', 'L9'],
+                    },
+                    {
+                        a: 'DEACTIVATE',
+                        name: 'Access revoked',
+                        from: 'accepted',
+                        to: 'revoked',
+                        steps: [
+                            "Find the person's slot.",
+                            'Add the deactivation date personId/date.',
+                            'Read the account again and change the status ACCEPTED → DEACTIVATE (a PENDING invite is left PENDING).',
+                            'For each selected linked account: add a deactivation date without the personId, then re-read and re-write the primary account.',
+                        ],
+                        today: 'Returns "No Activation Request Invite found." When it does run, the slot counts as free forever after, even once a new user fills it.',
+                        tags: ['L2', 'L7', 'L8', 'L9', 'P3'],
+                    },
+                    {
+                        a: '(other)',
+                        name: 'Blank or unknown action',
+                        from: 'free',
+                        to: 'pending',
+                        stop: true,
+                        steps: [
+                            'Step 10 matches none of the five actions and has no ending, so the script continues into step 20.',
+                            'Runs ADD with whatever person data was sent.',
+                        ],
+                        today: 'Same as ADD: stops with an error. Once the configuration exists, a typo in action invites a person.',
+                        tags: ['L1'],
+                    },
+                ];
+                const acts = $('acts');
+                function pick(x) {
+                    [...acts.children].forEach((b) =>
+                        b.classList.toggle('sel', b.dataset.a === x.a),
+                    );
+                    board
+                        .querySelectorAll('.st')
+                        .forEach((b) => b.classList.remove('on', 'stop'));
+                    [0, 1].forEach((i) => {
+                        const f = board.querySelector(
+                                `[data-k="${i}:${x.from}"]`,
+                            ),
+                            t = board.querySelector(`[data-k="${i}:${x.to}"]`);
+                        if (f) f.classList.add('on');
+                        if (t) t.classList.add(x.stop ? 'stop' : 'on');
+                    });
+                    $('d-h').textContent = x.a + ': what the script does';
+                    const ol = $('d-steps');
+                    ol.textContent = '';
+                    x.steps.forEach((s) => ol.append(el('li', null, s)));
+                    $('d-today').textContent = x.today;
+                    const tg = $('d-tags');
+                    tg.textContent = '';
+                    x.tags.forEach((t) => {
+                        const a = el('a', 'tag', t);
+                        a.href = '#' + t;
+                        tg.append(a);
+                    });
+                }
+                ACT.forEach((x) => {
+                    const b = el('button');
+                    b.dataset.a = x.a;
+                    b.append(
+                        el('b', null, x.a),
+                        document.createTextNode(x.name),
+                    );
+                    b.addEventListener('click', () => pick(x));
+                    acts.append(b);
+                });
+                pick(ACT[0]);
+
+                // ---------- results ----------
+                const RES = [
+                    [
+                        'ADD',
+                        'step 10 → 20',
+                        ['hi', 'Error'],
+                        'Zone CMRETPEREXST run with a TEST person: 0 rows with EMAIL, 1 row with PRIMARYEMAIL. EMAIL, CELL, PORTAL, CMSECPER and CMSECPR2 are not defined on TEST.',
+                    ],
+                    [
+                        'ACCEPTED',
+                        'step 10 → 30',
+                        ['md', 'isInError'],
+                        '0 account characteristics of any CMSEC type on TEST, so CMGETSECUSC finds no slot.',
+                    ],
+                    [
+                        'REJECTED',
+                        'step 10 → 40',
+                        ['md', 'isInError'],
+                        'As ACCEPTED.',
+                    ],
+                    [
+                        'EXPIRED',
+                        'step 10 → 50',
+                        ['md', 'isInError'],
+                        'As ACCEPTED.',
+                    ],
+                    [
+                        'DEACTIVATE',
+                        'step 10 → 60',
+                        ['md', 'isInError'],
+                        'As ACCEPTED.',
+                    ],
+                    [
+                        'blank / other',
+                        'step 10 → 20',
+                        ['hi', 'Runs ADD'],
+                        'Step 10 has five ifs and no ending; script steps run in order.',
+                    ],
+                    [
+                        'Zones',
+                        'CMGETSECUSC, CMRETPEREXST',
+                        ['ok', 'Indexed'],
+                        'Both use an index: CI_ACCT_CHAR key (account, type, date); UPPER(CONTACT_VALUE) and ENTITY_NAME_UPR indexes. 417 name and email pairs on TEST belong to more than one person.',
+                    ],
+                ];
+                RES.forEach(([a, p, [c, r], e]) => {
+                    const tr = el('tr');
+                    tr.append(el('td', 'nw', a), el('td', 'mono', p));
+                    const td = el('td');
+                    td.append(el('span', 'pill ' + c, r));
+                    tr.append(td, el('td', null, e));
+                    $('results').append(tr);
+                });
+
+                // ---------- findings ----------
+                const F = [
+                    [
+                        'Configuration',
+                        [
+                            [
+                                'C1',
+                                'hi',
+                                'Person characteristic types missing',
+                                'ADD writes the person to CMSECPER (slot 1) or CMSECPR2 (slot 2). Neither exists on TEST; the six status, activation and deactivation types do.',
+                                'Create both as foreign-key types to person, entity Account.',
+                            ],
+                            [
+                                'C2',
+                                'hi',
+                                'Relationship type PORTAL missing',
+                                'Linking the person to an account uses account relationship type PORTAL, which is not defined on TEST.',
+                                'Create it or choose an existing type, and read it from the configuration.',
+                            ],
+                            [
+                                'C3',
+                                'hi',
+                                'Contact types EMAIL and CELL',
+                                'The script creates contacts of type EMAIL and CELL and reads EMAIL; zone CMRETPEREXST filters on EMAIL. Carmel uses PRIMARYEMAIL (38,721 contacts) and CELLPHONE (2,867); EMAIL and CELL are not defined.',
+                                'Use secPerEmail and secPerPhoneNumber from HTH-SCMLkdAcc, and pass the type to the zone.',
+                            ],
+                            [
+                                'C4',
+                                'lo',
+                                'Secondary users not shown',
+                                'secondaryUserCheck is false in HTH-SCMLkdAcc, so accountsAndServices does not list secondary users even once they exist.',
+                                'Turn it on where the portal offers secondary users.',
+                            ],
+                        ],
+                    ],
+                    [
+                        'Logic',
+                        [
+                            [
+                                'L1',
+                                'hi',
+                                'Unknown action runs ADD',
+                                'Step 10 checks five values and has no ending. A blank or misspelt action falls into step 20 and invites a person.',
+                                'End step 10 with INVALID_ACTION.',
+                            ],
+                            [
+                                'L2',
+                                'hi',
+                                'Slot check uses any past deactivation',
+                                'Slot 1 counts as free if a CMSECDDT row has ever existed. After one revoke, a third person can take slot 1 while its current user is still active.',
+                                'Use the latest status of each slot.',
+                            ],
+                            [
+                                'L3',
+                                'md',
+                                'Rejected and expired never free a slot',
+                                'Only a deactivation frees a slot. Two rejected or expired invites block the account with "2 Active portal Users exist."',
+                                'Count REJECTED, EXPIRED and DEACTIVATE as free.',
+                            ],
+                            [
+                                'L4',
+                                'md',
+                                'Stale loop variable',
+                                "The second loop in step 20 tests $selectAcctLkd, the first loop's variable, instead of $selectedAcct. The primary account can be updated twice, failing on the characteristic key, or a linked account skipped.",
+                                'One loop, one variable.',
+                            ],
+                            [
+                                'L5',
+                                'md',
+                                'Already-linked person skips linked accounts',
+                                'If the person is already on the primary account, the selected linked accounts are not linked at all; the characteristics are still added to them.',
+                                'Link each account independently.',
+                            ],
+                            [
+                                'L6',
+                                'md',
+                                'Linked accounts linked twice',
+                                'Selected linked accounts are linked without checking whether the person is already on them, which fails on the account-person key.',
+                                'Check before linking, as for the primary account.',
+                            ],
+                            [
+                                'L7',
+                                'hi',
+                                'Transitions update the primary account N times',
+                                'In steps 30–60 the loop over selected linked accounts reads and writes parm/input/accountId, not the linked account. Linked accounts keep PENDING; the primary is rewritten once per linked account.',
+                                'Read and update $selectedAcct.',
+                            ],
+                            [
+                                'L8',
+                                'md',
+                                'Linked-account values lack the person',
+                                'Activation and deactivation dates on linked accounts are written as the date only. CMGETSECUSC and HTHSCMLkdAcc search for personId/…, so these rows are never found.',
+                                'Write personId/date everywhere.',
+                            ],
+                            [
+                                'L9',
+                                'md',
+                                'No state check',
+                                'ACCEPTED adds an activation date even when the invite is EXPIRED; DEACTIVATE replaces only ACCEPTED, so a pending invite stays PENDING but gets a deactivation date.',
+                                'Check the starting state; see the transition table.',
+                            ],
+                            [
+                                'L10',
+                                'lo',
+                                'Same-day repeat collides',
+                                'Account characteristics are keyed by account, type and effective date. A second invite or accept for the same slot on the same day fails on the key.',
+                                'Update the existing row for that date.',
+                            ],
+                            [
+                                'L11',
+                                'lo',
+                                'Status read is not the latest',
+                                'CMGETSECUSC has no order, and results[charTypeCd=…] can return several history rows.',
+                                'Order by date and take the first.',
+                            ],
+                        ],
+                    ],
+                    [
+                        'Security',
+                        [
+                            [
+                                'S1',
+                                'hi',
+                                'Any account can be targeted',
+                                'accountId, selectedlinkedAccts and personId are used as sent. A caller can add a person to, or change the invites of, any account id.',
+                                "Check each account against the caller's account links before writing.",
+                            ],
+                        ],
+                    ],
+                    [
+                        'Response',
+                        [
+                            [
+                                'R1',
+                                'md',
+                                'Errors returned as 200 with English text',
+                                'Failures set isInError true and a hard-coded message, while other HTH services return HTTP 400 with a configured message.',
+                                'Raise configured messages through HTH-CustomMessages.',
+                            ],
+                            [
+                                'R2',
+                                'lo',
+                                'Output accountId is arbitrary',
+                                'For an existing person, output accountId is the first account of that person, not the account the invite was for.',
+                                'Return the account the person was linked to.',
+                            ],
+                        ],
+                    ],
+                    [
+                        'Tuning',
+                        [
+                            [
+                                'P1',
+                                'md',
+                                'Full account read to test characteristics',
+                                'ADD reads the whole C1-Account BO (persons, characteristics and more) only to test whether four characteristic types exist.',
+                                'One CMGETSECUSC call returns the slot rows.',
+                            ],
+                            [
+                                'P2',
+                                'md',
+                                'Primary account re-read per linked account',
+                                'Steps 30–60 read and fastUpdate the primary account once per selected linked account.',
+                                'One read and one write per account.',
+                            ],
+                            [
+                                'P3',
+                                'lo',
+                                'Two writes per account per action',
+                                'ACCEPTED and DEACTIVATE add a date characteristic, read the account again and update the status: two fastUpdates and an extra read.',
+                                'Add the date and update the status in one fastUpdate.',
+                            ],
+                            [
+                                'P4',
+                                'lo',
+                                'Zone returns every characteristic',
+                                "CMGETSECUSC returns all of the account's characteristics that start with the person id, of any type, unordered.",
+                                'Filter to the slot types and order by date.',
+                            ],
+                        ],
+                    ],
+                    [
+                        'Master configuration',
+                        [
+                            [
+                                'M1',
+                                'md',
+                                'Slot status, activation and deactivation types',
+                                'CMSECST, CMSECAD, CMSECDDT, CMSECST2, CMSECAD2, CMSECDD2 are hard-coded; HTH-SCMLkdAcc holds them as myDuPer1/2Status, ActDt, DeactDt.',
+                                'Read them from HTH-SCMLkdAcc.',
+                            ],
+                            [
+                                'M2',
+                                'md',
+                                'Slot person types',
+                                'CMSECPER and CMSECPR2 are hard-coded and have no configuration field.',
+                                'Add myDuPer1PersonChar and myDuPer2PersonChar to acctCharacteristics.',
+                            ],
+                            [
+                                'M3',
+                                'md',
+                                'Portal relationship type',
+                                'PORTAL is hard-coded.',
+                                'Add secondaryPersonRelType to relationshipTypes.',
+                            ],
+                            [
+                                'M4',
+                                'md',
+                                'Contact types',
+                                'EMAIL and CELL are hard-coded; secPerEmail and secPerPhoneNumber already exist.',
+                                'Read them from HTH-SCMLkdAcc.',
+                            ],
+                            [
+                                'M5',
+                                'lo',
+                                'Messages',
+                                'Four English texts are hard-coded.',
+                                'Keys in HTH-CustomMessages; see the table above.',
+                            ],
+                        ],
+                    ],
+                ];
+                const SEV = { hi: 'High', md: 'Medium', lo: 'Low' };
+                F.forEach(([g, list]) => {
+                    $('findings').append(el('h3', null, g));
+                    const grid = el('div', 'fgrid');
+                    list.forEach(([id, sev, t, what, fix]) => {
+                        const c = el('div', 'fd');
+                        c.id = id;
+                        const h = el('h4');
+                        h.append(
+                            el('span', 'id', id),
+                            document.createTextNode(t),
+                            el('span', 'pill ' + sev, SEV[sev]),
+                        );
+                        c.append(h, el('p', null, what));
+                        const f = el('p', 'fix');
+                        f.append(
+                            el('b', null, 'Change: '),
+                            document.createTextNode(fix),
+                        );
+                        c.append(f);
+                        grid.append(c);
+                    });
+                    $('findings').append(grid);
+                });
+
+                // ---------- master config ----------
+                const MC = [
+                    [
+                        'CMSECST / CMSECST2',
+                        'HTH-SCMLkdAcc acctCharacteristics/myDuPer1Status, myDuPer2Status',
+                        'CMSECST, CMSECST2',
+                        'Read',
+                    ],
+                    [
+                        'CMSECAD / CMSECAD2',
+                        '…/myDuPer1ActDt, myDuPer2ActDt',
+                        'CMSECAD, CMSECAD2',
+                        'Read',
+                    ],
+                    [
+                        'CMSECDDT / CMSECDD2',
+                        '…/myDuPer1DeactDt, myDuPer2DeactDt',
+                        'CMSECDDT, CMSECDD2',
+                        'Read',
+                    ],
+                    [
+                        'CMSECPER / CMSECPR2',
+                        '…/myDuPer1PersonChar, myDuPer2PersonChar',
+                        '(new fields)',
+                        'Add fields and types',
+                    ],
+                    [
+                        'PORTAL',
+                        'relationshipTypes/secondaryPersonRelType',
+                        '(new field)',
+                        'Add field and type',
+                    ],
+                    [
+                        'EMAIL',
+                        'secPerEmail',
+                        'PRIMARYEMAIL',
+                        'Read; pass to CMRETPEREXST',
+                    ],
+                    ['CELL', 'secPerPhoneNumber', 'CELLPHONE', 'Read'],
+                    [
+                        '2 users per account',
+                        'features/maxSecondaryUsers (optional)',
+                        '(new field)',
+                        'Optional',
+                    ],
+                    [
+                        'On/off',
+                        'features/secondaryUserCheck',
+                        'false',
+                        'Turn on with the feature',
+                    ],
+                ];
+                MC.forEach((r) => {
+                    const tr = el('tr');
+                    r.forEach((v, i) =>
+                        tr.append(el('td', i < 3 ? 'mono' : null, v)),
+                    );
+                    $('mcfg').append(tr);
+                });
+                const K = [
+                    [
+                        'SECONDARY_LIMIT_REACHED',
+                        '2 Active portal Users exist.',
+                        'ADD, no free slot',
+                    ],
+                    [
+                        'INVITE_NOT_FOUND',
+                        'No Activation Request Invite found.',
+                        'ACCEPTED, REJECTED, EXPIRED, DEACTIVATE',
+                    ],
+                    [
+                        'PERSON_ADD_FAILED',
+                        'Error creating or adding the new person',
+                        'ADD, no person id',
+                    ],
+                    [
+                        'INVALID_ACTION',
+                        '(none: falls into ADD)',
+                        'Blank or unknown action',
+                    ],
+                    [
+                        'INVITE_STATE_INVALID',
+                        '(none)',
+                        'Transition from the wrong state',
+                    ],
+                    [
+                        'ACCOUNT_NOT_LINKED',
+                        '(none)',
+                        'Account not linked to the caller',
+                    ],
+                ];
+                K.forEach(([k, t, w]) => {
+                    const tr = el('tr');
+                    tr.append(
+                        el('td', 'mono', k),
+                        el('td', null, t),
+                        el('td', null, w),
+                    );
+                    $('keys').append(tr);
+                });
+
+                // ---------- test cases ----------
+                const T = [
+                    [
+                        'ADD, new person, one linked account',
+                        'Person created with PRIMARYEMAIL and CELLPHONE; linked to 1000000101 and 1000000102; slot 1 status 6000000101/PENDING on both',
+                    ],
+                    [
+                        'ADD again, same name and email',
+                        'Existing person found; slot 2 used; no second person',
+                    ],
+                    ['ADD a third person', '400 SECONDARY_LIMIT_REACHED'],
+                    [
+                        'ACCEPTED for slot 1',
+                        'Activation date 6000000101/date and ACCEPTED on both accounts; one write per account',
+                    ],
+                    [
+                        'REJECTED for slot 2',
+                        'REJECTED; slot 2 free: a new ADD takes it',
+                    ],
+                    [
+                        'DEACTIVATE for slot 1',
+                        'Deactivation date and DEACTIVATE on both accounts; slot 1 free',
+                    ],
+                    [
+                        'ACCEPTED on an EXPIRED invite',
+                        '400 INVITE_STATE_INVALID; nothing written',
+                    ],
+                    ['action "ADDD"', '400 INVALID_ACTION; nothing written'],
+                    [
+                        'ADD with an account not linked to the caller',
+                        '400 ACCOUNT_NOT_LINKED; nothing written',
+                    ],
+                    [
+                        'accountsAndServices with secondaryUserCheck on',
+                        'secondaryPersonList shows both users with their status, activation and deactivation',
+                    ],
+                ];
+                T.forEach(([a, e], i) => {
+                    const tr = el('tr');
+                    tr.append(
+                        el('td', 'nw', String(i + 1)),
+                        el('td', null, a),
+                        el('td', null, e),
+                    );
+                    $('cases').append(tr);
+                });
+            })();
+        </script>
+    </body>
+</html>

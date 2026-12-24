@@ -62,5 +62,11 @@ return [
             'summary' => 'CM_LegAccLk (retrieveCCSAccountId) now reads its error message from HTH-CustomMessages, with a default when not configured: decision flow, code before and after, test cases, import and rollback.',
             'public' => true,
         ],
+        'hth-secondary-person-review' => [
+            'title' => 'secondaryPerson review and tuning',
+            'ticket' => null,
+            'summary' => 'Test results on TEST, defects, tuning and HTH master configuration opportunities for the secondaryPerson web service (CM-MyAccounts/SecondaryUser, script Cm-SecPerson), with the recommended changes and their test cases.',
+            'public' => true,
+        ],
     ],
 ];
