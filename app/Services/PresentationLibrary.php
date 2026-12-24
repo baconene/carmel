@@ -118,6 +118,32 @@ class PresentationLibrary
         return null;
     }
 
+    /**
+     * The trail a page belongs to, with its own step marked current, or null.
+     *
+     * @return array{title: string, date: string, steps: list<array{group: string, label: string, note: string, url: string, current: bool}>}|null
+     */
+    public function trailFor(string $url): ?array
+    {
+        /** @var list<array{title: string, date: string, steps: list<array{group: string, label: string, note: string, url: string}>}> $trails */
+        $trails = config('presentations.trails', []);
+
+        foreach ($trails as $trail) {
+            $urls = array_column($trail['steps'], 'url');
+
+            if (in_array($url, $urls, true)) {
+                $trail['steps'] = array_map(
+                    fn (array $step): array => $step + ['current' => $step['url'] === $url],
+                    $trail['steps'],
+                );
+
+                return $trail;
+            }
+        }
+
+        return null;
+    }
+
     public function setPublic(string $slug, bool $public, ?int $userId): void
     {
         PresentationSetting::query()->updateOrCreate(

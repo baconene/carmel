@@ -476,4 +476,25 @@ class PresentationLibraryTest extends TestCase
             $this->assertContains($street, ['Example', 'Sample', 'Demo', 'Placeholder']);
         }
     }
+
+    public function test_pages_of_a_trail_get_the_process_flow_with_their_own_step_current(): void
+    {
+        $urls = array_column(config('presentations.trails.0.steps'), 'url');
+        $this->assertCount(7, $urls);
+
+        foreach ($urls as $url) {
+            $html = $this->get($url)->assertOk()->getContent();
+
+            $this->assertIsString($html);
+            $this->assertSame(1, substr_count($html, 'class="cm-trail"'));
+            $this->assertSame(1, substr_count($html, 'aria-current="page"'));
+            $this->assertStringContainsString('href="'.$url.'" aria-current="page"', $html);
+            foreach ($urls as $other) {
+                $this->assertStringContainsString('href="'.$other.'"', $html);
+            }
+        }
+
+        // A page outside the trail has no trail navigation.
+        $this->get('/docs/hth-accounts-and-services-flow')->assertOk()->assertDontSee('cm-trail', false);
+    }
 }

@@ -84,4 +84,25 @@ return [
             ],
         ],
     ],
+
+    /*
+    | Trails: pages that belong to one piece of work. Each page of a trail is
+    | served with a sticky process-flow navigation (left side on wide screens,
+    | a strip at the top on narrow ones). It is not printed and not in the PDFs.
+    */
+    'trails' => [
+        [
+            'title' => 'HomeTownHub changes',
+            'date' => '2026-12-25',
+            'steps' => [
+                ['group' => 'Start', 'label' => 'Configuration map', 'note' => 'accountsAndServices, object by object', 'url' => '/docs/hth-accounts-and-services-config'],
+                ['group' => 'HTH-CustomMessages', 'label' => 'Configuration guide', 'note' => 'Messages per HomeTownHub script', 'url' => '/docs/hth-custom-messages-master-config'],
+                ['group' => 'CM_LegAccLk', 'label' => 'Custom messages change', 'note' => 'Before and after, tests, rollback', 'url' => '/docs/hth-cm-legacclk-custom-messages'],
+                ['group' => 'Cm-SecPerson', 'label' => 'Review and tuning', 'note' => 'secondaryPerson results', 'url' => '/docs/hth-secondary-person-review'],
+                ['group' => 'Cm-SecPerson', 'label' => 'Refactor', 'note' => 'v2 before and after', 'url' => '/docs/hth-secondary-person-review/refactor'],
+                ['group' => 'Cm-SecPerson', 'label' => 'Test steps', 'note' => 'Import, actions, rollback', 'url' => '/docs/hth-secondary-person-review/testing'],
+                ['group' => 'Cm-SecPerson', 'label' => 'Follow-ups', 'note' => 'Limit of 10 accounts, tuning', 'url' => '/docs/hth-secondary-person-review/followups'],
+            ],
+        ],
+    ],
 ];
