@@ -527,7 +527,8 @@
                 relationship type and contact type now comes from master
                 configuration <code>HTH-SCMLkdAcc</code>, and every error text
                 from <code>HTH-CustomMessages</code>, so the script carries no
-                environment codes. One bundle adds what the script needs, in the
+                environment codes. The relationship type is created once by
+                hand, one bundle adds everything else the script needs in the
                 order it is needed, and a second bundle puts everything back.
             </p>
             <div class="figs">
@@ -550,7 +551,7 @@
                     >
                 </div>
                 <div class="fig">
-                    <b>17 + 6 entities</b
+                    <b>16 + 6 entities</b
                     ><span>in the v2 bundle and the rollback bundle</span>
                 </div>
             </div>
@@ -558,9 +559,13 @@
             <h2><small>01</small>Import order</h2>
             <p class="sub">
                 Bundle import processes entities by processing sequence.
-                Characteristic types and the relationship type go first, so the
-                master configuration that names them and the script that writes
-                them find them in place.
+                Characteristic types go first, so the master configuration that
+                names them and the script that writes them find them in place.
+                Account relationship type <code>PORTAL</code> cannot travel in a
+                bundle (Account Relationship Type is not a bundling maintenance
+                object): it is created by hand under Admin &gt; Account &gt;
+                Account Relationship Type before the import, because
+                <code>HTH-SCMLkdAcc</code> refers to it.
             </p>
             <div class="line">
                 <h4>Cm-SecPerson-v2.bundle.xml</h4>
@@ -738,7 +743,8 @@
                             <td>HTH - Portal Secondary User</td>
                             <td>
                                 Relationship of a secondary person to each
-                                account it can see
+                                account it can see. Created by hand before the
+                                bundle import.
                             </td>
                         </tr>
                     </tbody>
@@ -1140,90 +1146,84 @@ business service schema: &lt;contactType mapField="F3_VALUE"/&gt;</pre>
                         },
                         {
                             seq: 30,
-                            mo: 'ACCT REL TYP',
-                            pk: 'PORTAL',
-                            what: 'Account relationship type of a secondary person',
-                        },
-                        {
-                            seq: 40,
                             mo: 'F1-MESSAGE',
                             pk: '90100/901',
                             what: 'Message: 2 Active portal Users exist.',
                         },
                         {
-                            seq: 50,
+                            seq: 40,
                             mo: 'F1-MESSAGE',
                             pk: '90100/902',
                             what: 'Message: No Activation Request Invite found.',
                         },
                         {
-                            seq: 60,
+                            seq: 50,
                             mo: 'F1-MESSAGE',
                             pk: '90100/903',
                             what: 'Message: Error creating or adding the new person',
                         },
                         {
-                            seq: 70,
+                            seq: 60,
                             mo: 'F1-MESSAGE',
                             pk: '90100/904',
                             what: 'Message: Action %1 is not valid. Use ADD, ACCEPTED, REJECTED, EXPIRED or DEACTIVATE.',
                         },
                         {
-                            seq: 80,
+                            seq: 70,
                             mo: 'F1-MESSAGE',
                             pk: '90100/905',
                             what: 'Message: The invitation is %1 and cannot be changed to %2.',
                         },
                         {
-                            seq: 90,
+                            seq: 80,
                             mo: 'F1-MESSAGE',
                             pk: '90100/906',
                             what: 'Message: Account %1 is not linked to account %2.',
                         },
                         {
-                            seq: 100,
+                            seq: 90,
                             mo: 'F1-MESSAGE',
                             pk: '90100/907',
                             what: 'Message: Person %1 already has a pending or active portal invitation on account %2.',
                         },
                         {
-                            seq: 110,
+                            seq: 100,
                             mo: 'F1-MESSAGE',
                             pk: '90100/908',
                             what: 'Message: %1 is not set in master configuration %2.',
                         },
                         {
-                            seq: 120,
+                            seq: 110,
                             mo: 'F1-BUS OBJ',
                             pk: 'HTH-SCMLkdAcc',
                             what: 'Business object with the three new fields, its algorithm and option',
                         },
                         {
-                            seq: 130,
+                            seq: 120,
                             mo: 'F1-MSTCFG',
                             pk: 'HTH-SCMLkdAcc',
                             what: 'Master configuration data: TEST values + CMSECPER, CMSECPR2, PORTAL',
                         },
                         {
-                            seq: 140,
+                            seq: 130,
                             mo: 'F1-MSTCFG',
                             pk: 'HTH-CustomMessages',
                             what: 'Master configuration data: TEST rows + Cm-SecPerson with 9 keys',
                         },
                         {
-                            seq: 150,
+                            seq: 140,
                             mo: 'F1-BUS SVC',
                             pk: 'CMRETPEREXST',
                             what: 'Business service schema with contactType (F3)',
                         },
                         {
-                            seq: 160,
+                            seq: 150,
                             mo: 'CONTENT ZONE',
                             pk: 'CMRETPEREXST',
                             what: 'Zone SQL filtered on :F3',
                         },
                         {
-                            seq: 170,
+                            seq: 160,
                             mo: 'SCRIPT',
                             pk: 'Cm-SecPerson',
                             what: 'Service script v2, 8 steps',
@@ -1315,7 +1315,7 @@ business service schema: &lt;contactType mapField="F3_VALUE"/&gt;</pre>
                     [
                         'Relationship type',
                         "'PORTAL' literal, not defined",
-                        'secondaryPersonRelType = PORTAL, created by the bundle',
+                        'secondaryPersonRelType = PORTAL, created before the import',
                         'C4, M4',
                     ],
                     [

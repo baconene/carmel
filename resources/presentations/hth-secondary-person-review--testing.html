@@ -659,6 +659,13 @@
                             {
                                 id: 'A3',
                                 kind: 'cfg',
+                                title: 'Create relationship type PORTAL',
+                                text: 'Admin > Account > Account Relationship Type: add code PORTAL, description HTH - Portal Secondary User. It is not part of the bundle: Account Relationship Type cannot be bundled.',
+                                exp: ['Q4: REL TYPE PORTAL returned'],
+                            },
+                            {
+                                id: 'A4',
+                                kind: 'cfg',
                                 title: 'Pick the test accounts',
                                 text: 'Run Q0 and take one main account with its linked account. Run Q1 for the pair.',
                                 exp: ['Q1 returns no rows'],
@@ -675,7 +682,7 @@
                                 title: 'Import the v2 bundle',
                                 text: 'Admin > Bundle Import: add a bundle import with Cm-SecPerson-v2.bundle.xml and apply it.',
                                 exp: [
-                                    '17 entities applied, in processing sequence 10 to 170',
+                                    '16 entities applied, in processing sequence 10 to 160',
                                     'No entity in error',
                                 ],
                             },
