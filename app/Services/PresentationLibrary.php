@@ -119,25 +119,31 @@ class PresentationLibrary
     }
 
     /**
-     * The trail a page belongs to, with its own step marked current, or null.
+     * The trail a page belongs to, with its own group and step marked current, or null.
      *
-     * @return array{title: string, date: string, steps: list<array{group: string, label: string, note: string, url: string, current: bool}>}|null
+     * @return array{title: string, date: string, groups: list<array{label: string, note: string, url?: string, current: bool, steps: list<array{label: string, note: string, url: string, current: bool}>}>}|null
      */
     public function trailFor(string $url): ?array
     {
-        /** @var list<array{title: string, date: string, steps: list<array{group: string, label: string, note: string, url: string}>}> $trails */
+        /** @var list<array{title: string, date: string, groups: list<array{label: string, note: string, url?: string, steps?: list<array{label: string, note: string, url: string}>}>}> $trails */
         $trails = config('presentations.trails', []);
 
         foreach ($trails as $trail) {
-            $urls = array_column($trail['steps'], 'url');
+            $found = false;
+            $groups = [];
 
-            if (in_array($url, $urls, true)) {
-                $trail['steps'] = array_map(
+            foreach ($trail['groups'] as $group) {
+                $steps = array_map(
                     fn (array $step): array => $step + ['current' => $step['url'] === $url],
-                    $trail['steps'],
+                    $group['steps'] ?? [],
                 );
+                $current = ($group['url'] ?? null) === $url || in_array(true, array_column($steps, 'current'), true);
+                $found = $found || $current;
+                $groups[] = ['steps' => $steps, 'current' => $current] + $group;
+            }
 
-                return $trail;
+            if ($found) {
+                return ['title' => $trail['title'], 'date' => $trail['date'], 'groups' => $groups];
             }
         }
 

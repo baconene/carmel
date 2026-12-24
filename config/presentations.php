@@ -94,14 +94,18 @@ return [
         [
             'title' => 'HomeTownHub changes',
             'date' => '2026-12-25',
-            'steps' => [
-                ['group' => 'Start', 'label' => 'Configuration map', 'note' => 'accountsAndServices, object by object', 'url' => '/docs/hth-accounts-and-services-config'],
-                ['group' => 'HTH-CustomMessages', 'label' => 'Configuration guide', 'note' => 'Messages per HomeTownHub script', 'url' => '/docs/hth-custom-messages-master-config'],
-                ['group' => 'CM_LegAccLk', 'label' => 'Custom messages change', 'note' => 'Before and after, tests, rollback', 'url' => '/docs/hth-cm-legacclk-custom-messages'],
-                ['group' => 'Cm-SecPerson', 'label' => 'Review and tuning', 'note' => 'secondaryPerson results', 'url' => '/docs/hth-secondary-person-review'],
-                ['group' => 'Cm-SecPerson', 'label' => 'Refactor', 'note' => 'v2 before and after', 'url' => '/docs/hth-secondary-person-review/refactor'],
-                ['group' => 'Cm-SecPerson', 'label' => 'Test steps', 'note' => 'Import, actions, rollback', 'url' => '/docs/hth-secondary-person-review/testing'],
-                ['group' => 'Cm-SecPerson', 'label' => 'Follow-ups', 'note' => 'Limit of 10 accounts, tuning', 'url' => '/docs/hth-secondary-person-review/followups'],
+            'groups' => [
+                ['label' => 'Configuration map', 'note' => 'hth-accounts-and-services-config', 'url' => '/docs/hth-accounts-and-services-config'],
+                ['label' => 'CM_LegAccLk changes', 'note' => 'Custom messages for the Hub', 'steps' => [
+                    ['label' => 'Master configuration change', 'note' => 'Add HTH-CustomMessages', 'url' => '/docs/hth-custom-messages-master-config'],
+                    ['label' => 'CM_LegAccLk refactor', 'note' => 'Before and after, tests, rollback', 'url' => '/docs/hth-cm-legacclk-custom-messages'],
+                ]],
+                ['label' => 'Cm-SecPerson changes', 'note' => 'secondaryPerson v2', 'steps' => [
+                    ['label' => 'Analysis and tuning review', 'note' => 'Results on TEST, defects, tuning', 'url' => '/docs/hth-secondary-person-review'],
+                    ['label' => 'Refactoring', 'note' => 'Implementation and design', 'url' => '/docs/hth-secondary-person-review/refactor'],
+                    ['label' => 'Testing', 'note' => 'Import, actions, rollback', 'url' => '/docs/hth-secondary-person-review/testing'],
+                    ['label' => 'Follow-ups', 'note' => 'Limit of 10 accounts, tuning', 'url' => '/docs/hth-secondary-person-review/followups'],
+                ]],
             ],
         ],
     ],

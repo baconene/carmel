@@ -479,7 +479,10 @@ class PresentationLibraryTest extends TestCase
 
     public function test_pages_of_a_trail_get_the_process_flow_with_their_own_step_current(): void
     {
-        $urls = array_column(config('presentations.trails.0.steps'), 'url');
+        $urls = ['/docs/hth-accounts-and-services-config'];
+        foreach (config('presentations.trails.0.groups') as $group) {
+            $urls = array_merge($urls, array_column($group['steps'] ?? [], 'url'));
+        }
         $this->assertCount(7, $urls);
 
         foreach ($urls as $url) {
