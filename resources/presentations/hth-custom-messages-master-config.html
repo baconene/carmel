@@ -1,0 +1,2293 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta
+            name="viewport"
+            content="width=device-width, initial-scale=1, viewport-fit=cover"
+        />
+        <meta name="robots" content="noindex, nofollow" />
+        <title>HTH-CustomMessages configuration guide</title>
+        <meta
+            name="description"
+            content="How to configure the HTH-CustomMessages master configuration: the message each HomeTownHub script returns, by script and message key. Animated walkthrough, explorer of the delivered configuration and a preview of the message a service returns."
+        />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+            href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
+            rel="stylesheet"
+        />
+        <style>
+            /* VOICE work: a how-to for the Carmel CCS admins and HTH developers
+   IDEA a switchboard: each script is a line, each message key a jack, and the admin re-patches a jack to a different message without touching the script
+   PICTURE an animated walkthrough of the Master Configuration screen being filled in, step by step, with a cursor and captions
+   COLOUR white ground, near-black ink, the teal of the HTH pages for CM objects, amber for the key being edited, red only for the default "not configured" message
+   TYPE IBM Plex Sans + IBM Plex Mono, as the other HTH pages
+   LAYOUT title and three figures on top; the walkthrough player full width; then explorer, preview, structure and rules as numbered sections */
+            :root {
+                --bg: #fff;
+                --ink: #16181b;
+                --soft: #5b6168;
+                --rule: #dfe2e6;
+                --tint: #f4f6f8;
+                --cm: #0b6e69;
+                --cm-tint: #dcefed;
+                --key: #9a5b00;
+                --key-tint: #fbecd2;
+                --bad: #b3261e;
+                --bad-tint: #fbe4e2;
+                --win: #fbfcfd;
+                --sans:
+                    'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI',
+                    sans-serif;
+                --mono:
+                    'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
+            }
+            @media (prefers-color-scheme: dark) {
+                :root:not([data-theme='light']) {
+                    --bg: #121416;
+                    --ink: #e8eaed;
+                    --soft: #9aa1a9;
+                    --rule: #2c3035;
+                    --tint: #1a1d20;
+                    --cm: #5cc2b9;
+                    --cm-tint: #13302e;
+                    --key: #f0b357;
+                    --key-tint: #3a2a10;
+                    --bad: #f2928b;
+                    --bad-tint: #3b1a18;
+                    --win: #181b1e;
+                }
+            }
+            :root[data-theme='dark'] {
+                --bg: #121416;
+                --ink: #e8eaed;
+                --soft: #9aa1a9;
+                --rule: #2c3035;
+                --tint: #1a1d20;
+                --cm: #5cc2b9;
+                --cm-tint: #13302e;
+                --key: #f0b357;
+                --key-tint: #3a2a10;
+                --bad: #f2928b;
+                --bad-tint: #3b1a18;
+                --win: #181b1e;
+            }
+            * {
+                box-sizing: border-box;
+            }
+            html,
+            body {
+                background: var(--bg);
+                color: var(--ink);
+            }
+            body {
+                margin: 0;
+                font: 16px/1.55 var(--sans);
+            }
+            .wrap {
+                max-width: 1180px;
+                margin: 0 auto;
+                padding: 28px max(5vw, 16px, env(safe-area-inset-left, 0px))
+                    64px;
+            }
+            a {
+                color: var(--cm);
+            }
+            code,
+            .mono {
+                font-family: var(--mono);
+                font-size: 0.92em;
+            }
+            .back {
+                font-size: 14px;
+                text-decoration: none;
+            }
+            h1 {
+                font-size: clamp(32px, 5vw, 46px);
+                line-height: 1.05;
+                letter-spacing: -0.02em;
+                margin: 10px 0 10px;
+            }
+            .lede {
+                max-width: 760px;
+                color: var(--soft);
+                margin: 0 0 18px;
+            }
+            .figs {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(9em, 1fr));
+                gap: 12px;
+                margin: 0 0 26px;
+            }
+            .fig {
+                border-top: 2px solid var(--ink);
+                padding-top: 8px;
+            }
+            .fig b {
+                display: block;
+                font-size: 30px;
+                line-height: 1.1;
+                letter-spacing: -0.02em;
+            }
+            .fig span {
+                font-size: 14px;
+                color: var(--soft);
+            }
+            h2 {
+                font-size: 24px;
+                letter-spacing: -0.01em;
+                margin: 44px 0 6px;
+            }
+            h2 small {
+                font: 500 14px var(--mono);
+                color: var(--soft);
+                margin-right: 8px;
+            }
+            .sub {
+                color: var(--soft);
+                margin: 0 0 16px;
+                max-width: 780px;
+            }
+            /* player */
+            .player {
+                border: 1px solid var(--rule);
+                border-radius: 10px;
+                overflow: hidden;
+                background: var(--tint);
+            }
+            .stage {
+                position: relative;
+                height: 440px;
+                padding: 22px;
+                overflow: hidden;
+            }
+            .win {
+                background: var(--win);
+                border: 1px solid var(--rule);
+                border-radius: 8px;
+                height: 100%;
+                display: flex;
+                flex-direction: column;
+                box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
+            }
+            .bar {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                padding: 8px 12px;
+                border-bottom: 1px solid var(--rule);
+                font-size: 13px;
+                color: var(--soft);
+            }
+            .bar i {
+                width: 9px;
+                height: 9px;
+                border-radius: 50%;
+                background: var(--rule);
+                display: inline-block;
+            }
+            .bar .crumb {
+                margin-left: 8px;
+                font-family: var(--mono);
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            .screen {
+                display: none;
+                padding: 16px 18px;
+                flex: 1;
+                overflow: hidden;
+                min-height: 0;
+            }
+            .screen.on {
+                display: block;
+            }
+            .menu {
+                display: flex;
+                gap: 14px;
+                align-items: flex-start;
+                font-size: 14px;
+            }
+            .menu ul {
+                list-style: none;
+                margin: 0;
+                padding: 6px;
+                border: 1px solid var(--rule);
+                border-radius: 6px;
+                min-width: 150px;
+                background: var(--bg);
+            }
+            .menu li {
+                padding: 5px 9px;
+                border-radius: 4px;
+            }
+            .menu li.hot {
+                background: var(--cm-tint);
+                color: var(--cm);
+                font-weight: 600;
+            }
+            .grid {
+                width: 100%;
+                border-collapse: collapse;
+                font-size: 13.5px;
+            }
+            .grid th {
+                text-align: left;
+                font-weight: 600;
+                color: var(--soft);
+                border-bottom: 1px solid var(--rule);
+                padding: 6px 8px;
+            }
+            .grid td {
+                border-bottom: 1px solid var(--rule);
+                padding: 6px 8px;
+                vertical-align: middle;
+            }
+            .grid tr.hot td {
+                background: var(--cm-tint);
+            }
+            .btn {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                border: 1px solid var(--rule);
+                background: var(--bg);
+                color: var(--ink);
+                border-radius: 6px;
+                padding: 5px 10px;
+                font: 500 13px var(--sans);
+                cursor: pointer;
+            }
+            .btn.pri {
+                background: var(--cm);
+                border-color: var(--cm);
+                color: var(--bg);
+            }
+            .btn.sm {
+                padding: 2px 8px;
+                font-size: 12px;
+            }
+            .btn.press {
+                transform: scale(0.94);
+            }
+            .form {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+                gap: 10px 18px;
+                font-size: 13.5px;
+            }
+            .fld label {
+                display: block;
+                color: var(--soft);
+                font-size: 12.5px;
+                margin-bottom: 3px;
+            }
+            .inp {
+                min-height: 30px;
+                border: 1px solid var(--rule);
+                border-radius: 5px;
+                padding: 5px 8px;
+                background: var(--bg);
+                font-family: var(--mono);
+                font-size: 13px;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            .inp.focus {
+                border-color: var(--key);
+                box-shadow: 0 0 0 3px var(--key-tint);
+            }
+            .inp.wide {
+                white-space: normal;
+                min-height: 46px;
+            }
+            .sect {
+                font: 600 13px var(--sans);
+                margin: 12px 0 6px;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+            }
+            .sect .rule {
+                flex: 1;
+                height: 1px;
+                background: var(--rule);
+            }
+            .rowbox {
+                border: 1px solid var(--rule);
+                border-radius: 6px;
+                padding: 8px 10px;
+                margin-bottom: 8px;
+                background: var(--bg);
+            }
+            .msgs {
+                margin: 8px 0 0 14px;
+                border-left: 2px solid var(--cm-tint);
+                padding-left: 10px;
+            }
+            .mgrid {
+                display: grid;
+                grid-template-columns: 1.4fr 0.7fr 0.7fr 1.6fr;
+                gap: 6px;
+            }
+            .toast {
+                position: absolute;
+                right: 34px;
+                top: 34px;
+                background: var(--cm);
+                color: var(--bg);
+                padding: 8px 14px;
+                border-radius: 6px;
+                font-size: 13.5px;
+                opacity: 0;
+                transform: translateY(-6px);
+                transition: 0.3s;
+            }
+            .toast.on {
+                opacity: 1;
+                transform: none;
+            }
+            .json {
+                margin: 0;
+                background: var(--bg);
+                border: 1px solid var(--rule);
+                border-radius: 6px;
+                padding: 10px 12px;
+                font: 12.5px/1.5 var(--mono);
+                white-space: pre;
+                overflow: auto;
+            }
+            .cursor {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 22px;
+                height: 22px;
+                pointer-events: none;
+                transition: transform 0.7s cubic-bezier(0.4, 0.1, 0.2, 1);
+                z-index: 5;
+            }
+            .cursor.click::after {
+                content: '';
+                position: absolute;
+                left: -9px;
+                top: -9px;
+                width: 22px;
+                height: 22px;
+                border-radius: 50%;
+                border: 2px solid var(--key);
+                animation: ping 0.5s ease-out;
+            }
+            @keyframes ping {
+                from {
+                    transform: scale(0.3);
+                    opacity: 1;
+                }
+                to {
+                    transform: scale(1.5);
+                    opacity: 0;
+                }
+            }
+            .caption {
+                display: flex;
+                gap: 12px;
+                align-items: baseline;
+                padding: 12px 18px;
+                border-top: 1px solid var(--rule);
+                background: var(--bg);
+                min-height: 62px;
+            }
+            .caption b {
+                font: 600 13px var(--mono);
+                color: var(--cm);
+                white-space: nowrap;
+            }
+            .caption p {
+                margin: 0;
+            }
+            .controls {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px;
+                align-items: center;
+                padding: 10px 18px;
+                border-top: 1px solid var(--rule);
+                background: var(--bg);
+            }
+            .chapters {
+                display: flex;
+                gap: 4px;
+                flex: 1;
+                min-width: 200px;
+            }
+            .chapters button {
+                flex: 1;
+                height: 22px;
+                border: 0;
+                background: none;
+                padding: 9px 0;
+                cursor: pointer;
+            }
+            .chapters button span {
+                display: block;
+                height: 4px;
+                border-radius: 2px;
+                background: var(--rule);
+                overflow: hidden;
+            }
+            .chapters button span i {
+                display: block;
+                height: 100%;
+                width: 0;
+                background: var(--cm);
+            }
+            .chapters button.done span i {
+                width: 100%;
+            }
+            /* explorer */
+            .ex {
+                display: grid;
+                grid-template-columns: 260px minmax(0, 1fr);
+                gap: 18px;
+            }
+            .slist {
+                border: 1px solid var(--rule);
+                border-radius: 8px;
+                max-height: 520px;
+                overflow: auto;
+            }
+            .slist input {
+                width: 100%;
+                border: 0;
+                border-bottom: 1px solid var(--rule);
+                padding: 10px 12px;
+                font: 14px var(--sans);
+                background: var(--bg);
+                color: var(--ink);
+            }
+            .slist button {
+                display: block;
+                width: 100%;
+                text-align: left;
+                border: 0;
+                border-bottom: 1px solid var(--rule);
+                background: none;
+                color: var(--ink);
+                padding: 8px 12px;
+                cursor: pointer;
+                font: 13.5px var(--sans);
+            }
+            .slist button .mono {
+                display: block;
+                font-weight: 500;
+            }
+            .slist button small {
+                color: var(--soft);
+            }
+            .slist button.sel {
+                background: var(--cm-tint);
+            }
+            .slist button .n {
+                float: right;
+                color: var(--soft);
+                font: 12px var(--mono);
+            }
+            .tblwrap {
+                overflow-x: auto;
+                border: 1px solid var(--rule);
+                border-radius: 8px;
+            }
+            table.t {
+                width: 100%;
+                border-collapse: collapse;
+                font-size: 14px;
+            }
+            table.t th {
+                text-align: left;
+                font-weight: 600;
+                font-size: 13px;
+                color: var(--soft);
+                padding: 8px 10px;
+                border-bottom: 1px solid var(--ink);
+            }
+            table.t td {
+                padding: 8px 10px;
+                border-bottom: 1px solid var(--rule);
+                vertical-align: top;
+            }
+            table.t td.num {
+                white-space: nowrap;
+                font-family: var(--mono);
+            }
+            .keyc {
+                font-family: var(--mono);
+                font-size: 13px;
+                background: var(--key-tint);
+                color: var(--key);
+                padding: 1px 6px;
+                border-radius: 4px;
+                white-space: nowrap;
+            }
+            .warn {
+                color: var(--bad);
+            }
+            /* preview */
+            .pv {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+                gap: 18px;
+                align-items: start;
+            }
+            .panel {
+                border: 1px solid var(--rule);
+                border-radius: 8px;
+                padding: 14px 16px;
+            }
+            .panel label {
+                display: block;
+                font-size: 13px;
+                color: var(--soft);
+                margin: 10px 0 4px;
+            }
+            .panel select,
+            .panel input[type='text'] {
+                width: 100%;
+                font: 14px var(--mono);
+                padding: 7px 9px;
+                border: 1px solid var(--rule);
+                border-radius: 6px;
+                background: var(--bg);
+                color: var(--ink);
+            }
+            .pair {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 10px;
+            }
+            .chk {
+                display: flex;
+                gap: 8px;
+                align-items: center;
+                margin-top: 12px;
+                font-size: 14px;
+            }
+            .verdict {
+                font-weight: 600;
+                margin: 0 0 8px;
+            }
+            .verdict.bad {
+                color: var(--bad);
+            }
+            /* structure + rules */
+            .tree {
+                font: 14px/1.9 var(--mono);
+                border: 1px solid var(--rule);
+                border-radius: 8px;
+                padding: 14px 18px;
+                overflow-x: auto;
+                white-space: pre;
+            }
+            .tree em {
+                font-style: normal;
+                color: var(--soft);
+                font-family: var(--sans);
+                font-size: 13.5px;
+            }
+            .rules {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(16em, 1fr));
+                gap: 14px;
+            }
+            .rule-card {
+                border-top: 2px solid var(--cm);
+                padding-top: 8px;
+            }
+            .rule-card h3 {
+                font-size: 16px;
+                margin: 0 0 4px;
+            }
+            .rule-card p {
+                margin: 0;
+                color: var(--soft);
+                font-size: 15px;
+            }
+            pre.code {
+                background: var(--tint);
+                border: 1px solid var(--rule);
+                border-radius: 8px;
+                padding: 12px 14px;
+                font: 13px/1.55 var(--mono);
+                overflow-x: auto;
+            }
+            .note {
+                font-size: 13.5px;
+                color: var(--soft);
+            }
+            @media (max-width: 760px) {
+                .stage {
+                    height: 520px;
+                    padding: 10px;
+                }
+                .form,
+                .pv,
+                .ex {
+                    grid-template-columns: minmax(0, 1fr);
+                }
+                .mgrid {
+                    grid-template-columns: 1fr 1fr;
+                }
+                .slist {
+                    max-height: 240px;
+                }
+            }
+            @media (prefers-reduced-motion: reduce) {
+                .cursor {
+                    transition: none;
+                }
+                .toast {
+                    transition: none;
+                }
+                .cursor.click::after {
+                    animation: none;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <div class="wrap">
+            <a class="back" href="/docs/hth-accounts-and-services-config"
+                >← HomeTownHub configuration map</a
+            >
+            <h1>Configure HTH script messages without changing a script</h1>
+            <p class="lede">
+                The <code>HTH-CustomMessages</code> master configuration says
+                which message each HomeTownHub script returns in each situation.
+                A script asks for a <b>message key</b> such as
+                <span class="keyc">LEGACY_ACCOUNT_NOT_FOUND</span>, and the
+                configuration answers with a category and number. To change what
+                a customer sees, change the row here.
+            </p>
+            <div class="figs" id="figs"></div>
+
+            <h2><small>01</small>Walkthrough</h2>
+            <p class="sub">
+                Press play, or step through. The screens are a simplified
+                drawing of the CCS Master Configuration page, not a recording.
+            </p>
+            <div class="player" id="player">
+                <div class="stage" id="stage">
+                    <div class="win">
+                        <div class="bar">
+                            <i></i><i></i><i></i
+                            ><span class="crumb" id="crumb"
+                                >Admin › Master Configuration</span
+                            >
+                        </div>
+                        <!-- 1 menu -->
+                        <div class="screen" data-s="menu">
+                            <div class="menu">
+                                <ul>
+                                    <li id="m-admin">Admin</li>
+                                    <li>Menu</li>
+                                    <li>Search</li>
+                                </ul>
+                                <ul id="m-letters">
+                                    <li>L</li>
+                                    <li id="m-m">M</li>
+                                    <li>N</li>
+                                </ul>
+                                <ul id="m-items">
+                                    <li>Maintenance Object</li>
+                                    <li id="m-mc">Master Configuration</li>
+                                    <li>Message</li>
+                                </ul>
+                            </div>
+                        </div>
+                        <!-- 2 list -->
+                        <div class="screen" data-s="list">
+                            <table class="grid">
+                                <thead>
+                                    <tr>
+                                        <th>Master Configuration</th>
+                                        <th>Business Object</th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>
+                                            HTH - Linked Accounts and Its
+                                            Services
+                                        </td>
+                                        <td class="mono">HTH-SCMLkdAcc</td>
+                                        <td>
+                                            <span class="btn sm">Edit</span>
+                                        </td>
+                                    </tr>
+                                    <tr id="l-row">
+                                        <td>HTH - Custom Messages by Script</td>
+                                        <td class="mono">HTH-CustomMessages</td>
+                                        <td>
+                                            <span class="btn sm" id="l-edit"
+                                                >Edit</span
+                                            >
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>HTH - Client Configuration</td>
+                                        <td class="mono">HTH-ClientConfig</td>
+                                        <td>
+                                            <span class="btn sm">Edit</span>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                            <p class="note">
+                                If the row shows an Add button instead of Edit,
+                                the configuration was never created: use Add.
+                            </p>
+                        </div>
+                        <!-- 3 main -->
+                        <div class="screen" data-s="main">
+                            <div class="sect">
+                                Main<span class="rule"></span>
+                            </div>
+                            <div class="form">
+                                <div class="fld">
+                                    <label>Default Message Category</label>
+                                    <div class="inp" id="f-cat"></div>
+                                </div>
+                                <div class="fld">
+                                    <label>Purpose</label>
+                                    <div class="inp wide" id="f-purpose"></div>
+                                </div>
+                            </div>
+                            <div class="sect">
+                                Scripts and Messages<span class="rule"></span
+                                ><span class="btn sm" id="f-addscr"
+                                    >+ Script</span
+                                >
+                            </div>
+                            <div id="f-scripts"></div>
+                        </div>
+                        <!-- 4 saved -->
+                        <div class="screen" data-s="save">
+                            <div class="sect">
+                                Scripts and Messages<span class="rule"></span>
+                            </div>
+                            <div class="rowbox">
+                                <div class="mono" id="s-script">
+                                    CM_LegAccLk
+                                </div>
+                                <div class="note">HTH - Account Lookup</div>
+                                <div class="msgs">
+                                    <div class="mgrid">
+                                        <span class="keyc"
+                                            >LEGACY_ACCOUNT_NOT_FOUND</span
+                                        ><span class="mono">90100</span
+                                        ><span class="mono" id="s-nbr">22</span
+                                        ><span class="note"
+                                            >No CCS account matches…</span
+                                        >
+                                    </div>
+                                </div>
+                            </div>
+                            <div style="margin-top: 14px">
+                                <span class="btn pri" id="s-save">Save</span>
+                            </div>
+                        </div>
+                        <!-- 5 result -->
+                        <div class="screen" data-s="result">
+                            <div
+                                class="pair"
+                                style="
+                                    grid-template-columns:
+                                        minmax(0, 1fr)
+                                        minmax(0, 1fr);
+                                "
+                            >
+                                <div>
+                                    <div class="sect">
+                                        Request<span class="rule"></span>
+                                    </div>
+                                    <pre class="json" id="r-req"></pre>
+                                </div>
+                                <div>
+                                    <div class="sect">
+                                        Response 400<span class="rule"></span>
+                                    </div>
+                                    <pre class="json" id="r-res"></pre>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="toast" id="toast">
+                        Master Configuration saved
+                    </div>
+                    <svg
+                        class="cursor"
+                        id="cursor"
+                        viewBox="0 0 22 22"
+                        aria-hidden="true"
+                    >
+                        <path
+                            d="M3 2l14 8-6 1.6L8.5 18z"
+                            fill="var(--ink)"
+                            stroke="var(--bg)"
+                            stroke-width="1.5"
+                        />
+                    </svg>
+                </div>
+                <div class="caption" aria-live="polite">
+                    <b id="capn">1 / 6</b>
+                    <p id="capt"></p>
+                </div>
+                <div class="controls">
+                    <button class="btn" id="prev" aria-label="Previous step">
+                        ◀
+                    </button>
+                    <button class="btn pri" id="play">▶ Play</button>
+                    <button class="btn" id="next" aria-label="Next step">
+                        ▶▶
+                    </button>
+                    <div class="chapters" id="chapters"></div>
+                </div>
+            </div>
+
+            <h2><small>02</small>What is configured today</h2>
+            <p class="sub">
+                The delivered configuration, filled from what the scripts on
+                TEST returned on <span id="pulled"></span>. Pick a script to see
+                its keys.
+            </p>
+            <div class="ex">
+                <div class="slist">
+                    <input
+                        id="q"
+                        type="search"
+                        placeholder="Find a script or key"
+                        aria-label="Find a script or key"
+                    />
+                    <div id="slist"></div>
+                </div>
+                <div>
+                    <h3 id="sname" class="mono" style="margin: 0 0 2px"></h3>
+                    <p id="sdesc" class="note" style="margin: 0 0 10px"></p>
+                    <div class="tblwrap">
+                        <table class="t">
+                            <thead>
+                                <tr>
+                                    <th>Message key</th>
+                                    <th>Category</th>
+                                    <th>Number</th>
+                                    <th>When used</th>
+                                    <th>Text on TEST</th>
+                                </tr>
+                            </thead>
+                            <tbody id="mtable"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <h2><small>03</small>Preview: what will the service return?</h2>
+            <p class="sub">
+                Choose a script and key, then change the category or number as
+                an admin would. The preview applies the same rules as the
+                refactored scripts.
+            </p>
+            <div class="pv">
+                <div class="panel">
+                    <label for="p-script">Script</label
+                    ><select id="p-script"></select>
+                    <label for="p-key">Message key</label
+                    ><select id="p-key"></select>
+                    <div class="pair">
+                        <div>
+                            <label for="p-cat">Category</label
+                            ><input
+                                id="p-cat"
+                                type="text"
+                                inputmode="numeric"
+                            />
+                        </div>
+                        <div>
+                            <label for="p-nbr">Number</label
+                            ><input
+                                id="p-nbr"
+                                type="text"
+                                inputmode="numeric"
+                            />
+                        </div>
+                    </div>
+                    <label class="chk"
+                        ><input type="checkbox" id="p-nocfg" />
+                        HTH-CustomMessages does not exist</label
+                    >
+                    <label class="chk"
+                        ><input type="checkbox" id="p-nokey" /> This key is not
+                        in the configuration</label
+                    >
+                    <button class="btn" id="p-reset" style="margin-top: 12px">
+                        Reset to delivered values
+                    </button>
+                </div>
+                <div class="panel">
+                    <p class="verdict" id="p-verdict"></p>
+                    <pre class="json" id="p-json"></pre>
+                    <p class="note" id="p-note"></p>
+                </div>
+            </div>
+
+            <h2><small>04</small>Structure</h2>
+            <div class="tree" id="tree">
+                mainConfiguration defaultMessageCategory
+                <em>Message category the HTH scripts use by default (90100)</em>
+                description <em>Purpose of the configuration</em> scripts
+                scriptList[ ] <em>one row per script</em> script
+                <em>Script code, required, unique</em> description
+                <em>What the script does</em> messageList[ ]
+                <em>one row per situation the script reports</em> messageKey
+                <em
+                    >Name of the situation, required, unique within the
+                    script</em
+                >
+                messageCategory
+                <em>Message category, required</em> messageNumber
+                <em>Message number, required</em> description
+                <em>When the script returns it, and what %1, %2 hold</em>
+            </div>
+
+            <h2><small>05</small>Rules</h2>
+            <div class="rules">
+                <div class="rule-card">
+                    <h3>Never rename a key</h3>
+                    <p>
+                        Scripts look messages up by key. Renaming
+                        <span class="keyc">ACCOUNT_NOT_FOUND</span> breaks every
+                        script that asks for it, and they fall back to the "not
+                        configured" message.
+                    </p>
+                </div>
+                <div class="rule-card">
+                    <h3>Create the message first</h3>
+                    <p>
+                        Add the new text under Admin › Message, in category
+                        90100, before pointing a key at it. The configuration
+                        checks the category, not that the number exists.
+                    </p>
+                </div>
+                <div class="rule-card">
+                    <h3>Keep the parameters</h3>
+                    <p>
+                        If the old message used %1 (for example the account ID),
+                        the new one must use %1 for the same value. "When used"
+                        lists what each script fills in.
+                    </p>
+                </div>
+                <div class="rule-card">
+                    <h3>Missing means 90100/900</h3>
+                    <p>
+                        No configuration, no row for the script, or no row for
+                        the key: the script returns
+                        <span class="warn"
+                            >90100/900 "Custom Messages not Configured yet,
+                            Please Contact your System Admin"</span
+                        >.
+                    </p>
+                </div>
+                <div class="rule-card">
+                    <h3>Import order</h3>
+                    <p>
+                        Import the HTH-CustomMessages bundle before any
+                        refactored script. A script that reads it fails with
+                        90100/900 until it exists.
+                    </p>
+                </div>
+                <div class="rule-card">
+                    <h3>Only refactored scripts read it</h3>
+                    <p>
+                        A script still hard-codes its numbers until it is
+                        refactored. Refactored so far:
+                        <a href="/docs/hth-cm-legacclk-custom-messages"
+                            >CM_LegAccLk</a
+                        >.
+                    </p>
+                </div>
+            </div>
+
+            <h2><small>06</small>How a script reads it</h2>
+            <p class="sub">
+                From <code>CM_LegAccLk</code>. A missing configuration is
+                checked with base service <code>K1-GetMasterConfig</code> first,
+                because reading a missing record would fail with a base error.
+            </p>
+            <pre class="code">
+move null to "HTH-CustomMessages";
+move 'HTH-CustomMessages' to "HTH-CustomMessages/bo";
+invokeBO 'HTH-CustomMessages' using "HTH-CustomMessages" for read;
+
+move "string(HTH-CustomMessages/scripts/scriptList[script = 'CM_LegAccLk']/messageList[messageKey = 'LEGACY_ACCOUNT_NOT_FOUND']/messageCategory)" to $msgCat;
+move "string(HTH-CustomMessages/scripts/scriptList[script = 'CM_LegAccLk']/messageList[messageKey = 'LEGACY_ACCOUNT_NOT_FOUND']/messageNumber)" to $msgNbr;
+// blank: fall back to 90100/900, then raise it
+move "$msgCat" to "F1-RethrowError/messageCategory";
+move "$msgNbr" to "F1-RethrowError/messageNumber";
+invokeBS 'F1-RethrowError' using "F1-RethrowError";</pre>
+            <p class="note">
+                Values on this page are sample or configuration values only.
+                Status: draft, not yet imported to a Carmel environment.
+            </p>
+        </div>
+
+        <script type="application/json" id="data">
+            {
+                "pulledOn": "2026-12-25",
+                "defaultCategory": "90100",
+                "scripts": [
+                    {
+                        "code": "CM_LegAccLk",
+                        "descr": "HTH - Account Lookup",
+                        "msgs": [
+                            {
+                                "key": "LEGACY_ACCOUNT_NOT_FOUND",
+                                "cat": "90000",
+                                "nbr": "101",
+                                "purpose": "No CCS account matches the legacy account number and last/business name. NOTE: the current message text is about sewer vs water consumption and does not fit; give this key its own message.",
+                                "text": "Sewer SP consumption is more than water SP consumption",
+                                "steps": ["2"]
+                            }
+                        ]
+                    },
+                    {
+                        "code": "Cm-RetSrvAdd",
+                        "descr": "HTH - Get Service Address List",
+                        "msgs": [
+                            {
+                                "key": "ACCOUNT_NOT_FOUND",
+                                "cat": "3",
+                                "nbr": "59304",
+                                "purpose": "The account ID in the request does not exist. Parameter 1: account ID.",
+                                "text": "Input account (%1) is not found.",
+                                "steps": ["1"]
+                            }
+                        ]
+                    },
+                    {
+                        "code": "CM-VerifyAcc",
+                        "descr": "HTH - Verify Account for Customer Portal Registration",
+                        "msgs": [
+                            {
+                                "key": "ACCOUNT_NUMBER_INCORRECT",
+                                "cat": "90000",
+                                "nbr": "102",
+                                "purpose": "Portal registration: the account number is not valid.",
+                                "text": "The Account Number provided does not seem to be correct.",
+                                "steps": ["5"]
+                            },
+                            {
+                                "key": "BILLING_ZIP_MISMATCH",
+                                "cat": "90000",
+                                "nbr": "103",
+                                "purpose": "Portal registration: the billing ZIP/postal code does not match the account.",
+                                "text": "The Billing Zip/Postal code provided do not match with our records.",
+                                "steps": ["5"]
+                            },
+                            {
+                                "key": "ALREADY_REGISTERED",
+                                "cat": "90000",
+                                "nbr": "105",
+                                "purpose": "Portal registration: the customer is already registered.",
+                                "text": "It looks like you are already registered. Please return to the login screen and login.",
+                                "steps": ["6"]
+                            }
+                        ]
+                    },
+                    {
+                        "code": "CMHTHSOM",
+                        "descr": "HTH - Account Service Orders",
+                        "msgs": [
+                            {
+                                "key": "GENERIC_ERROR",
+                                "cat": "11001",
+                                "nbr": "904",
+                                "purpose": "Generic error carrying a free-text message (%1 %2). Use a specific message where possible.",
+                                "text": "%1 %2",
+                                "steps": ["6"]
+                            }
+                        ]
+                    },
+                    {
+                        "code": "HTHCLICFGVAL",
+                        "descr": "Validation of Master Configuration Values",
+                        "msgs": [
+                            {
+                                "key": "POSTAL_CODE_LENGTH_INVALID",
+                                "cat": "90100",
+                                "nbr": "801",
+                                "purpose": "Master configuration validation: postal code verification length must be 0 to 12.",
+                                "text": "Postal Code Verification Length must be between 0 and 12.",
+                                "steps": ["1"]
+                            }
+                        ]
+                    },
+                    {
+                        "code": "HTHGetAccBls",
+                        "descr": "HTH - Get Account's Historical Bills",
+                        "msgs": [
+                            {
+                                "key": "NO_BILLS_FOR_PERIOD",
+                                "cat": "90100",
+                                "nbr": "8",
+                                "purpose": "No bills for the account in the requested period.",
+                                "text": "No Bills found for the Account for the given period.",
+                                "steps": ["3"]
+                            },
+                            {
+                                "key": "BILL_PDF_URL_FAILED",
+                                "cat": "90100",
+                                "nbr": "1101",
+                                "purpose": "The bill PDF URL could not be generated for some bills.",
+                                "text": "Failed to generate PDF URL for few bills.",
+                                "steps": ["7", "9"]
+                            }
+                        ]
+                    },
+                    {
+                        "code": "HTHGetAccPay",
+                        "descr": "HTH - Get Account's Historical Payments",
+                        "msgs": [
+                            {
+                                "key": "NO_PAYMENTS_FOR_PERIOD",
+                                "cat": "90100",
+                                "nbr": "2",
+                                "purpose": "No payments for the account in the requested period.",
+                                "text": "No Payments found for the given period for the account.",
+                                "steps": ["2"]
+                            }
+                        ]
+                    },
+                    {
+                        "code": "HTHGETDLYUSG",
+                        "descr": "HTH - Get Daily Usage from Interval Measurements",
+                        "msgs": [
+                            {
+                                "key": "NO_DAILY_USAGE",
+                                "cat": "90100",
+                                "nbr": "12",
+                                "purpose": "No daily usage for the requested parameters.",
+                                "text": "No daily usage found for the given parameters.",
+                                "steps": ["2"]
+                            }
+                        ]
+                    },
+                    {
+                        "code": "HTHGETHRUSG",
+                        "descr": "HTH - Get Hourly Usage from Interval Measurements",
+                        "msgs": [
+                            {
+                                "key": "NO_METER_READS",
+                                "cat": "90100",
+                                "nbr": "9",
+                                "purpose": "No water meter reads for the requested parameters.",
+                                "text": "No water meter reads found for the given parameters.",
+                                "steps": ["2"]
+                            }
+                        ]
+                    },
+                    {
+                        "code": "HTHGETMTRRD",
+                        "descr": "HTH - Get Water Meter Reads Per Bill",
+                        "msgs": [
+                            {
+                                "key": "NO_METER_READS",
+                                "cat": "90100",
+                                "nbr": "9",
+                                "purpose": "No water meter reads for the requested parameters.",
+                                "text": "No water meter reads found for the given parameters.",
+                                "steps": ["2"]
+                            }
+                        ]
+                    },
+                    {
+                        "code": "HTHGetUsages",
+                        "descr": "HTH - Get Usages",
+                        "msgs": [
+                            {
+                                "key": "ACCOUNT_NOT_FOUND",
+                                "cat": "90100",
+                                "nbr": "3",
+                                "purpose": "The account does not exist. Parameter 1: account ID.",
+                                "text": "Account %1 is not found.",
+                                "steps": ["5"]
+                            },
+                            {
+                                "key": "NO_SP_FOR_PREMISE",
+                                "cat": "90100",
+                                "nbr": "6",
+                                "purpose": "No service points found on the premise.",
+                                "text": "No SPs found for the Premise.",
+                                "steps": ["7", "8", "9", "10", "12"]
+                            },
+                            {
+                                "key": "NO_DEVICE_FOR_PREMISE",
+                                "cat": "90100",
+                                "nbr": "4",
+                                "purpose": "No device (meter) found on the premise.",
+                                "text": "No Device found for the Premise.",
+                                "steps": ["8", "9", "10", "11", "12"]
+                            },
+                            {
+                                "key": "MEASUREMENT_NOT_FOUND",
+                                "cat": "90100",
+                                "nbr": "1202",
+                                "purpose": "No measurement for the device in the period. Parameter 1: service and unit.",
+                                "text": "%1 Measurement not found for the Device for the given period.",
+                                "steps": ["8", "9", "10", "12"]
+                            },
+                            {
+                                "key": "SERVICE_NOT_ON_PREMISE",
+                                "cat": "90100",
+                                "nbr": "1205",
+                                "purpose": "The premise has no service of this kind. Parameter 1: service.",
+                                "text": "No %1 service found on premise.",
+                                "steps": ["8", "9", "10"]
+                            },
+                            {
+                                "key": "NO_BILLS_FOR_PERIOD",
+                                "cat": "90100",
+                                "nbr": "8",
+                                "purpose": "No bills for the account in the requested period.",
+                                "text": "No Bills found for the Account for the given period.",
+                                "steps": ["11"]
+                            },
+                            {
+                                "key": "REGISTER_NOT_FOUND",
+                                "cat": "90100",
+                                "nbr": "1206",
+                                "purpose": "The device has no register of this kind. Parameter 1: register.",
+                                "text": "No %1 Register found for the Device.",
+                                "steps": ["12"]
+                            }
+                        ]
+                    },
+                    {
+                        "code": "HTHGETUSGHST",
+                        "descr": "Usage History Orchestrator",
+                        "msgs": [
+                            {
+                                "key": "REQUIRED_INPUT_MISSING",
+                                "cat": "11102",
+                                "nbr": "10423",
+                                "purpose": "A required input is blank. Parameter 1: the input name.",
+                                "text": "%1 is required",
+                                "steps": ["1"]
+                            },
+                            {
+                                "key": "INVALID_FREQUENCY",
+                                "cat": "90100",
+                                "nbr": "1204",
+                                "purpose": "The usage frequency is not M, D or H.",
+                                "text": "Invalid frequency. Use M, D or H.",
+                                "steps": ["1"]
+                            },
+                            {
+                                "key": "ACCOUNT_PREMISE_NO_ACTIVE_SP",
+                                "cat": "90100",
+                                "nbr": "1203",
+                                "purpose": "The account or premise does not exist or has no active service points.",
+                                "text": "Account ID or Premise ID does not exist or has no active service points.",
+                                "steps": ["2"]
+                            },
+                            {
+                                "key": "NO_SP_FOR_ACCOUNT_PREMISE",
+                                "cat": "90100",
+                                "nbr": "10",
+                                "purpose": "No service points found for the account and premise.",
+                                "text": "No Service Points found for Account and Premise.",
+                                "steps": ["2"]
+                            },
+                            {
+                                "key": "NO_USAGE_FOR_PERIOD",
+                                "cat": "90100",
+                                "nbr": "14",
+                                "purpose": "No usage data for the requested period.",
+                                "text": "No usage data found for the given period.",
+                                "steps": ["5"]
+                            }
+                        ]
+                    },
+                    {
+                        "code": "HTHGTACAPDET",
+                        "descr": "HTH - Get Account SP Details",
+                        "msgs": [
+                            {
+                                "key": "NO_SP_FOR_ACCOUNT_PREMISE",
+                                "cat": "90100",
+                                "nbr": "10",
+                                "purpose": "No service points found for the account and premise.",
+                                "text": "No Service Points found for Account and Premise.",
+                                "steps": ["2"]
+                            }
+                        ]
+                    },
+                    {
+                        "code": "HTHGTBILLUSG",
+                        "descr": "HTH - Get Bill Usage History",
+                        "msgs": [
+                            {
+                                "key": "ACCOUNT_PREMISE_NO_ACTIVE_SP",
+                                "cat": "90100",
+                                "nbr": "1203",
+                                "purpose": "The account or premise does not exist or has no active service points.",
+                                "text": "Account ID or Premise ID does not exist or has no active service points.",
+                                "steps": ["1"]
+                            },
+                            {
+                                "key": "NO_SP_FOR_ACCOUNT_PREMISE",
+                                "cat": "90100",
+                                "nbr": "10",
+                                "purpose": "No service points found for the account and premise.",
+                                "text": "No Service Points found for Account and Premise.",
+                                "steps": ["1"]
+                            },
+                            {
+                                "key": "NO_USAGE_HISTORY_FOR_PERIOD",
+                                "cat": "90100",
+                                "nbr": "13",
+                                "purpose": "No usage history for the requested period.",
+                                "text": "No usage history found for the given period.",
+                                "steps": ["5"]
+                            }
+                        ]
+                    },
+                    {
+                        "code": "HTHLinkedAcc",
+                        "descr": "HTH - Linked Accounts API v2",
+                        "msgs": [
+                            {
+                                "key": "REQUIRED_INPUT_MISSING",
+                                "cat": "11102",
+                                "nbr": "10423",
+                                "purpose": "A required input is blank. Parameter 1: the input name.",
+                                "text": "%1 is required",
+                                "steps": ["2"]
+                            },
+                            {
+                                "key": "NOT_PORTAL_ADMIN",
+                                "cat": "90100",
+                                "nbr": "20",
+                                "purpose": "The account is not a portal admin. Parameter 1: the characteristic checked.",
+                                "text": "Account is not a Portal Admin (%1 not set to 'Yes').",
+                                "steps": ["2"]
+                            },
+                            {
+                                "key": "NO_LINKED_ACCOUNTS",
+                                "cat": "90100",
+                                "nbr": "21",
+                                "purpose": "The portal admin has no linked accounts.",
+                                "text": "No linked accounts found for this Portal Admin.",
+                                "steps": ["2"]
+                            }
+                        ]
+                    },
+                    {
+                        "code": "HTHPRUPEMAIL",
+                        "descr": "HTH - Update Person Email after Linking",
+                        "msgs": [
+                            {
+                                "key": "REQUIRED_INPUT_MISSING",
+                                "cat": "11102",
+                                "nbr": "10423",
+                                "purpose": "A required input is blank. Parameter 1: the input name.",
+                                "text": "%1 is required",
+                                "steps": ["3"]
+                            },
+                            {
+                                "key": "VALIDATION_FAILED",
+                                "cat": "90100",
+                                "nbr": "18",
+                                "purpose": "Input validation failed. Parameter 1: the validation detail.",
+                                "text": "Validation failed: %1",
+                                "steps": ["3"]
+                            },
+                            {
+                                "key": "EMAIL_CREATED_PRIMARY",
+                                "cat": "90100",
+                                "nbr": "1401",
+                                "purpose": "Email after linking: a new primary email was created (not an error). Parameters: email, account ID.",
+                                "text": "Created a new Primary Email Address %1 for Account ID %2.",
+                                "steps": ["4"]
+                            },
+                            {
+                                "key": "EMAIL_ALREADY_PRIMARY",
+                                "cat": "90100",
+                                "nbr": "1402",
+                                "purpose": "Email after linking: the email is already primary, no change (not an error). Parameters: email, account ID.",
+                                "text": "No Action Needed - Email Address %1 is already set as Primary for Account ID %2.",
+                                "steps": ["4"]
+                            },
+                            {
+                                "key": "EMAIL_SET_PRIMARY",
+                                "cat": "90100",
+                                "nbr": "1403",
+                                "purpose": "Email after linking: an existing email was set as primary (not an error). Parameters: email, account ID.",
+                                "text": "Updated Existing Email Address %1 for Account %2 and set it to Primary.",
+                                "steps": ["4"]
+                            }
+                        ]
+                    },
+                    {
+                        "code": "HTHSCMLkdAcc",
+                        "descr": "HTH - Linked Accounts and Its Services",
+                        "msgs": [
+                            {
+                                "key": "ACCOUNT_ID_MISSING",
+                                "cat": "3",
+                                "nbr": "21301",
+                                "purpose": "The request has no account ID.",
+                                "text": "Account ID is missing.",
+                                "steps": ["4"]
+                            },
+                            {
+                                "key": "ACCOUNT_NOT_FOUND",
+                                "cat": "3",
+                                "nbr": "59304",
+                                "purpose": "The account ID in the request does not exist. Parameter 1: account ID.",
+                                "text": "Input account (%1) is not found.",
+                                "steps": ["4", "5", "8"]
+                            },
+                            {
+                                "key": "NO_ACTIVE_PREMISE_SP",
+                                "cat": "90100",
+                                "nbr": "5",
+                                "purpose": "The account has no active premise or service point.",
+                                "text": "No Active Premise/SP found for the Account.",
+                                "steps": ["6"]
+                            },
+                            {
+                                "key": "BILL_NOT_AVAILABLE",
+                                "cat": "90100",
+                                "nbr": "1102",
+                                "purpose": "The bill cannot be retrieved yet (try again in 24-48 hours). Parameter 1: customer service phone.",
+                                "text": "We're unable to retrieve your bill. Please try again in 24-48 hours. If you continue to see this error, please call %1.",
+                                "steps": ["7"]
+                            },
+                            {
+                                "key": "BILL_PDF_URL_FAILED",
+                                "cat": "90100",
+                                "nbr": "1101",
+                                "purpose": "The bill PDF URL could not be generated for some bills.",
+                                "text": "Failed to generate PDF URL for few bills.",
+                                "steps": ["7"]
+                            }
+                        ]
+                    },
+                    {
+                        "code": "HTHSvcReq",
+                        "descr": "HTH - Customer Service Request",
+                        "msgs": [
+                            {
+                                "key": "INVALID_REQUEST_TYPE",
+                                "cat": "90100",
+                                "nbr": "1301",
+                                "purpose": "Service request: the request type is not valid.",
+                                "text": "Invalid Request Type.",
+                                "steps": ["2"]
+                            },
+                            {
+                                "key": "REQUEST_TYPE_DATE_REQUIRED",
+                                "cat": "90100",
+                                "nbr": "1302",
+                                "purpose": "Service request: request type and request date are required.",
+                                "text": "Request Type and Request Date cannot be blank!",
+                                "steps": ["2"]
+                            },
+                            {
+                                "key": "START_DATE_REQUIRED",
+                                "cat": "90100",
+                                "nbr": "1303",
+                                "purpose": "Service request: start date is required for START.",
+                                "text": "Start Date is required if the Request Type is START.",
+                                "steps": ["2"]
+                            },
+                            {
+                                "key": "STOP_DATE_REQUIRED",
+                                "cat": "90100",
+                                "nbr": "1304",
+                                "purpose": "Service request: stop date is required for STOP or TRANSFER.",
+                                "text": "Stop Date is required if the Request Type is STOP or TRANSFER",
+                                "steps": ["2"]
+                            },
+                            {
+                                "key": "METER_INSTALL_FIELDS_REQUIRED",
+                                "cat": "90100",
+                                "nbr": "1305",
+                                "purpose": "Service request: subdivision, lot number and meter size are required for a meter install.",
+                                "text": "Subdivision, Lot Number, and Meter Size are required when the Request Type is Meter Install.",
+                                "steps": ["2"]
+                            },
+                            {
+                                "key": "METER_SIZE_NOT_FOUND",
+                                "cat": "90100",
+                                "nbr": "1306",
+                                "purpose": "Service request: the meter size is not known. Parameter 1: meter size.",
+                                "text": "We could not find Meter Size %1 in our records. Please double-check and try again.",
+                                "steps": ["2"]
+                            },
+                            {
+                                "key": "DL_STATE_REQUIRED",
+                                "cat": "90100",
+                                "nbr": "1307",
+                                "purpose": "Service request: driver license and state are required for a residential account.",
+                                "text": "Driver's License and State are required when the Account Type is Residential.",
+                                "steps": ["2"]
+                            },
+                            {
+                                "key": "EIN_REQUIRED",
+                                "cat": "90100",
+                                "nbr": "1308",
+                                "purpose": "Service request: EIN is required for a commercial account.",
+                                "text": "Employer Identification Number is required when the Account Type is Commercial.",
+                                "steps": ["2"]
+                            },
+                            {
+                                "key": "REQUEST_SUBMITTED",
+                                "cat": "90100",
+                                "nbr": "1309",
+                                "purpose": "Service request: confirmation that the request was submitted (not an error).",
+                                "text": "Thanks for choosing us!! Information have been submitted successfully. CSR will get back to you!",
+                                "steps": ["2"]
+                            }
+                        ]
+                    },
+                    {
+                        "code": "HTHUpdSvc",
+                        "descr": "HTH - Update Service for Account/Person",
+                        "msgs": [
+                            {
+                                "key": "CONTACT_NOT_ON_RECORD",
+                                "cat": "90100",
+                                "nbr": "15",
+                                "purpose": "The contact to update (mobile, telephone or email) is not on the record. Parameter 1: contact type.",
+                                "text": "No %1 on the record.",
+                                "steps": ["8", "9"]
+                            }
+                        ]
+                    },
+                    {
+                        "code": "HTHVerAcLink",
+                        "descr": "HTH Verify Account for Linking",
+                        "msgs": [
+                            {
+                                "key": "ACCOUNT_NUMBER_INCORRECT",
+                                "cat": "90000",
+                                "nbr": "102",
+                                "purpose": "Portal registration: the account number is not valid.",
+                                "text": "The Account Number provided does not seem to be correct.",
+                                "steps": ["7"]
+                            },
+                            {
+                                "key": "NO_ACTIVE_PREMISE_SP",
+                                "cat": "90100",
+                                "nbr": "5",
+                                "purpose": "The account has no active premise or service point.",
+                                "text": "No Active Premise/SP found for the Account.",
+                                "steps": ["7"]
+                            },
+                            {
+                                "key": "NO_SERVICE_ADDRESS",
+                                "cat": "90100",
+                                "nbr": "16",
+                                "purpose": "The account has no service address.",
+                                "text": "No Service Address found in the Account.",
+                                "steps": ["7"]
+                            },
+                            {
+                                "key": "ACCOUNT_ADDRESS_MISMATCH",
+                                "cat": "90100",
+                                "nbr": "17",
+                                "purpose": "Account linking: the account number and address do not match.",
+                                "text": "The account number and address you entered do not exist or match. Please try again or contact us.",
+                                "steps": ["7"]
+                            }
+                        ]
+                    },
+                    {
+                        "code": "HTHVerifyAcc",
+                        "descr": "HTH - Verify Account for Customer Portal Registration",
+                        "msgs": [
+                            {
+                                "key": "ACCOUNT_NUMBER_INCORRECT",
+                                "cat": "90100",
+                                "nbr": "1001",
+                                "purpose": "Portal registration: the account number is not valid.",
+                                "text": "The Account Number provided does not seem to be correct.",
+                                "steps": ["10"]
+                            },
+                            {
+                                "key": "EMAIL_MISMATCH",
+                                "cat": "90100",
+                                "nbr": "1005",
+                                "purpose": "Portal registration: the email address does not match the account.",
+                                "text": "The E-Mail Address provided does not match with our records.",
+                                "steps": ["11"]
+                            },
+                            {
+                                "key": "NO_CONTACT_FOR_EMAIL",
+                                "cat": "90100",
+                                "nbr": "1006",
+                                "purpose": "Portal registration: no contact has this email. Parameter 1: email.",
+                                "text": "No contact found for email %1.",
+                                "steps": ["12"]
+                            },
+                            {
+                                "key": "NO_MAIN_PERSON",
+                                "cat": "90100",
+                                "nbr": "1007",
+                                "purpose": "Portal registration: the account has no main person. Parameter 1: account.",
+                                "text": "No Main Person %1.",
+                                "steps": ["12"]
+                            },
+                            {
+                                "key": "BILLING_ZIP_MISMATCH",
+                                "cat": "90100",
+                                "nbr": "1003",
+                                "purpose": "Portal registration: the billing ZIP/postal code does not match the account.",
+                                "text": "The Billing Zip/Postal code provided do not match with our records.",
+                                "steps": ["13"]
+                            },
+                            {
+                                "key": "NOT_COLLECTIVE_ACCOUNT",
+                                "cat": "90100",
+                                "nbr": "1004",
+                                "purpose": "Portal registration: the account is not a collective account.",
+                                "text": "The account number provided is not a collective account. Please provide a valid Collective Account Id.",
+                                "steps": ["14"]
+                            },
+                            {
+                                "key": "SSN_STREET_ZIP_NOT_FOUND",
+                                "cat": "90100",
+                                "nbr": "1010",
+                                "purpose": "Portal registration: no match for the SSN, street number and ZIP code.",
+                                "text": "No SSN, Street Number and zip code combination found.",
+                                "steps": ["15"]
+                            },
+                            {
+                                "key": "EIN_ZIP_NOT_FOUND",
+                                "cat": "90100",
+                                "nbr": "1011",
+                                "purpose": "Portal registration: no match for the EIN and ZIP code.",
+                                "text": "No EIN and zip code combination found.",
+                                "steps": ["16"]
+                            },
+                            {
+                                "key": "DL_ZIP_NOT_FOUND",
+                                "cat": "90100",
+                                "nbr": "1012",
+                                "purpose": "Portal registration: no match for the driver license and ZIP code.",
+                                "text": "No Driver License and zip code combination found.",
+                                "steps": ["17"]
+                            },
+                            {
+                                "key": "ALREADY_REGISTERED",
+                                "cat": "90100",
+                                "nbr": "1008",
+                                "purpose": "Portal registration: the customer is already registered.",
+                                "text": "It looks like you are already registered. Please return to the login screen and login.",
+                                "steps": ["18"]
+                            },
+                            {
+                                "key": "ACCOUNT_ADDRESS_MISMATCH",
+                                "cat": "90100",
+                                "nbr": "1009",
+                                "purpose": "Portal registration: the account number and address do not match.",
+                                "text": "The account number and address you entered do not exist or match. Please try again or contact us.",
+                                "steps": ["19"]
+                            },
+                            {
+                                "key": "ID_LAST4_MISMATCH",
+                                "cat": "90100",
+                                "nbr": "1013",
+                                "purpose": "Portal registration: the last four digits of the SSN, EIN or driver license do not match.",
+                                "text": "The last four (4) digits of the SSN, EIN, or Driver's License provided do not match with our records.",
+                                "steps": ["21"]
+                            }
+                        ]
+                    }
+                ],
+                "hardCoded": {
+                    "CM-VerifyAcc": [
+                        {
+                            "text": "Zip code is not correct for the account. No account and zip code combination is found.",
+                            "steps": [5]
+                        },
+                        {
+                            "text": "The account number provided is not a collective account. Please provide a valid Collective account Id",
+                            "steps": [5]
+                        },
+                        {
+                            "text": "The account number and address you entered do not exist or match. Please try again or contact us.",
+                            "steps": [7]
+                        }
+                    ],
+                    "Cm-CompBiUsg": [
+                        {
+                            "text": "Insufficient Bill Usage Data for Latest Bill",
+                            "steps": [1]
+                        },
+                        {
+                            "text": "Insufficient Bill Usage Data for Last year Bill",
+                            "steps": [1]
+                        },
+                        {
+                            "text": "Insufficient Last Year Bill Data",
+                            "steps": [1]
+                        },
+                        {
+                            "text": "Insufficient Current Bill Data",
+                            "steps": [1]
+                        }
+                    ],
+                    "Cm-RetSrvAdd": [
+                        {
+                            "text": "No Active Premise/SP found for the Account",
+                            "steps": [1]
+                        }
+                    ],
+                    "Cm-SecPerson": [
+                        {
+                            "text": "2 Active portal Users exist.",
+                            "steps": [2]
+                        },
+                        {
+                            "text": "Error creating or adding the new person",
+                            "steps": [2]
+                        },
+                        {
+                            "text": "No Activation Request Invite found.",
+                            "steps": [3, 4, 5, 6]
+                        }
+                    ]
+                }
+            }
+        </script>
+        <script>
+            (function () {
+                'use strict';
+                const D = JSON.parse(
+                    document.getElementById('data').textContent,
+                );
+                const $ = (id) => document.getElementById(id);
+                const el = (tag, cls, text) => {
+                    const e = document.createElement(tag);
+                    if (cls) e.className = cls;
+                    if (text != null) e.textContent = text;
+                    return e;
+                };
+                const DEFAULT = {
+                    cat: '90100',
+                    nbr: '900',
+                    text: 'Custom Messages not Configured yet, Please Contact your System Admin',
+                };
+                const reduce =
+                    window.matchMedia &&
+                    window.matchMedia('(prefers-reduced-motion: reduce)')
+                        .matches;
+                const msgCount = D.scripts.reduce(
+                    (n, s) => n + s.msgs.length,
+                    0,
+                );
+
+                // figures
+                [
+                    [D.scripts.length, 'scripts configured'],
+                    [msgCount, 'messages mapped'],
+                    ['90100/900', 'default when not configured'],
+                    [
+                        Object.keys(D.hardCoded).length,
+                        'scripts still with hard-coded text',
+                    ],
+                ].forEach(([v, l]) => {
+                    const f = el('div', 'fig');
+                    f.append(el('b', null, String(v)), el('span', null, l));
+                    $('figs').append(f);
+                });
+                $('pulled').textContent = D.pulledOn;
+
+                // ---------- walkthrough ----------
+                const stage = $('stage'),
+                    cursor = $('cursor');
+                const WHEN =
+                    'No CCS account matches the legacy account number and last/business name.';
+                const scenes = [
+                    {
+                        s: 'menu',
+                        crumb: 'Admin',
+                        cap: 'Open Admin › M › Master Configuration.',
+                        run: async (c) => {
+                            await go(c, 'm-admin', true);
+                            hot('m-admin');
+                            await go(c, 'm-m', true);
+                            hot('m-m');
+                            await go(c, 'm-mc', true);
+                            hot('m-mc');
+                        },
+                    },
+                    {
+                        s: 'list',
+                        crumb: 'Admin › Master Configuration',
+                        cap: 'Find "HTH - Custom Messages by Script" and press Edit.',
+                        run: async (c) => {
+                            await go(c, 'l-row');
+                            hot('l-row');
+                            await go(c, 'l-edit', true);
+                        },
+                    },
+                    {
+                        s: 'main',
+                        crumb: 'Master Configuration › HTH-CustomMessages',
+                        cap: 'Main: the default category is 90100, the HTH message category. The purpose tells the next admin what this is for.',
+                        run: async (c) => {
+                            await go(c, 'f-cat', true);
+                            await type(c, 'f-cat', '90100');
+                            await go(c, 'f-purpose', true);
+                            await type(
+                                c,
+                                'f-purpose',
+                                'Message for each situation an HTH script reports.',
+                            );
+                        },
+                    },
+                    {
+                        s: 'main',
+                        crumb: 'Master Configuration › HTH-CustomMessages',
+                        cap: 'Add the script with + Script, then one message row per situation: key, category, number and when it is used.',
+                        keep: true,
+                        run: async (c) => {
+                            await go(c, 'f-addscr', true);
+                            addScriptRow();
+                            await go(c, 'w-scr', true);
+                            await type(c, 'w-scr', 'CM_LegAccLk');
+                            await go(c, 'w-key', true);
+                            await type(c, 'w-key', 'LEGACY_ACCOUNT_NOT_FOUND');
+                            await go(c, 'w-cat', true);
+                            await type(c, 'w-cat', '90100');
+                            await go(c, 'w-nbr', true);
+                            await type(c, 'w-nbr', '22');
+                            await go(c, 'w-when', true);
+                            await type(c, 'w-when', WHEN);
+                        },
+                    },
+                    {
+                        s: 'save',
+                        crumb: 'Master Configuration › HTH-CustomMessages',
+                        cap: 'Save. The change applies to the next call; the script is not touched.',
+                        run: async (c) => {
+                            await go(c, 's-save', true);
+                            $('s-save').classList.add('press');
+                            await wait(c, 160);
+                            $('s-save').classList.remove('press');
+                            $('toast').classList.add('on');
+                            await wait(c, 1400);
+                        },
+                    },
+                    {
+                        s: 'result',
+                        crumb: 'retrieveCCSAccountId',
+                        cap: 'The next lookup that finds no account returns the newly configured message 90100/22.',
+                        run: async (c) => {
+                            fillResult();
+                            await go(c, 'r-res');
+                            await wait(c, 1200);
+                        },
+                    },
+                ];
+                let idx = 0,
+                    playing = false,
+                    token = 0;
+                const chapters = $('chapters');
+                scenes.forEach((sc, i) => {
+                    const b = el('button');
+                    b.setAttribute('aria-label', 'Step ' + (i + 1));
+                    const sp = el('span');
+                    sp.append(el('i'));
+                    b.append(sp);
+                    b.addEventListener('click', () => {
+                        stop();
+                        show(i, true);
+                    });
+                    chapters.append(b);
+                });
+
+                function wait(c, ms) {
+                    return new Promise((res, rej) =>
+                        setTimeout(
+                            () => (c === token ? res() : rej('x')),
+                            reduce ? 0 : ms,
+                        ),
+                    );
+                }
+                function pos(id) {
+                    const r = $(id).getBoundingClientRect(),
+                        s = stage.getBoundingClientRect();
+                    return [
+                        r.left - s.left + Math.min(28, r.width / 2),
+                        r.top - s.top + Math.min(16, r.height / 2),
+                    ];
+                }
+                async function go(c, id, click) {
+                    const [x, y] = pos(id);
+                    cursor.style.transform = `translate(${x}px,${y}px)`;
+                    await wait(c, 760);
+                    if (click) {
+                        cursor.classList.remove('click');
+                        void cursor.offsetWidth;
+                        cursor.classList.add('click');
+                        await wait(c, 260);
+                    }
+                }
+                async function type(c, id, text) {
+                    const e = $(id);
+                    e.classList.add('focus');
+                    e.textContent = '';
+                    if (reduce) e.textContent = text;
+                    else
+                        for (const ch of text) {
+                            e.textContent += ch;
+                            await wait(c, 28);
+                        }
+                    await wait(c, 200);
+                    e.classList.remove('focus');
+                }
+                function hot(id) {
+                    $(id).classList.add('hot');
+                }
+                function addScriptRow() {
+                    const box = $('f-scripts');
+                    box.textContent = '';
+                    const r = el('div', 'rowbox');
+                    const g = el('div', 'form');
+                    const f1 = el('div', 'fld');
+                    f1.append(el('label', null, 'Script'));
+                    const i1 = el('div', 'inp');
+                    i1.id = 'w-scr';
+                    f1.append(i1);
+                    const f2 = el('div', 'fld');
+                    f2.append(el('label', null, 'Script Purpose'));
+                    const i2 = el('div', 'inp', 'HTH - Account Lookup');
+                    f2.append(i2);
+                    g.append(f1, f2);
+                    const m = el('div', 'msgs');
+                    m.append(el('div', 'sect', 'Messages'));
+                    const mg = el('div', 'mgrid');
+                    [
+                        ['w-key', 'Message Key'],
+                        ['w-cat', 'Category'],
+                        ['w-nbr', 'Number'],
+                        ['w-when', 'When Used'],
+                    ].forEach(([id, l]) => {
+                        const f = el('div', 'fld');
+                        f.append(el('label', null, l));
+                        const i = el('div', 'inp');
+                        i.id = id;
+                        f.append(i);
+                        mg.append(f);
+                    });
+                    m.append(mg);
+                    r.append(g, m);
+                    box.append(r);
+                }
+                function fillResult() {
+                    $('r-req').textContent =
+                        'POST …/accounts/retrieveCCSAccountId\n' +
+                        JSON.stringify(
+                            {
+                                input: {
+                                    legacyAccountId: '70000101',
+                                    lastNameBusinessName: 'NOMATCH',
+                                },
+                            },
+                            null,
+                            2,
+                        );
+                    $('r-res').textContent = JSON.stringify(
+                        {
+                            title: 'No CCS account was found for this legacy account number and name.',
+                            httpStatus: 400,
+                            serverMessage: {
+                                messageCategory: 90100,
+                                messageNbr: 22,
+                            },
+                        },
+                        null,
+                        2,
+                    );
+                }
+                function reset(i) {
+                    document
+                        .querySelectorAll('.hot')
+                        .forEach((e) => e.classList.remove('hot'));
+                    $('toast').classList.remove('on');
+                    if (!scenes[i].keep) {
+                        $('f-cat').textContent = i > 2 ? '90100' : '';
+                        $('f-purpose').textContent =
+                            i > 2
+                                ? 'Message for each situation an HTH script reports.'
+                                : '';
+                        $('f-scripts').textContent = '';
+                    }
+                    cursor.style.transform = 'translate(40px,60px)';
+                }
+                function show(i, still) {
+                    idx = i;
+                    token++;
+                    const sc = scenes[i];
+                    document
+                        .querySelectorAll('.screen')
+                        .forEach((s) =>
+                            s.classList.toggle('on', s.dataset.s === sc.s),
+                        );
+                    $('crumb').textContent = sc.crumb;
+                    $('capn').textContent = i + 1 + ' / ' + scenes.length;
+                    $('capt').textContent = sc.cap;
+                    [...chapters.children].forEach((b, k) => {
+                        b.classList.toggle('done', k < i);
+                        b.querySelector('i').style.width = k < i ? '100%' : '0';
+                    });
+                    reset(i);
+                    if (still) {
+                        finalState(i);
+                        return;
+                    }
+                    const c = token,
+                        bar = chapters.children[i].querySelector('i');
+                    bar.style.transition = 'none';
+                    bar.style.width = '0';
+                    void bar.offsetWidth;
+                    bar.style.transition = 'width 6s linear';
+                    bar.style.width = '100%';
+                    sc.run(c)
+                        .then(() => wait(c, 700))
+                        .then(() => {
+                            if (playing && c === token) {
+                                if (i < scenes.length - 1) show(i + 1);
+                                else stop();
+                            }
+                        })
+                        .catch(() => {});
+                }
+                function finalState(i) {
+                    // a stepped-to scene shows its finished state
+                    if (i === 0) ['m-admin', 'm-m', 'm-mc'].forEach(hot);
+                    if (i === 1) hot('l-row');
+                    if (i >= 2) {
+                        $('f-cat').textContent = '90100';
+                        $('f-purpose').textContent =
+                            'Message for each situation an HTH script reports.';
+                    }
+                    if (i === 3) {
+                        addScriptRow();
+                        [
+                            ['w-scr', 'CM_LegAccLk'],
+                            ['w-key', 'LEGACY_ACCOUNT_NOT_FOUND'],
+                            ['w-cat', '90100'],
+                            ['w-nbr', '22'],
+                            ['w-when', WHEN],
+                        ].forEach(([id, v]) => ($(id).textContent = v));
+                    }
+                    if (i === 4) $('toast').classList.add('on');
+                    if (i === 5) fillResult();
+                    chapters.children[i].querySelector('i').style.width =
+                        '100%';
+                }
+                function stop() {
+                    playing = false;
+                    token++;
+                    $('play').textContent = '▶ Play';
+                }
+                $('play').addEventListener('click', () => {
+                    if (playing) {
+                        stop();
+                        return;
+                    }
+                    playing = true;
+                    $('play').textContent = '❚❚ Pause';
+                    show(idx === scenes.length - 1 ? 0 : idx);
+                });
+                $('prev').addEventListener('click', () => {
+                    stop();
+                    show(Math.max(0, idx - 1), true);
+                });
+                $('next').addEventListener('click', () => {
+                    stop();
+                    show(Math.min(scenes.length - 1, idx + 1), true);
+                });
+                stage.addEventListener('keydown', () => {});
+                document.addEventListener('keydown', (e) => {
+                    if (e.target.closest('input,select,textarea')) return;
+                    if (e.key === 'ArrowRight') $('next').click();
+                    if (e.key === 'ArrowLeft') $('prev').click();
+                });
+                show(0, true);
+
+                // ---------- explorer ----------
+                let sel = D.scripts[0].code;
+                function renderList() {
+                    const q = $('q').value.trim().toLowerCase();
+                    const box = $('slist');
+                    box.textContent = '';
+                    D.scripts
+                        .filter(
+                            (s) =>
+                                !q ||
+                                s.code.toLowerCase().includes(q) ||
+                                s.descr.toLowerCase().includes(q) ||
+                                s.msgs.some((m) =>
+                                    m.key.toLowerCase().includes(q),
+                                ),
+                        )
+                        .forEach((s) => {
+                            const b = el('button');
+                            if (s.code === sel) b.classList.add('sel');
+                            b.append(
+                                el('span', 'n', String(s.msgs.length)),
+                                el('span', 'mono', s.code),
+                                el('small', null, s.descr),
+                            );
+                            b.addEventListener('click', () => {
+                                sel = s.code;
+                                renderList();
+                                renderTable();
+                            });
+                            box.append(b);
+                        });
+                }
+                function renderTable() {
+                    const s = D.scripts.find((x) => x.code === sel);
+                    $('sname').textContent = s.code;
+                    $('sdesc').textContent = s.descr;
+                    const tb = $('mtable');
+                    tb.textContent = '';
+                    s.msgs.forEach((m) => {
+                        const tr = el('tr');
+                        const k = el('td');
+                        k.append(el('span', 'keyc', m.key));
+                        tr.append(
+                            k,
+                            el('td', 'num', m.cat),
+                            el('td', 'num', m.nbr),
+                        );
+                        const w = el(
+                            'td',
+                            null,
+                            m.purpose + ' Step ' + m.steps.join(', ') + '.',
+                        );
+                        if (/does not fit/.test(m.purpose))
+                            w.classList.add('warn');
+                        tr.append(w, el('td', null, m.text || '(not found)'));
+                        tb.append(tr);
+                    });
+                }
+                $('q').addEventListener('input', renderList);
+                renderList();
+                renderTable();
+
+                // ---------- preview ----------
+                const ps = $('p-script'),
+                    pk = $('p-key');
+                D.scripts.forEach((s) => {
+                    const o = el('option', null, s.code);
+                    o.value = s.code;
+                    ps.append(o);
+                });
+                function keys() {
+                    pk.textContent = '';
+                    D.scripts
+                        .find((s) => s.code === ps.value)
+                        .msgs.forEach((m) => {
+                            const o = el('option', null, m.key);
+                            o.value = m.key;
+                            pk.append(o);
+                        });
+                    fillKey();
+                }
+                function cur() {
+                    return D.scripts
+                        .find((s) => s.code === ps.value)
+                        .msgs.find((m) => m.key === pk.value);
+                }
+                function fillKey() {
+                    const m = cur();
+                    $('p-cat').value = m.cat;
+                    $('p-nbr').value = m.nbr;
+                    preview();
+                }
+                function preview() {
+                    const m = cur();
+                    const missing =
+                        $('p-nocfg').checked ||
+                        $('p-nokey').checked ||
+                        !$('p-cat').value.trim() ||
+                        !$('p-nbr').value.trim();
+                    const cat = missing ? DEFAULT.cat : $('p-cat').value.trim(),
+                        nbr = missing ? DEFAULT.nbr : $('p-nbr').value.trim();
+                    const known = !missing && cat === m.cat && nbr === m.nbr;
+                    const text = missing
+                        ? DEFAULT.text
+                        : known
+                          ? m.text
+                          : '(text of message ' + cat + '/' + nbr + ')';
+                    $('p-verdict').textContent = missing
+                        ? 'Not configured: the default message is returned'
+                        : known
+                          ? 'Delivered value'
+                          : 'Your change: the service now returns ' +
+                            cat +
+                            '/' +
+                            nbr;
+                    $('p-verdict').className =
+                        'verdict' + (missing ? ' bad' : '');
+                    $('p-json').textContent = JSON.stringify(
+                        {
+                            title: text,
+                            httpStatus: 400,
+                            serverMessage: {
+                                messageCategory: Number(cat),
+                                messageNbr: Number(nbr),
+                                messageText: text,
+                            },
+                        },
+                        null,
+                        2,
+                    );
+                    $('p-note').textContent =
+                        ps.value === 'CM_LegAccLk'
+                            ? 'CM_LegAccLk is refactored and reads this today.'
+                            : ps.value +
+                              ' still hard-codes ' +
+                              m.cat +
+                              '/' +
+                              m.nbr +
+                              ' until it is refactored, so this change has no effect on it yet.';
+                }
+                ps.addEventListener('change', keys);
+                pk.addEventListener('change', fillKey);
+                ['p-cat', 'p-nbr'].forEach((id) =>
+                    $(id).addEventListener('input', preview),
+                );
+                ['p-nocfg', 'p-nokey'].forEach((id) =>
+                    $(id).addEventListener('change', preview),
+                );
+                $('p-reset').addEventListener('click', () => {
+                    $('p-nocfg').checked = false;
+                    $('p-nokey').checked = false;
+                    fillKey();
+                });
+                keys();
+            })();
+        </script>
+    </body>
+</html>

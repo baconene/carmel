@@ -50,5 +50,17 @@ return [
             'summary' => 'Interactive call tree and code flow for the accountsAndServices operations: every script step, the master configuration gates that open or close each call, and the zone SQL behind each business service.',
             'public' => true,
         ],
+        'hth-custom-messages-master-config' => [
+            'title' => 'HTH-CustomMessages configuration guide',
+            'ticket' => null,
+            'summary' => 'How to configure the HTH-CustomMessages master configuration that maps each HomeTownHub script to its error messages: animated walkthrough, message explorer, preview of the message a script raises, and the rules for maintainers.',
+            'public' => true,
+        ],
+        'hth-cm-legacclk-custom-messages' => [
+            'title' => 'CM_LegAccLk custom messages change',
+            'ticket' => null,
+            'summary' => 'CM_LegAccLk (retrieveCCSAccountId) now reads its error message from HTH-CustomMessages, with a default when not configured: decision flow, code before and after, test cases, import and rollback. Draft.',
+            'public' => true,
+        ],
     ],
 ];

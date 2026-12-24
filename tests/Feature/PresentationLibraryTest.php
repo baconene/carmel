@@ -65,7 +65,7 @@ class PresentationLibraryTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('presentations/Index')
-                ->has('presentations', 6)
+                ->has('presentations', 8)
                 ->where('presentations.0.slug', self::SLUG)
                 ->where('presentations.0.ticket', 'ACAR-1410')
                 ->where('presentations.0.public', false)
@@ -80,7 +80,9 @@ class PresentationLibraryTest extends TestCase
                 ->where('presentations.3.ticket', 'ACAR-1421')
                 ->where('presentations.4.slug', 'hth-accounts-and-services-config')
                 ->where('presentations.4.ticket', null)
-                ->where('presentations.5.slug', 'hth-accounts-and-services-flow'));
+                ->where('presentations.5.slug', 'hth-accounts-and-services-flow')
+                ->where('presentations.6.slug', 'hth-custom-messages-master-config')
+                ->where('presentations.7.slug', 'hth-cm-legacclk-custom-messages'));
     }
 
     public function test_toggle_validates_input_and_unknown_slugs(): void
@@ -258,6 +260,43 @@ class PresentationLibraryTest extends TestCase
         $this->assertOnlyExampleData($html);
         $this->assertStringContainsString('Request fields', $html);
         $this->assertStringContainsString('Account ID is missing.', $html);
+        $this->assertStringNotContainsString('oracleindustry.com', $html);
+        $this->assertStringNotContainsString('oraclecloud.com', $html);
+    }
+
+    public function test_custom_messages_guide_is_served_and_links_the_change(): void
+    {
+        $this->get('/docs/hth-custom-messages-master-config')
+            ->assertOk()
+            ->assertSee('HTH-CustomMessages', false)
+            ->assertSee('LEGACY_ACCOUNT_NOT_FOUND', false);
+
+        $html = (string) file_get_contents(resource_path('presentations/hth-custom-messages-master-config.html'));
+
+        $this->assertStringContainsString('/docs/hth-cm-legacclk-custom-messages', $html);
+        $this->assertDoesNotMatchRegularExpression('/(?<!\d)\d{9,}(?!\d)/', $html);
+        $this->assertStringNotContainsString('oracleindustry.com', $html);
+        $this->assertStringNotContainsString('oraclecloud.com', $html);
+    }
+
+    public function test_cm_legacclk_change_page_is_served_with_example_data_only(): void
+    {
+        $this->get('/docs/hth-cm-legacclk-custom-messages')
+            ->assertOk()
+            ->assertSee('CM_LegAccLk', false)
+            ->assertSee('Custom Messages not Configured yet', false);
+
+        $html = (string) file_get_contents(resource_path('presentations/hth-cm-legacclk-custom-messages.html'));
+
+        $this->assertStringContainsString('/docs/hth-custom-messages-master-config', $html);
+        $this->assertStringContainsString('START - REMOVE- JBITIC', $html);
+
+        // Any long number is a sample id from the invented ranges.
+        preg_match_all('/(?<!\d)\d{9,}(?!\d)/', $html, $ids);
+        $this->assertNotEmpty($ids[0]);
+        foreach ($ids[0] as $id) {
+            $this->assertMatchesRegularExpression('/^[1-7]000000\d{3}$/', $id);
+        }
         $this->assertStringNotContainsString('oracleindustry.com', $html);
         $this->assertStringNotContainsString('oraclecloud.com', $html);
     }

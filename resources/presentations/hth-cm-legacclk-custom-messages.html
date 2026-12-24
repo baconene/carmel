@@ -1,0 +1,1087 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta
+            name="viewport"
+            content="width=device-width, initial-scale=1, viewport-fit=cover"
+        />
+        <meta name="robots" content="noindex, nofollow" />
+        <title>CM_LegAccLk custom messages change</title>
+        <meta
+            name="description"
+            content="CM_LegAccLk (retrieveCCSAccountId) now reads its error message from the HTH-CustomMessages master configuration, with 90100/900 when it is not configured. Flow, code before and after, tests, import and rollback."
+        />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+            href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
+            rel="stylesheet"
+        />
+        <style>
+            /* VOICE work: a change record for the Carmel CCS team and testers
+   IDEA a railway signal box: each request is a train, each check a signal that sends it down one track to one of four stations
+   PICTURE the decision flow of the new step drawn as tracks; choosing a test scenario runs a token down its route and lights the station it stops at
+   COLOUR white ground, near-black ink, teal for the success route, amber for configured messages, red for the default 90100/900
+   TYPE IBM Plex Sans + IBM Plex Mono
+   LAYOUT title, status and four facts; the flow with scenario buttons beside it; then code, tests, import, evidence */
+            :root {
+                --bg: #fff;
+                --ink: #16181b;
+                --soft: #5b6168;
+                --rule: #dfe2e6;
+                --tint: #f4f6f8;
+                --cm: #0b6e69;
+                --cm-tint: #dcefed;
+                --key: #9a5b00;
+                --key-tint: #fbecd2;
+                --bad: #b3261e;
+                --bad-tint: #fbe4e2;
+                --add: #1f7a3a;
+                --add-tint: #e3f3e7;
+                --rem: #8b8f94;
+                --rem-tint: #f1f2f3;
+                --sans:
+                    'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI',
+                    sans-serif;
+                --mono:
+                    'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
+            }
+            @media (prefers-color-scheme: dark) {
+                :root:not([data-theme='light']) {
+                    --bg: #121416;
+                    --ink: #e8eaed;
+                    --soft: #9aa1a9;
+                    --rule: #2c3035;
+                    --tint: #1a1d20;
+                    --cm: #5cc2b9;
+                    --cm-tint: #13302e;
+                    --key: #f0b357;
+                    --key-tint: #3a2a10;
+                    --bad: #f2928b;
+                    --bad-tint: #3b1a18;
+                    --add: #7fd197;
+                    --add-tint: #15301e;
+                    --rem: #7d848c;
+                    --rem-tint: #202326;
+                }
+            }
+            :root[data-theme='dark'] {
+                --bg: #121416;
+                --ink: #e8eaed;
+                --soft: #9aa1a9;
+                --rule: #2c3035;
+                --tint: #1a1d20;
+                --cm: #5cc2b9;
+                --cm-tint: #13302e;
+                --key: #f0b357;
+                --key-tint: #3a2a10;
+                --bad: #f2928b;
+                --bad-tint: #3b1a18;
+                --add: #7fd197;
+                --add-tint: #15301e;
+                --rem: #7d848c;
+                --rem-tint: #202326;
+            }
+            * {
+                box-sizing: border-box;
+            }
+            html,
+            body {
+                background: var(--bg);
+                color: var(--ink);
+            }
+            body {
+                margin: 0;
+                font: 16px/1.55 var(--sans);
+            }
+            .wrap {
+                max-width: 1180px;
+                margin: 0 auto;
+                padding: 28px max(5vw, 16px, env(safe-area-inset-left, 0px))
+                    64px;
+            }
+            a {
+                color: var(--cm);
+            }
+            code,
+            .mono {
+                font-family: var(--mono);
+                font-size: 0.92em;
+            }
+            .back {
+                font-size: 14px;
+                text-decoration: none;
+            }
+            .status {
+                display: inline-block;
+                font: 600 12px var(--sans);
+                letter-spacing: 0.02em;
+                background: var(--key-tint);
+                color: var(--key);
+                padding: 3px 8px;
+                border-radius: 4px;
+                margin-top: 14px;
+            }
+            h1 {
+                font-size: clamp(30px, 5vw, 44px);
+                line-height: 1.05;
+                letter-spacing: -0.02em;
+                margin: 8px 0 10px;
+            }
+            .lede {
+                max-width: 780px;
+                color: var(--soft);
+                margin: 0 0 18px;
+            }
+            .figs {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(10em, 1fr));
+                gap: 12px;
+                margin: 0 0 26px;
+            }
+            .fig {
+                border-top: 2px solid var(--ink);
+                padding-top: 8px;
+            }
+            .fig b {
+                display: block;
+                overflow-wrap: anywhere;
+                font-size: 22px;
+                line-height: 1.2;
+                letter-spacing: -0.01em;
+            }
+            .fig span {
+                font-size: 14px;
+                color: var(--soft);
+            }
+            h2 {
+                font-size: 24px;
+                letter-spacing: -0.01em;
+                margin: 44px 0 6px;
+            }
+            h2 small {
+                font: 500 14px var(--mono);
+                color: var(--soft);
+                margin-right: 8px;
+            }
+            .sub {
+                color: var(--soft);
+                margin: 0 0 16px;
+                max-width: 780px;
+            }
+            /* flow */
+            .flowbox {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) 300px;
+                gap: 18px;
+                align-items: start;
+            }
+            .fig-svg {
+                border: 1px solid var(--rule);
+                border-radius: 10px;
+                background: var(--tint);
+                height: 520px;
+                position: relative;
+                overflow: hidden;
+            }
+            .fig-svg svg {
+                display: block;
+                width: 100%;
+                height: 100%;
+            }
+            .node rect {
+                fill: var(--bg);
+                stroke: var(--rule);
+                stroke-width: 1.5;
+            }
+            .node text {
+                font: 13px var(--sans);
+                fill: var(--ink);
+            }
+            .node text.k {
+                font: 12px var(--mono);
+                fill: var(--soft);
+            }
+            .node.on rect {
+                stroke: var(--cm);
+                stroke-width: 2.5;
+            }
+            .node.end.ok.on rect {
+                fill: var(--cm-tint);
+            }
+            .node.end.cfg.on rect {
+                fill: var(--key-tint);
+                stroke: var(--key);
+            }
+            .node.end.def.on rect {
+                fill: var(--bad-tint);
+                stroke: var(--bad);
+            }
+            .edge {
+                fill: none;
+                stroke: var(--rule);
+                stroke-width: 2;
+            }
+            .edge.on {
+                stroke: var(--cm);
+                stroke-width: 3;
+            }
+            .lbl {
+                font: 12px var(--mono);
+                fill: var(--soft);
+                paint-order: stroke;
+                stroke: var(--tint);
+                stroke-width: 4px;
+            }
+            .token {
+                fill: var(--cm);
+            }
+            .scen {
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+            }
+            .scen button {
+                text-align: left;
+                border: 1px solid var(--rule);
+                background: var(--bg);
+                color: var(--ink);
+                border-radius: 8px;
+                padding: 9px 12px;
+                cursor: pointer;
+                font: 14px/1.35 var(--sans);
+            }
+            .scen button b {
+                display: block;
+                font: 600 12px var(--mono);
+                color: var(--soft);
+            }
+            .scen button.sel {
+                border-color: var(--cm);
+                box-shadow: 0 0 0 3px var(--cm-tint);
+            }
+            .out {
+                border: 1px solid var(--rule);
+                border-radius: 8px;
+                padding: 10px 12px;
+                margin-top: 4px;
+            }
+            .out h3 {
+                font-size: 14px;
+                margin: 0 0 6px;
+            }
+            .json {
+                margin: 0;
+                font: 12.5px/1.5 var(--mono);
+                white-space: pre;
+                overflow-x: auto;
+            }
+            /* code */
+            .tabs {
+                display: flex;
+                gap: 6px;
+                margin-bottom: 10px;
+                flex-wrap: wrap;
+            }
+            .tabs button {
+                border: 1px solid var(--rule);
+                background: var(--bg);
+                color: var(--ink);
+                border-radius: 6px;
+                padding: 6px 12px;
+                cursor: pointer;
+                font: 500 14px var(--sans);
+            }
+            .tabs button.sel {
+                background: var(--ink);
+                color: var(--bg);
+                border-color: var(--ink);
+            }
+            .code {
+                border: 1px solid var(--rule);
+                border-radius: 8px;
+                overflow-x: auto;
+                font: 13px/1.6 var(--mono);
+            }
+            .code div {
+                display: grid;
+                grid-template-columns: 3.2em minmax(0, 1fr);
+                white-space: pre;
+            }
+            .code div span:first-child {
+                color: var(--soft);
+                text-align: right;
+                padding-right: 12px;
+                user-select: none;
+                border-right: 1px solid var(--rule);
+            }
+            .code div span:last-child {
+                padding-left: 12px;
+            }
+            .code .add {
+                background: var(--add-tint);
+            }
+            .code .add span:last-child {
+                color: var(--add);
+            }
+            .code .rem {
+                background: var(--rem-tint);
+            }
+            .code .rem span:last-child {
+                color: var(--rem);
+            }
+            .code .mark span:last-child {
+                font-weight: 600;
+            }
+            .legend {
+                display: flex;
+                gap: 16px;
+                font-size: 13.5px;
+                color: var(--soft);
+                margin: 8px 0 0;
+                flex-wrap: wrap;
+            }
+            .legend i {
+                display: inline-block;
+                width: 12px;
+                height: 12px;
+                border-radius: 3px;
+                vertical-align: -1px;
+                margin-right: 6px;
+            }
+            /* tables */
+            .tblwrap {
+                overflow-x: auto;
+                border: 1px solid var(--rule);
+                border-radius: 8px;
+            }
+            table.t {
+                width: 100%;
+                border-collapse: collapse;
+                font-size: 14px;
+            }
+            table.t th {
+                text-align: left;
+                font-weight: 600;
+                font-size: 13px;
+                color: var(--soft);
+                padding: 8px 10px;
+                border-bottom: 1px solid var(--ink);
+            }
+            table.t td {
+                padding: 8px 10px;
+                border-bottom: 1px solid var(--rule);
+                vertical-align: top;
+            }
+            .nw {
+                white-space: nowrap;
+            }
+            .pill {
+                font: 12px var(--mono);
+                padding: 1px 6px;
+                border-radius: 4px;
+                white-space: nowrap;
+            }
+            .pill.ok {
+                background: var(--cm-tint);
+                color: var(--cm);
+            }
+            .pill.cfg {
+                background: var(--key-tint);
+                color: var(--key);
+            }
+            .pill.def {
+                background: var(--bad-tint);
+                color: var(--bad);
+            }
+            .steps {
+                counter-reset: s;
+                list-style: none;
+                padding: 0;
+                margin: 0;
+                display: grid;
+                gap: 10px;
+                max-width: 820px;
+            }
+            .steps li {
+                counter-increment: s;
+                padding-left: 40px;
+                position: relative;
+            }
+            .steps li::before {
+                content: counter(s);
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 28px;
+                height: 28px;
+                border-radius: 50%;
+                background: var(--ink);
+                color: var(--bg);
+                font: 600 14px/28px var(--sans);
+                text-align: center;
+            }
+            .open {
+                border-left: 3px solid var(--key);
+                padding: 6px 0 6px 14px;
+                max-width: 820px;
+            }
+            .note {
+                font-size: 13.5px;
+                color: var(--soft);
+            }
+            @media (max-width: 820px) {
+                .flowbox {
+                    grid-template-columns: minmax(0, 1fr);
+                }
+                .fig-svg {
+                    height: 560px;
+                }
+            }
+            @media (prefers-reduced-motion: reduce) {
+                .token {
+                    display: none;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <div class="wrap">
+            <a class="back" href="/docs/hth-custom-messages-master-config"
+                >← HTH-CustomMessages configuration guide</a
+            ><br />
+            <span class="status">Draft · not yet imported</span>
+            <h1>CM_LegAccLk now takes its error message from configuration</h1>
+            <p class="lede">
+                <code>CM_LegAccLk</code> ("HTH - Account Lookup") backs
+                <code>retrieveCCSAccountId</code>: it finds the CCS account from
+                a legacy account number and last or business name. When nothing
+                matches it used to raise a hard-coded 90000/101. It now raises
+                the message configured for key
+                <code>LEGACY_ACCOUNT_NOT_FOUND</code> in
+                <a href="/docs/hth-custom-messages-master-config"
+                    >HTH-CustomMessages</a
+                >, and 90100/900 when the configuration is missing.
+            </p>
+            <div class="figs">
+                <div class="fig">
+                    <b>retrieveCCSAccountId</b
+                    ><span
+                        >CM-MyAccounts operation, POST
+                        /accounts/retrieveCCSAccountId</span
+                    >
+                </div>
+                <div class="fig">
+                    <b>1 step changed</b
+                    ><span>step 10; old lines kept as comments</span>
+                </div>
+                <div class="fig">
+                    <b>3 data areas added</b
+                    ><span
+                        >K1-GetMasterConfig, HTH-CustomMessages,
+                        F1-RethrowError</span
+                    >
+                </div>
+                <div class="fig">
+                    <b>1 new message</b
+                    ><span>90100/900, the default when not configured</span>
+                </div>
+            </div>
+
+            <h2><small>01</small>What happens to a request</h2>
+            <p class="sub">
+                Pick a scenario. The token follows the route through the new
+                step and stops at the response.
+            </p>
+            <div class="flowbox">
+                <div class="fig-svg" id="flow"></div>
+                <div>
+                    <div class="scen" id="scen"></div>
+                    <div class="out">
+                        <h3 id="out-h"></h3>
+                        <pre class="json" id="out-j"></pre>
+                    </div>
+                </div>
+            </div>
+
+            <h2><small>02</small>The code, before and after</h2>
+            <p class="sub">
+                Nothing was deleted. The replaced block sits between the
+                <code>REMOVE</code> markers as <code>//</code> comments: the
+                script language has no <code>/* */</code> comments, and no
+                script step on TEST uses them.
+            </p>
+            <div class="tabs" id="tabs">
+                <button data-v="new" class="sel">After (v2)</button
+                ><button data-v="old">Before (on TEST)</button>
+            </div>
+            <div class="code" id="code"></div>
+            <div class="legend">
+                <span
+                    ><i
+                        style="
+                            background: var(--add-tint);
+                            border: 1px solid var(--add);
+                        "
+                    ></i
+                    >Added</span
+                ><span
+                    ><i
+                        style="
+                            background: var(--rem-tint);
+                            border: 1px solid var(--rem);
+                        "
+                    ></i
+                    >Kept as comment (removed from execution)</span
+                ><span
+                    ><i style="border: 1px solid var(--rule)"></i
+                    >Unchanged</span
+                >
+            </div>
+
+            <h2><small>03</small>How to test it</h2>
+            <p class="sub">
+                Use a legacy account number that exists on TEST with its main
+                customer's last name, or the business name for a business. Ask
+                the CCS team for a pair; customer data is not published here.
+                Values below are samples.
+            </p>
+            <div class="tblwrap">
+                <table class="t">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Setup</th>
+                            <th>Request</th>
+                            <th>Expected</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tests"></tbody>
+                </table>
+            </div>
+
+            <h2><small>04</small>Import and rollback</h2>
+            <ol class="steps">
+                <li>
+                    <b>HTH-CustomMessages bundle.</b> Creates the business
+                    object and the configuration. Must be first: without it
+                    every call returns 90100/900.
+                </li>
+                <li>
+                    <b>CM_LegAccLk v2 bundle.</b> Adds message 90100/900, then
+                    replaces the script: the label step, with a new history
+                    line, and step 10. The schema and engine version (F120) are
+                    unchanged.
+                </li>
+                <li>
+                    <b>Run tests 1 and 2.</b> The behaviour matches today's,
+                    with the message now coming from configuration.
+                </li>
+                <li>
+                    <b>Rollback.</b> Import the CM_LegAccLk rollback bundle (the
+                    script as it was on TEST). Message 90100/900 and the
+                    configuration can stay; nothing else reads them.
+                </li>
+            </ol>
+
+            <h2><small>05</small>Why these building blocks</h2>
+            <div class="tblwrap">
+                <table class="t">
+                    <thead>
+                        <tr>
+                            <th>Used</th>
+                            <th>Why</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="nw"><code>K1-GetMasterConfig</code></td>
+                            <td>
+                                Base service:
+                                <code
+                                    >select BUS_OBJ_CD from F1_MST_CONFIG where
+                                    BUS_OBJ_CD = :F1</code
+                                >. Checks the configuration exists first,
+                                because reading a missing record with
+                                <code>invokeBO</code> fails with a base error,
+                                not ours.
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="nw"><code>F1-RethrowError</code></td>
+                            <td>
+                                Base "Issue An Application Error" service.
+                                Raises the category and number it is given.
+                                <code>terminate with error</code> only takes
+                                fixed numbers. Base C1 service scripts raise
+                                errors this way.
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="nw"><code>invokeBO … for read</code></td>
+                            <td>
+                                Same read as HTHSCMLkdAcc step 3 uses for its
+                                own master configuration.
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="nw">90100/900</td>
+                            <td>
+                                A free number in the HTH message category. It is
+                                the only number left in the script.
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h2><small>06</small>Still open</h2>
+            <div class="open">
+                <p style="margin: 0">
+                    The key <code>LEGACY_ACCOUNT_NOT_FOUND</code> still points
+                    to <b>90000/101</b>, whose text is
+                    <i
+                        >"Sewer SP consumption is more than water SP
+                        consumption"</i
+                    >. Customers get that text today, and still will. After this
+                    change, it is fixed in configuration alone: create a message
+                    such as "No account was found for this legacy account number
+                    and name." and point the key at it.
+                </p>
+            </div>
+            <p class="note" style="margin-top: 28px">
+                Sample values only. Prepared 2026-12-25 from the script on
+                Carmel TEST.
+            </p>
+        </div>
+
+        <script type="application/json" id="code-data">
+            {
+                "old": "10: edit data\nmove \"parm/input/legacyAccountId\" to \"CMGCCSACFLN/legacyAcctNum\";\nmove \"parm/input/lastNameBusinessName\" to \"CMGCCSACFLN/lastNameBusName\";\ninvokeBS 'CMGCCSACFLN' using \"CMGCCSACFLN\";\n\nif(\"CMGCCSACFLN/rowCount = 0\")\n    terminate with error (90000,101);\nelse\n    move \"CMGCCSACFLN/results[1]/ccsAccountId\" to \"parm/output/ccsAccountId\";\nend-if;\nend-edit;",
+                "new": "10: edit data\n//START- ADD- JBITIC - 12/25/2026\n// Read this script's messages from the HTH-CustomMessages master configuration first.\n// If the configuration does not exist, or has no messages for CM_LegAccLk, stop with the\n// default message 90100/900 \"Custom Messages not Configured yet, Please Contact your System Admin\".\n// 90100/900 is the only message number kept in the script; every other message comes from the configuration.\nmove '90100' to $defaultMsgCat;\nmove '900' to $defaultMsgNbr;\n\n// Does the master configuration exist? (reading a missing one with invokeBO would fail with a base error)\nmove null to \"K1-GetMasterConfig\";\nmove 'HTH-CustomMessages' to \"K1-GetMasterConfig/bo\";\ninvokeBS 'K1-GetMasterConfig' using \"K1-GetMasterConfig\";\nif (\"K1-GetMasterConfig/rowCount = 0\")\n    move null to \"F1-RethrowError\";\n    move \"$defaultMsgCat\" to \"F1-RethrowError/messageCategory\";\n    move \"$defaultMsgNbr\" to \"F1-RethrowError/messageNumber\";\n    invokeBS 'F1-RethrowError' using \"F1-RethrowError\";\nend-if;\n\nmove null to \"HTH-CustomMessages\";\nmove 'HTH-CustomMessages' to \"HTH-CustomMessages/bo\";\ninvokeBO 'HTH-CustomMessages' using \"HTH-CustomMessages\" for read;\n\n// Is CM_LegAccLk configured with at least one message?\nif (\"count(HTH-CustomMessages/scripts/scriptList[script = 'CM_LegAccLk']/messageList) = 0\")\n    move null to \"F1-RethrowError\";\n    move \"$defaultMsgCat\" to \"F1-RethrowError/messageCategory\";\n    move \"$defaultMsgNbr\" to \"F1-RethrowError/messageNumber\";\n    invokeBS 'F1-RethrowError' using \"F1-RethrowError\";\nend-if;\n//END- ADD- JBITIC - 12/25/2026\n\nmove \"parm/input/legacyAccountId\" to \"CMGCCSACFLN/legacyAcctNum\";\nmove \"parm/input/lastNameBusinessName\" to \"CMGCCSACFLN/lastNameBusName\";\ninvokeBS 'CMGCCSACFLN' using \"CMGCCSACFLN\";\n\n//START - REMOVE- JBITIC - 12/25/2026\n// (kept as comments: the XPath script language only supports // comments, not /* */)\n//if(\"CMGCCSACFLN/rowCount = 0\")\n//    terminate with error (90000,101);\n//else\n//    move \"CMGCCSACFLN/results[1]/ccsAccountId\" to \"parm/output/ccsAccountId\";\n//end-if;\n//END- REMOVE- JBITIC - 12/25/2026\n\n//START- ADD- JBITIC - 12/25/2026\nif (\"CMGCCSACFLN/rowCount = 0\")\n    // No account for this legacy account number and last/business name:\n    // raise the LEGACY_ACCOUNT_NOT_FOUND message configured for CM_LegAccLk\n    move \"string(HTH-CustomMessages/scripts/scriptList[script = 'CM_LegAccLk']/messageList[messageKey = 'LEGACY_ACCOUNT_NOT_FOUND']/messageCategory)\" to $msgCat;\n    move \"string(HTH-CustomMessages/scripts/scriptList[script = 'CM_LegAccLk']/messageList[messageKey = 'LEGACY_ACCOUNT_NOT_FOUND']/messageNumber)\" to $msgNbr;\n    // The key is not configured: use the default message\n    if (\"string($msgCat) = $BLANK or string($msgNbr) = $BLANK\")\n        move \"$defaultMsgCat\" to $msgCat;\n        move \"$defaultMsgNbr\" to $msgNbr;\n    end-if;\n    move null to \"F1-RethrowError\";\n    move \"$msgCat\" to \"F1-RethrowError/messageCategory\";\n    move \"$msgNbr\" to \"F1-RethrowError/messageNumber\";\n    invokeBS 'F1-RethrowError' using \"F1-RethrowError\";\nelse\n    move \"CMGCCSACFLN/results[1]/ccsAccountId\" to \"parm/output/ccsAccountId\";\nend-if;\n//END- ADD- JBITIC - 12/25/2026\nend-edit;"
+            }
+        </script>
+        <script>
+            (function () {
+                'use strict';
+                const $ = (id) => document.getElementById(id);
+                const el = (t, c, x) => {
+                    const e = document.createElement(t);
+                    if (c) e.className = c;
+                    if (x != null) e.textContent = x;
+                    return e;
+                };
+                const CODE = JSON.parse($('code-data').textContent);
+                const reduce =
+                    window.matchMedia &&
+                    window.matchMedia('(prefers-reduced-motion: reduce)')
+                        .matches;
+                const DEF =
+                    'Custom Messages not Configured yet, Please Contact your System Admin';
+                const REQ = (n) => ({
+                    input: {
+                        legacyAccountId: '70000101',
+                        lastNameBusinessName: n,
+                    },
+                });
+                const err = (cat, nbr, text) => ({
+                    title: text,
+                    httpStatus: 400,
+                    serverMessage: {
+                        messageCategory: cat,
+                        messageNbr: nbr,
+                        messageText: text,
+                    },
+                });
+
+                // ---------- flow ----------
+                // nodes in a 0..100 x 0..100 grid, drawn at real pixel size
+                const N = {
+                    start: {
+                        x: 50,
+                        y: 6,
+                        t: 'Request',
+                        k: 'legacyAccountId + name',
+                    },
+                    cfg: {
+                        x: 50,
+                        y: 22,
+                        t: 'Configuration exists?',
+                        k: 'K1-GetMasterConfig',
+                    },
+                    scr: {
+                        x: 50,
+                        y: 38,
+                        t: 'Script configured?',
+                        k: 'HTH-CustomMessages',
+                    },
+                    look: {
+                        x: 50,
+                        y: 54,
+                        t: 'Find the account',
+                        k: 'CMGCCSACFLN',
+                    },
+                    key: {
+                        x: 50,
+                        y: 72,
+                        t: 'Key configured?',
+                        k: 'LEGACY_ACCOUNT_NOT_FOUND',
+                    },
+                    ok: {
+                        x: 16,
+                        y: 54,
+                        t: '200 ccsAccountId',
+                        k: 'unchanged',
+                        end: 'ok',
+                    },
+                    cfgmsg: {
+                        x: 30,
+                        y: 92,
+                        t: 'Configured message',
+                        k: 'e.g. 90000/101',
+                        end: 'cfg',
+                    },
+                    def: {
+                        x: 84,
+                        y: 54,
+                        t: '90100/900',
+                        k: 'not configured',
+                        end: 'def',
+                    },
+                };
+                const E = [
+                    ['start', 'cfg', ''],
+                    ['cfg', 'scr', 'yes'],
+                    ['cfg', 'def', 'no'],
+                    ['scr', 'look', 'yes'],
+                    ['scr', 'def', 'no'],
+                    ['look', 'ok', 'found'],
+                    ['look', 'key', 'none'],
+                    ['key', 'cfgmsg', 'yes'],
+                    ['key', 'def', 'no'],
+                ];
+                const SC = [
+                    {
+                        id: 1,
+                        name: 'Account found',
+                        route: ['start', 'cfg', 'scr', 'look', 'ok'],
+                        h: '200 OK',
+                        j: {
+                            input: REQ('DOE').input,
+                            output: { ccsAccountId: '1000000101' },
+                        },
+                        setup: 'Configuration imported',
+                        req: 'Existing legacy account + its last name',
+                        exp: ['ok', '200, ccsAccountId returned (as today)'],
+                    },
+                    {
+                        id: 2,
+                        name: 'No match',
+                        route: ['start', 'cfg', 'scr', 'look', 'key', 'cfgmsg'],
+                        h: '400 configured message',
+                        j: err(
+                            90000,
+                            101,
+                            'Sewer SP consumption is more than water SP consumption',
+                        ),
+                        setup: 'Configuration imported',
+                        req: 'Existing legacy account + a different name',
+                        exp: [
+                            'cfg',
+                            '400 with 90000/101, the configured LEGACY_ACCOUNT_NOT_FOUND',
+                        ],
+                    },
+                    {
+                        id: 3,
+                        name: 'Admin changed the message',
+                        route: ['start', 'cfg', 'scr', 'look', 'key', 'cfgmsg'],
+                        h: '400 new message',
+                        j: err(
+                            90100,
+                            22,
+                            'No account was found for this legacy account number and name.',
+                        ),
+                        setup: 'Point LEGACY_ACCOUNT_NOT_FOUND at another message (example 90100/22)',
+                        req: 'As test 2',
+                        exp: [
+                            'cfg',
+                            '400 with the new message; no script change',
+                        ],
+                    },
+                    {
+                        id: 4,
+                        name: 'Key missing',
+                        route: ['start', 'cfg', 'scr', 'look', 'key', 'def'],
+                        h: '400 default',
+                        j: err(90100, 900, DEF),
+                        setup: 'Remove the LEGACY_ACCOUNT_NOT_FOUND row (keep the script with another key)',
+                        req: 'As test 2',
+                        exp: ['def', '400 with 90100/900'],
+                    },
+                    {
+                        id: 5,
+                        name: 'Script not configured',
+                        route: ['start', 'cfg', 'scr', 'def'],
+                        h: '400 default',
+                        j: err(90100, 900, DEF),
+                        setup: 'Remove the CM_LegAccLk row',
+                        req: 'Any',
+                        exp: [
+                            'def',
+                            '400 with 90100/900, before the lookup runs',
+                        ],
+                    },
+                    {
+                        id: 6,
+                        name: 'No configuration',
+                        route: ['start', 'cfg', 'def'],
+                        h: '400 default',
+                        j: err(90100, 900, DEF),
+                        setup: 'HTH-CustomMessages not imported',
+                        req: 'Any',
+                        exp: [
+                            'def',
+                            '400 with 90100/900, before the lookup runs',
+                        ],
+                    },
+                ];
+                const host = $('flow');
+                let cur = SC[1],
+                    anim = 0;
+                const NS = 'http://www.w3.org/2000/svg';
+                const sv = (t, a) => {
+                    const e = document.createElementNS(NS, t);
+                    for (const k in a) e.setAttribute(k, a[k]);
+                    return e;
+                };
+                function draw() {
+                    const W = host.clientWidth,
+                        H = host.clientHeight,
+                        narrow = W < 560;
+                    const bw = narrow ? 132 : 200,
+                        bh = 46,
+                        P = (n) => [(n.x / 100) * W, (n.y / 100) * H];
+                    const s = sv('svg', {
+                        viewBox: `0 0 ${W} ${H}`,
+                        role: 'img',
+                        'aria-label': 'Decision flow of CM_LegAccLk step 10',
+                    });
+                    const pts = {};
+                    for (const k in N) {
+                        let [x, y] = P(N[k]);
+                        x = Math.min(Math.max(x, bw / 2 + 8), W - bw / 2 - 8);
+                        pts[k] = [x, y];
+                    }
+                    const paths = {};
+                    E.forEach(([a, b, l]) => {
+                        const [x1, y1] = pts[a],
+                            [x2, y2] = pts[b];
+                        let d;
+                        if (Math.abs(x1 - x2) < 2)
+                            d = `M${x1} ${y1 + bh / 2}V${y2 - bh / 2}`;
+                        else if (Math.abs(y1 - y2) < 2)
+                            d = `M${x1 + (x2 > x1 ? bw / 2 : -bw / 2)} ${y1}H${x2 + (x2 > x1 ? -bw / 2 : bw / 2)}`;
+                        else if (b === 'def')
+                            d = `M${x1 + bw / 2} ${y1}H${x2}V${y2 + (y2 > y1 ? -bh / 2 : bh / 2)}`;
+                        else d = `M${x1} ${y1 + bh / 2}V${y2}H${x2 + bw / 2}`;
+                        const p = sv('path', {
+                            d,
+                            class: 'edge',
+                            'data-e': a + '>' + b,
+                        });
+                        s.append(p);
+                        paths[a + '>' + b] = p;
+                        if (l) {
+                            const t = sv('text', { class: 'lbl' });
+                            t.textContent = l;
+                            s.append(t);
+                            t.dataset.for = a + '>' + b;
+                        }
+                    });
+                    for (const k in N) {
+                        const [x, y] = pts[k],
+                            n = N[k];
+                        const g = sv('g', {
+                            class: 'node' + (n.end ? ' end ' + n.end : ''),
+                            'data-n': k,
+                        });
+                        g.append(
+                            sv('rect', {
+                                x: x - bw / 2,
+                                y: y - bh / 2,
+                                width: bw,
+                                height: bh,
+                                rx: 8,
+                            }),
+                        );
+                        const t1 = sv('text', {
+                            x,
+                            y: y - 3,
+                            'text-anchor': 'middle',
+                        });
+                        t1.textContent = n.t;
+                        const t2 = sv('text', {
+                            x,
+                            y: y + 14,
+                            'text-anchor': 'middle',
+                            class: 'k',
+                        });
+                        t2.textContent =
+                            narrow && n.k.length > 16
+                                ? n.k.slice(0, 15) + '…'
+                                : n.k;
+                        g.append(t1, t2);
+                        s.append(g);
+                    }
+                    const tok = sv('circle', {
+                        r: 7,
+                        class: 'token',
+                        cx: pts.start[0],
+                        cy: pts.start[1],
+                    });
+                    s.insertBefore(tok, s.querySelector('g.node'));
+                    host.textContent = '';
+                    host.append(s);
+                    // label positions at path midpoints
+                    s.querySelectorAll('text.lbl').forEach((t) => {
+                        const p = paths[t.dataset.for],
+                            L = p.getTotalLength(),
+                            m = p.getPointAtLength(L / 2);
+                        t.setAttribute('x', m.x + 6);
+                        t.setAttribute('y', m.y - 6);
+                    });
+                    return { s, paths, tok, pts };
+                }
+                let G;
+                function run(sc, animate) {
+                    cur = sc;
+                    anim++;
+                    const me = anim;
+                    [...$('scen').children].forEach((b) =>
+                        b.classList.toggle('sel', +b.dataset.id === sc.id),
+                    );
+                    $('out-h').textContent = 'Test ' + sc.id + ': ' + sc.h;
+                    $('out-j').textContent = JSON.stringify(sc.j, null, 2);
+                    G.s
+                        .querySelectorAll('.on')
+                        .forEach((e) => e.classList.remove('on'));
+                    const segs = [];
+                    for (let i = 0; i < sc.route.length - 1; i++)
+                        segs.push(G.paths[sc.route[i] + '>' + sc.route[i + 1]]);
+                    const light = (k) =>
+                        G.s
+                            .querySelector(`[data-n="${k}"]`)
+                            .classList.add('on');
+                    if (!animate || reduce) {
+                        sc.route.forEach(light);
+                        segs.forEach((p) => p.classList.add('on'));
+                        const [x, y] = G.pts[sc.route[sc.route.length - 1]];
+                        G.tok.setAttribute('cx', x);
+                        G.tok.setAttribute('cy', y);
+                        return;
+                    }
+                    light(sc.route[0]);
+                    let i = 0;
+                    (function seg() {
+                        if (me !== anim || i >= segs.length) return;
+                        const p = segs[i],
+                            L = p.getTotalLength(),
+                            t0 = performance.now(),
+                            dur = 520;
+                        p.classList.add('on');
+                        (function step(now) {
+                            if (me !== anim) return;
+                            const f = Math.min(1, (now - t0) / dur),
+                                pt = p.getPointAtLength(L * f);
+                            G.tok.setAttribute('cx', pt.x);
+                            G.tok.setAttribute('cy', pt.y);
+                            if (f < 1) requestAnimationFrame(step);
+                            else {
+                                light(sc.route[i + 1]);
+                                i++;
+                                seg();
+                            }
+                        })(t0);
+                    })();
+                }
+                SC.forEach((sc) => {
+                    const b = el('button');
+                    b.dataset.id = sc.id;
+                    b.append(
+                        el('b', null, 'Test ' + sc.id),
+                        document.createTextNode(sc.name),
+                    );
+                    b.addEventListener('click', () => run(sc, true));
+                    $('scen').append(b);
+                });
+                const ro = new ResizeObserver(() => {
+                    G = draw();
+                    run(cur, false);
+                });
+                ro.observe(host);
+
+                // ---------- code ----------
+                function renderCode(v) {
+                    const box = $('code');
+                    box.textContent = '';
+                    let mode = '';
+                    CODE[v].split('\n').forEach((line, i) => {
+                        let cls = '';
+                        if (v === 'new') {
+                            if (/^\/\/START\s*-\s*ADD/.test(line)) mode = 'add';
+                            if (/^\/\/START\s*-\s*REMOVE/.test(line))
+                                mode = 'rem';
+                            cls = mode;
+                            if (/^\/\/(START|END)/.test(line)) cls += ' mark';
+                            if (/^\/\/END/.test(line)) {
+                                const c = cls;
+                                mode = '';
+                                cls = c;
+                            }
+                        }
+                        const d = el('div', cls.trim() || null);
+                        d.append(
+                            el('span', null, String(i + 1)),
+                            el('span', null, line || ' '),
+                        );
+                        box.append(d);
+                    });
+                }
+                $('tabs').addEventListener('click', (e) => {
+                    const b = e.target.closest('button');
+                    if (!b) return;
+                    [...$('tabs').children].forEach((x) =>
+                        x.classList.toggle('sel', x === b),
+                    );
+                    renderCode(b.dataset.v);
+                });
+                renderCode('new');
+
+                // ---------- tests ----------
+                SC.forEach((sc) => {
+                    const tr = el('tr');
+                    tr.append(
+                        el('td', 'nw', String(sc.id)),
+                        el('td', null, sc.setup),
+                        el('td', null, sc.req),
+                    );
+                    const td = el('td');
+                    td.append(
+                        el(
+                            'span',
+                            'pill ' + sc.exp[0],
+                            sc.exp[0] === 'ok'
+                                ? '200'
+                                : sc.exp[0] === 'def'
+                                  ? '90100/900'
+                                  : 'configured',
+                        ),
+                        document.createTextNode(' ' + sc.exp[1]),
+                    );
+                    tr.append(td);
+                    $('tests').append(tr);
+                });
+            })();
+        </script>
+    </body>
+</html>
