@@ -77,6 +77,10 @@ return [
                     'title' => 'Cm-SecPerson v2 test steps',
                     'summary' => 'Step-by-step tests for Cm-SecPerson v2: import checks, configuration checks, each action, error messages and rollback.',
                 ],
+                'followups' => [
+                    'title' => 'Cm-SecPerson follow-ups and tuning',
+                    'summary' => 'Follow-up items for Cm-SecPerson v2: a configurable limit of 10 selected accounts and other performance tuning, functional options, and environment and deployment notes.',
+                ],
             ],
         ],
     ],

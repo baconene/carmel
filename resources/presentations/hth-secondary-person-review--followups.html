@@ -1,0 +1,1002 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta
+            name="viewport"
+            content="width=device-width, initial-scale=1, viewport-fit=cover"
+        />
+        <meta name="claude:viewport-fit-sides" content="cover" />
+        <meta name="robots" content="noindex, nofollow" />
+        <title>Cm-SecPerson follow-ups and tuning</title>
+        <meta
+            name="description"
+            content="Follow-up items for Cm-SecPerson v2 (HTH secondaryPerson): performance tuning such as a configurable limit of 10 selected accounts, functional options, and environment and deployment notes."
+        />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+            href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
+            rel="stylesheet"
+        />
+        <style>
+            /* VOICE work: a reference list a CCS developer or lead opens before the next change to Cm-SecPerson
+   IDEA an engineering backlog sheet: numbered items, each with why, the proposed change, where it lives and its weight
+   PICTURE the cost of one request drawn against the number of accounts selected, with the proposed limit of 10 marked on it
+   COLOUR white ground, near-black ink, teal for the recommended path, amber for the limit and configuration, red for risk
+   TYPE IBM Plex Sans + IBM Plex Mono
+   LAYOUT title and summary beside the cost chart; then three numbered sections (performance, functional, environment) as item cards in two columns */
+            :root {
+                --bg: #fff;
+                --ink: #16181b;
+                --soft: #5b6168;
+                --rule: #dfe2e6;
+                --tint: #f4f6f8;
+                --cm: #0b6e69;
+                --cm-tint: #dcefed;
+                --key: #9a5b00;
+                --key-tint: #fbecd2;
+                --bad: #b3261e;
+                --bad-tint: #fbe4e2;
+                --sans:
+                    'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI',
+                    sans-serif;
+                --mono:
+                    'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
+            }
+            @media (prefers-color-scheme: dark) {
+                :root:not([data-theme='light']) {
+                    --bg: #121416;
+                    --ink: #e8eaed;
+                    --soft: #9aa1a9;
+                    --rule: #2c3035;
+                    --tint: #1a1d20;
+                    --cm: #5cc2b9;
+                    --cm-tint: #13302e;
+                    --key: #e0a24a;
+                    --key-tint: #33260f;
+                    --bad: #f08b83;
+                    --bad-tint: #3a1a18;
+                }
+            }
+            :root[data-theme='dark'] {
+                --bg: #121416;
+                --ink: #e8eaed;
+                --soft: #9aa1a9;
+                --rule: #2c3035;
+                --tint: #1a1d20;
+                --cm: #5cc2b9;
+                --cm-tint: #13302e;
+                --key: #e0a24a;
+                --key-tint: #33260f;
+                --bad: #f08b83;
+                --bad-tint: #3a1a18;
+            }
+            * {
+                box-sizing: border-box;
+            }
+            html,
+            body {
+                background: var(--bg);
+                color: var(--ink);
+            }
+            body {
+                margin: 0;
+                font: 16px/1.55 var(--sans);
+            }
+            .wrap {
+                max-width: 1240px;
+                margin: 0 auto;
+                padding-block: 2.5rem 4rem;
+                padding-left: max(5vw, 16px, env(safe-area-inset-left, 0px));
+                padding-right: max(5vw, 16px, env(safe-area-inset-right, 0px));
+            }
+            code,
+            .mono {
+                font-family: var(--mono);
+                font-size: 0.9em;
+            }
+            code {
+                background: var(--tint);
+                padding: 0.05em 0.3em;
+                border-radius: 3px;
+                overflow-wrap: anywhere;
+            }
+            a {
+                color: var(--cm);
+            }
+            .eyebrow {
+                font: 500 13px/1.3 var(--mono);
+                color: var(--soft);
+                margin: 0 0 0.6rem;
+            }
+            h1 {
+                font-size: clamp(32px, 4.4vw, 46px);
+                line-height: 1.05;
+                letter-spacing: -0.02em;
+                margin: 0 0 1rem;
+                font-weight: 700;
+            }
+            h2 {
+                font-size: 26px;
+                line-height: 1.15;
+                letter-spacing: -0.01em;
+                margin: 3rem 0 0.4rem;
+            }
+            h3 {
+                font-size: 17px;
+                margin: 0 0 0.35rem;
+                line-height: 1.3;
+            }
+            p {
+                margin: 0 0 0.8rem;
+            }
+            .lede {
+                font-size: 17px;
+                max-width: 62ch;
+            }
+            .sub {
+                color: var(--soft);
+                max-width: 70ch;
+                margin-bottom: 1.2rem;
+            }
+            .top {
+                display: grid;
+                grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+                gap: 2.5rem;
+                align-items: start;
+            }
+            .top > * {
+                min-width: 0;
+            }
+            .figs {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(9em, 1fr));
+                gap: 1rem;
+                margin-top: 1.4rem;
+            }
+            .fig {
+                border-top: 2px solid var(--ink);
+                padding-top: 0.5rem;
+            }
+            .fig b {
+                display: block;
+                font-size: 28px;
+                line-height: 1.1;
+                white-space: nowrap;
+            }
+            .fig span {
+                font-size: 13px;
+                color: var(--soft);
+            }
+            .fig.key {
+                border-color: var(--key);
+            }
+            .fig.key b {
+                color: var(--key);
+            }
+            .panel {
+                border: 1px solid var(--rule);
+                border-radius: 6px;
+                padding: 1.2rem 1.2rem 1rem;
+                background: var(--bg);
+            }
+            .panel h3 {
+                font-size: 16px;
+            }
+            .panel .note {
+                font-size: 13px;
+                color: var(--soft);
+                margin: 0.8rem 0 0;
+            }
+            .chart {
+                display: grid;
+                grid-template-columns: auto minmax(0, 1fr) auto auto;
+                column-gap: 0.8rem;
+                row-gap: 0.45rem;
+                align-items: center;
+                margin-top: 0.9rem;
+                font-size: 14px;
+            }
+            .chart .hd {
+                font-size: 13px;
+                color: var(--soft);
+                padding-bottom: 0.2rem;
+                border-bottom: 1px solid var(--rule);
+            }
+            .chart .n {
+                font-family: var(--mono);
+                text-align: right;
+                white-space: nowrap;
+            }
+            .chart .v {
+                font-family: var(--mono);
+                text-align: right;
+                white-space: nowrap;
+                font-variant-numeric: tabular-nums;
+            }
+            .chart .v.s {
+                color: var(--soft);
+            }
+            .track {
+                position: relative;
+                height: 14px;
+            }
+            .bar {
+                height: 14px;
+                background: var(--cm);
+                border-radius: 0 4px 4px 0;
+                min-width: 2px;
+            }
+            .row-over .bar {
+                background: var(--bad);
+            }
+            .row-cap .bar {
+                background: var(--key);
+            }
+            .capline {
+                grid-column: 1/-1;
+                display: flex;
+                align-items: center;
+                gap: 0.5rem;
+                font-size: 13px;
+                color: var(--key);
+                font-weight: 600;
+            }
+            .capline::before,
+            .capline::after {
+                content: '';
+                flex: 1;
+                border-top: 2px dashed var(--key);
+            }
+            .legend {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 1rem;
+                font-size: 13px;
+                color: var(--soft);
+                margin-top: 0.7rem;
+            }
+            .legend i {
+                display: inline-block;
+                width: 12px;
+                height: 12px;
+                border-radius: 2px;
+                vertical-align: -1px;
+                margin-right: 0.35rem;
+            }
+            .items {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 1rem;
+            }
+            .items > * {
+                min-width: 0;
+            }
+            .item {
+                border: 1px solid var(--rule);
+                border-radius: 6px;
+                padding: 1rem 1.1rem;
+                display: flex;
+                flex-direction: column;
+                gap: 0.5rem;
+            }
+            .item.wide {
+                grid-column: 1/-1;
+            }
+            .ih {
+                display: flex;
+                gap: 0.6rem;
+                align-items: baseline;
+                flex-wrap: wrap;
+            }
+            .id {
+                font: 600 13px var(--mono);
+                color: var(--soft);
+            }
+            .tag {
+                font: 500 12px var(--mono);
+                padding: 0.1em 0.5em;
+                border-radius: 3px;
+                white-space: nowrap;
+            }
+            .t-high {
+                background: var(--bad-tint);
+                color: var(--bad);
+            }
+            .t-med {
+                background: var(--key-tint);
+                color: var(--key);
+            }
+            .t-low {
+                background: var(--tint);
+                color: var(--soft);
+            }
+            .t-rec {
+                background: var(--cm-tint);
+                color: var(--cm);
+            }
+            dl {
+                display: grid;
+                grid-template-columns: max-content minmax(0, 1fr);
+                gap: 0.25rem 0.8rem;
+                margin: 0;
+                font-size: 15px;
+            }
+            dt {
+                color: var(--soft);
+                font-size: 13px;
+                padding-top: 0.15rem;
+            }
+            dd {
+                margin: 0;
+            }
+            pre {
+                margin: 0.3rem 0 0;
+                padding: 0.8rem;
+                background: var(--tint);
+                border-radius: 4px;
+                overflow-x: auto;
+                font: 13px/1.5 var(--mono);
+            }
+            .tblwrap {
+                overflow-x: auto;
+                margin-top: 0.4rem;
+            }
+            table.t {
+                border-collapse: collapse;
+                width: 100%;
+                font-size: 14px;
+            }
+            table.t th {
+                text-align: left;
+                font-weight: 600;
+                font-size: 13px;
+                color: var(--soft);
+                border-bottom: 1px solid var(--ink);
+                padding: 0.4rem 0.6rem 0.4rem 0;
+            }
+            table.t td {
+                border-bottom: 1px solid var(--rule);
+                padding: 0.45rem 0.6rem 0.45rem 0;
+                vertical-align: top;
+            }
+            .order {
+                counter-reset: o;
+                list-style: none;
+                padding: 0;
+                margin: 0.4rem 0 0;
+                display: grid;
+                gap: 0.5rem;
+            }
+            .order li {
+                counter-increment: o;
+                display: grid;
+                grid-template-columns: 2rem minmax(0, 1fr);
+                gap: 0.4rem;
+            }
+            .order li::before {
+                content: counter(o);
+                font: 600 14px var(--mono);
+                color: var(--cm);
+                border: 1.5px solid var(--cm);
+                border-radius: 50%;
+                width: 1.6rem;
+                height: 1.6rem;
+                display: grid;
+                place-items: center;
+            }
+            @media (max-width: 860px) {
+                .top {
+                    grid-template-columns: minmax(0, 1fr);
+                    gap: 1.6rem;
+                }
+            }
+            @media (max-width: 640px) {
+                .items {
+                    grid-template-columns: minmax(0, 1fr);
+                }
+                .chart {
+                    column-gap: 0.5rem;
+                }
+                dl {
+                    grid-template-columns: minmax(0, 1fr);
+                }
+                dt {
+                    padding-top: 0.4rem;
+                }
+            }
+            .crumbs {
+                font-size: 14px;
+                display: flex;
+                gap: 14px;
+                flex-wrap: wrap;
+            }
+            .crumbs a {
+                text-decoration: none;
+            }
+        </style>
+    </head>
+    <body>
+        <div class="wrap">
+            <p class="eyebrow">HTH · secondaryPerson · Cm-SecPerson v2</p>
+            <div class="top">
+                <div>
+                    <nav class="crumbs">
+                        <a href="/docs/hth-secondary-person-review"
+                            >← secondaryPerson review</a
+                        ><a href="/docs/hth-secondary-person-review/refactor"
+                            >Refactor: before and after →</a
+                        ><a href="/docs/hth-secondary-person-review/testing"
+                            >Test steps →</a
+                        >
+                    </nav>
+                    <h1>Follow-ups and performance tuning</h1>
+                    <p class="lede">
+                        Items to carry into the next change to
+                        <code>Cm-SecPerson</code>. The largest is the cost of a
+                        single request: it grows with every account the portal
+                        selects, and the whole request runs in one transaction.
+                        A configurable limit of 10 selected accounts keeps every
+                        request small and predictable.
+                    </p>
+                    <div class="figs">
+                        <div class="fig key">
+                            <b>10</b
+                            ><span
+                                >proposed maximum of selected accounts, set in
+                                HTH-SCMLkdAcc</span
+                            >
+                        </div>
+                        <div class="fig">
+                            <b>3–4 calls</b
+                            ><span
+                                >per account on ADD, 2 per account on a status
+                                change</span
+                            >
+                        </div>
+                        <div class="fig">
+                            <b>15 items</b
+                            ><span>performance, functional, environment</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div
+                    class="panel"
+                    aria-label="Calls per request by number of accounts"
+                >
+                    <h3>Calls in one request, by linked accounts selected</h3>
+                    <div class="chart" id="chart">
+                        <div class="hd">Selected</div>
+                        <div class="hd"></div>
+                        <div class="hd n">ADD</div>
+                        <div class="hd n">Status change</div>
+                    </div>
+                    <div class="legend">
+                        <span
+                            ><i style="background: var(--cm)"></i>within the
+                            limit</span
+                        >
+                        <span
+                            ><i style="background: var(--key)"></i>at the
+                            limit</span
+                        >
+                        <span
+                            ><i style="background: var(--bad)"></i>above the
+                            limit, one transaction</span
+                        >
+                    </div>
+                    <p class="note">
+                        About 8 fixed calls plus 4 per account for ADD, and
+                        about 6 fixed plus 2 per account for ACCEPTED, REJECTED,
+                        EXPIRED and DEACTIVATE, counting the main account as one
+                        more account. Every call in a request commits or rolls
+                        back together.
+                    </p>
+                </div>
+            </div>
+
+            <h2>01 · Performance</h2>
+            <p class="sub">
+                How a request is built today: one query lists the linked
+                accounts of the main account (<code>CM-GETPLNKAC</code>) to
+                check the request; after that only the main account and the
+                selected accounts are read and written, one after another.
+            </p>
+            <div class="items">
+                <article class="item wide">
+                    <div class="ih">
+                        <span class="id">P1</span>
+                        <h3>
+                            Limit the selected accounts to 10 (configurable)
+                        </h3>
+                        <span class="tag t-high">high</span
+                        ><span class="tag t-rec">recommended first</span>
+                    </div>
+                    <dl>
+                        <dt>Why</dt>
+                        <dd>
+                            Each selected account adds 3–4 calls on ADD and 2 on
+                            a status change. At 100 accounts an ADD is about 400
+                            calls in one transaction: slow, at risk of a portal
+                            timeout, and one failing account undoes all of them.
+                        </dd>
+                        <dt>Change</dt>
+                        <dd>
+                            New field <code>maxSelectedAccounts</code> in the
+                            <code>processingValues</code> group of
+                            <code>HTH-SCMLkdAcc</code>, default <code>10</code>.
+                            Step 10 counts the distinct selected accounts other
+                            than the main account and stops with a new message
+                            when the count is above the limit. A blank or zero
+                            value means no limit.
+                        </dd>
+                        <dt>Message</dt>
+                        <dd>
+                            Key <code>SELECTED_ACCOUNT_LIMIT</code>, message
+                            90100/909: “Select no more than %1 linked accounts.
+                            The request has %2.” Added to the Cm-SecPerson row
+                            of <code>HTH-CustomMessages</code>.
+                        </dd>
+                        <dt>Where</dt>
+                        <dd>
+                            Step 10, after the request checks and before the
+                            <code>CM-GETPLNKAC</code> call, so an oversized
+                            request costs one read.
+                        </dd>
+                        <dt>Portal</dt>
+                        <dd>
+                            Show the limit next to the account picker and send
+                            larger selections as several requests of up to 10.
+                        </dd>
+                    </dl>
+                    <pre>
+// Step 10, after the request checks (sketch)
+move "string(HTH-SCMLkdAcc/processingValues/maxSelectedAccounts)" to $maxSel;
+move "count(distinct-values(parm/input/selectedlinkedAccts/acctId[normalize-space(.) != $accountId]))" to $selCount;
+if ("$maxSel != $BLANK and xs:integer($maxSel) > 0 and xs:integer($selCount) > xs:integer($maxSel)")
+    move 'SELECTED_ACCOUNT_LIMIT' to $msgKey;
+    move "$maxSel" to $msgParm1;
+    move "$selCount" to $msgParm2;
+    goto 70;
+end-if;</pre>
+                </article>
+
+                <article class="item">
+                    <div class="ih">
+                        <span class="id">P2</span>
+                        <h3>Row limit of the linked-accounts lookup</h3>
+                        <span class="tag t-med">medium</span>
+                    </div>
+                    <dl>
+                        <dt>Why</dt>
+                        <dd>
+                            <code>CM-GETPLNKAC</code> has no number-of-rows
+                            setting. If the zone type applies a default cap,
+                            accounts beyond it would be reported as not linked.
+                        </dd>
+                        <dt>Change</dt>
+                        <dd>
+                            Set <code>NBROFROWS</code> on the zone to a value
+                            well above the largest linked list, or check each
+                            selected account with an exact-match lookup (main
+                            account and selected account) instead of the full
+                            list. With P1 in place the second option is at most
+                            10 small reads.
+                        </dd>
+                    </dl>
+                </article>
+
+                <article class="item">
+                    <div class="ih">
+                        <span class="id">P3</span>
+                        <h3>Measure linked accounts per main account</h3>
+                        <span class="tag t-med">medium</span>
+                    </div>
+                    <dl>
+                        <dt>Why</dt>
+                        <dd>
+                            Sets the default for P1 and the row limit for P2
+                            from real data rather than a guess.
+                        </dd>
+                        <dt>Query</dt>
+                        <dd>Read-only, run in each environment.</dd>
+                    </dl>
+                    <pre>
+SELECT MAX(N) MAX_LINKED,
+       SUM(CASE WHEN N >= 10 THEN 1 ELSE 0 END) MAINS_10_PLUS,
+       COUNT(*) MAINS
+  FROM (SELECT TRIM(SRCH_CHAR_VAL) M, COUNT(DISTINCT ACCT_ID) N
+          FROM CI_ACCT_CHAR
+         WHERE CHAR_TYPE_CD = 'CMACPMNG'
+           AND TRIM(SRCH_CHAR_VAL) IS NOT NULL
+         GROUP BY TRIM(SRCH_CHAR_VAL))</pre>
+                </article>
+
+                <article class="item">
+                    <div class="ih">
+                        <span class="id">P4</span>
+                        <h3>Read the main account once on ADD</h3>
+                        <span class="tag t-low">low</span>
+                    </div>
+                    <dl>
+                        <dt>Why</dt>
+                        <dd>
+                            Step 10 reads the main account to find the slot
+                            status, and the ADD loop in step 20 reads it again
+                            before writing.
+                        </dd>
+                        <dt>Change</dt>
+                        <dd>
+                            Keep the step 10 read for the main account and skip
+                            the second read when the loop reaches it. Saves one
+                            call per ADD.
+                        </dd>
+                    </dl>
+                </article>
+
+                <article class="item">
+                    <div class="ih">
+                        <span class="id">P5</span>
+                        <h3>Characteristic history keeps growing</h3>
+                        <span class="tag t-low">low</span>
+                    </div>
+                    <dl>
+                        <dt>Why</dt>
+                        <dd>
+                            Every invitation adds a person and a status row per
+                            account, and each acceptance or revoke adds a date
+                            row. <code>C1-Account</code> reads load every
+                            characteristic of the account, so a long history
+                            makes each read heavier.
+                        </dd>
+                        <dt>Change</dt>
+                        <dd>
+                            If accounts collect many rows, read only the slot
+                            characteristics through a zone filtered on the
+                            configured characteristic types and the latest
+                            effective date, and keep the BO read for the update.
+                        </dd>
+                    </dl>
+                </article>
+
+                <article class="item">
+                    <div class="ih">
+                        <span class="id">P6</span>
+                        <h3>Very large selections from the portal</h3>
+                        <span class="tag t-low">low</span>
+                    </div>
+                    <dl>
+                        <dt>Why</dt>
+                        <dd>
+                            Some portal users may manage more accounts than the
+                            limit.
+                        </dd>
+                        <dt>Change</dt>
+                        <dd>
+                            The portal sends the selection in batches of up to
+                            the limit. Each batch is its own transaction, so a
+                            failure affects only that batch; the portal shows
+                            which batch failed and can resend it.
+                        </dd>
+                    </dl>
+                </article>
+            </div>
+
+            <h2>02 · Functional options</h2>
+            <p class="sub">
+                Behaviour that stays as it was in v2 by design, with the option
+                and what it needs.
+            </p>
+            <div class="items">
+                <article class="item">
+                    <div class="ih">
+                        <span class="id">F1</span>
+                        <h3>Revoke a pending invitation</h3>
+                        <span class="tag t-med">medium</span>
+                    </div>
+                    <dl>
+                        <dt>Today</dt>
+                        <dd>
+                            DEACTIVATE works only on an accepted invitation; a
+                            pending one can be rejected or left to expire.
+                        </dd>
+                        <dt>Option</dt>
+                        <dd>
+                            Allow DEACTIVATE from PENDING as well. Step 60
+                            accepts both states; step 65 already updates
+                            whichever state it finds. Needs a business decision.
+                        </dd>
+                    </dl>
+                </article>
+                <article class="item">
+                    <div class="ih">
+                        <span class="id">F2</span>
+                        <h3>Show secondary users on linked accounts</h3>
+                        <span class="tag t-med">medium</span>
+                    </div>
+                    <dl>
+                        <dt>Today</dt>
+                        <dd>
+                            <code>secondaryUserCheck</code> is off in
+                            <code>HTH-SCMLkdAcc</code>, so the linked-accounts
+                            service does not list secondary users.
+                        </dd>
+                        <dt>Option</dt>
+                        <dd>Turn it on once the portal displays them.</dd>
+                    </dl>
+                </article>
+                <article class="item">
+                    <div class="ih">
+                        <span class="id">F3</span>
+                        <h3>People who share a name and email</h3>
+                        <span class="tag t-med">medium</span>
+                    </div>
+                    <dl>
+                        <dt>Today</dt>
+                        <dd>
+                            ADD without a personId looks the person up by name
+                            and email and prefers the match whose email is
+                            primary.
+                        </dd>
+                        <dt>Option</dt>
+                        <dd>
+                            The portal sends <code>personId</code> whenever it
+                            knows it, which skips the lookup.
+                        </dd>
+                    </dl>
+                </article>
+                <article class="item">
+                    <div class="ih">
+                        <span class="id">F4</span>
+                        <h3>HTTP status of handled errors</h3>
+                        <span class="tag t-low">low</span>
+                    </div>
+                    <dl>
+                        <dt>Today</dt>
+                        <dd>
+                            Handled errors return HTTP 200 with
+                            <code>isInError</code> and
+                            <code>errorMessage</code>, which is what the portal
+                            reads.
+                        </dd>
+                        <dt>Option</dt>
+                        <dd>
+                            Return 4xx codes, together with a portal change.
+                        </dd>
+                    </dl>
+                </article>
+                <article class="item wide">
+                    <div class="ih">
+                        <span class="id">F5</span>
+                        <h3>Zone CMGETSECUSC in the linked-accounts service</h3>
+                        <span class="tag t-low">low</span>
+                    </div>
+                    <dl>
+                        <dt>Today</dt>
+                        <dd>
+                            Cm-SecPerson no longer uses
+                            <code>CMGETSECUSC</code>;
+                            <code>HTHSCMLkdAcc</code> still does. It matches
+                            with <code>LIKE</code> on the characteristic value
+                            and returns every row, not the latest one per slot.
+                        </dd>
+                        <dt>Option</dt>
+                        <dd>
+                            Apply the same latest-row rule in
+                            <code>HTHSCMLkdAcc</code>, with the slot
+                            characteristic types read from
+                            <code>HTH-SCMLkdAcc</code>.
+                        </dd>
+                    </dl>
+                </article>
+            </div>
+
+            <h2>03 · Environment and deployment</h2>
+            <p class="sub">
+                What each environment needs before the v2 bundle is imported.
+            </p>
+            <div class="items">
+                <article class="item">
+                    <div class="ih">
+                        <span class="id">E1</span>
+                        <h3>Relationship type PORTAL is created by hand</h3>
+                        <span class="tag t-high">high</span>
+                    </div>
+                    <dl>
+                        <dt>Why</dt>
+                        <dd>
+                            Account relationship types cannot be bundled, and
+                            <code>HTH-SCMLkdAcc</code> names PORTAL.
+                        </dd>
+                        <dt>Step</dt>
+                        <dd>
+                            Admin &gt; Account &gt; Account Relationship Type:
+                            code <code>PORTAL</code>, description “HTH - Portal
+                            Secondary User”, before the import.
+                        </dd>
+                    </dl>
+                </article>
+                <article class="item">
+                    <div class="ih">
+                        <span class="id">E2</span>
+                        <h3>
+                            Master configuration data belong to one environment
+                        </h3>
+                        <span class="tag t-high">high</span>
+                    </div>
+                    <dl>
+                        <dt>Why</dt>
+                        <dd>
+                            The bundle carries the full data of
+                            <code>HTH-SCMLkdAcc</code> and
+                            <code>HTH-CustomMessages</code>. Importing it
+                            elsewhere replaces that environment's values.
+                        </dd>
+                        <dt>Step</dt>
+                        <dd>
+                            Rebuild the bundle from the target environment's own
+                            configuration, adding only the new fields and the
+                            Cm-SecPerson row.
+                        </dd>
+                    </dl>
+                </article>
+                <article class="item">
+                    <div class="ih">
+                        <span class="id">E3</span>
+                        <h3>Default message 90100/900</h3>
+                        <span class="tag t-med">medium</span>
+                    </div>
+                    <dl>
+                        <dt>Why</dt>
+                        <dd>
+                            It is returned when a message key is not configured,
+                            and raised when <code>HTH-CustomMessages</code> is
+                            missing.
+                        </dd>
+                        <dt>Step</dt>
+                        <dd>
+                            Confirm it exists in the target environment before
+                            the import.
+                        </dd>
+                    </dl>
+                </article>
+                <article class="item">
+                    <div class="ih">
+                        <span class="id">E4</span>
+                        <h3>What the rollback leaves in place</h3>
+                        <span class="tag t-low">low</span>
+                    </div>
+                    <dl>
+                        <dt>Why</dt>
+                        <dd>
+                            The rollback restores the script, zone, business
+                            service, both master configurations and the business
+                            object. Characteristic types CMSECPER and CMSECPR2,
+                            relationship type PORTAL and messages 901–908 stay.
+                        </dd>
+                        <dt>Step</dt>
+                        <dd>
+                            None needed: nothing else depends on them, and
+                            characteristics already written keep a valid type.
+                        </dd>
+                    </dl>
+                </article>
+            </div>
+
+            <h2>Suggested order</h2>
+            <div class="tblwrap">
+                <table class="t">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Item</th>
+                            <th>Changes</th>
+                            <th>Depends on</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>1</td>
+                            <td>P3 measure</td>
+                            <td>Read-only query in each environment</td>
+                            <td>–</td>
+                        </tr>
+                        <tr>
+                            <td>2</td>
+                            <td>P1 limit of 10</td>
+                            <td>
+                                HTH-SCMLkdAcc field, message 90100/909,
+                                HTH-CustomMessages row, step 10
+                            </td>
+                            <td>P3 for the default</td>
+                        </tr>
+                        <tr>
+                            <td>3</td>
+                            <td>P2 row limit</td>
+                            <td>Zone CM-GETPLNKAC, or step 10</td>
+                            <td>P3</td>
+                        </tr>
+                        <tr>
+                            <td>4</td>
+                            <td>P4 single read</td>
+                            <td>Step 20</td>
+                            <td>–</td>
+                        </tr>
+                        <tr>
+                            <td>5</td>
+                            <td>F1, F2, F5</td>
+                            <td>Steps 60, configuration, HTHSCMLkdAcc</td>
+                            <td>Business decision</td>
+                        </tr>
+                        <tr>
+                            <td>6</td>
+                            <td>P5, P6, F3, F4</td>
+                            <td>Zone, portal</td>
+                            <td>Portal team</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h2>Example request over the limit</h2>
+            <p class="sub">
+                With <code>maxSelectedAccounts</code> = 10, a request selecting
+                11 linked accounts of main account 1000000101 returns the limit
+                message without reading any account.
+            </p>
+            <div class="items">
+                <div class="item">
+                    <h3>Request</h3>
+                    <pre>
+{ "input": { "action": "ADD", "accountId": "1000000101",
+  "personData": { "firstName": "Alex", "lastName": "Sample",
+                  "email": "alex.sample@example.com" },
+  "selectedlinkedAccts": [ { "acctId": "1000000102" },
+                           { "acctId": "1000000103" },
+                           … 11 accounts in total … ] } }</pre>
+                </div>
+                <div class="item">
+                    <h3>Response</h3>
+                    <pre>
+{ "output": { "errorInformation": {
+  "isInError": "true",
+  "errorMessage": "Select no more than 10 linked accounts. The request has 11." } } }</pre>
+                </div>
+            </div>
+        </div>
+        <script>
+            (function () {
+                var rows = [1, 5, 10, 25, 50, 100];
+                var max = 12 + 4 * 100;
+                var chart = document.getElementById('chart');
+                function cell(cls, text) {
+                    var d = document.createElement('div');
+                    d.className = cls;
+                    if (text != null) d.textContent = text;
+                    return d;
+                }
+                rows.forEach(function (n) {
+                    if (n === 25) {
+                        var c = document.createElement('div');
+                        c.className = 'capline';
+                        c.textContent = 'limit: 10 selected';
+                        chart.appendChild(c);
+                    }
+                    var add = 12 + 4 * n,
+                        st = 8 + 2 * n;
+                    var cls = n < 10 ? '' : n === 10 ? 'row-cap' : 'row-over';
+                    var track = cell('track ' + cls);
+                    var bar = cell('bar');
+                    bar.style.width =
+                        Math.max(1, Math.round((add / max) * 100)) + '%';
+                    track.appendChild(bar);
+                    chart.appendChild(cell('n', String(n)));
+                    chart.appendChild(track);
+                    chart.appendChild(cell('v', '≈' + add));
+                    chart.appendChild(cell('v s', '≈' + st));
+                });
+            })();
+        </script>
+    </body>
+</html>

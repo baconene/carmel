@@ -296,6 +296,11 @@ class PresentationLibraryTest extends TestCase
         $this->assertStringNotContainsString('oracleindustry.com', $html);
         $this->assertStringNotContainsString('oraclecloud.com', $html);
         $this->assertMatchesRegularExpression('/pre-authenticated\s+URL\s+masked/', $html);
+
+        // Links to the pages of the scripts changed behind the Hub.
+        foreach (['/docs/hth-cm-legacclk-custom-messages', '/docs/hth-secondary-person-review/refactor', '/docs/hth-secondary-person-review/followups'] as $link) {
+            $this->assertStringContainsString($link, $html);
+        }
     }
 
     public function test_hth_code_flow_page_is_served_and_linked_from_the_map(): void
@@ -384,10 +389,15 @@ class PresentationLibraryTest extends TestCase
             ->assertOk()
             ->assertSee('Cm-SecPerson v2: test steps', false);
 
+        $this->get('/docs/hth-secondary-person-review/followups')
+            ->assertOk()
+            ->assertSee('Follow-ups and performance tuning', false)
+            ->assertSee('maxSelectedAccounts', false);
+
         $this->get('/docs/hth-secondary-person-review/missing')->assertNotFound();
         $this->get('/docs/hth-cm-legacclk-custom-messages/refactor')->assertNotFound();
 
-        foreach (['refactor', 'testing'] as $page) {
+        foreach (['refactor', 'testing', 'followups'] as $page) {
             $html = (string) file_get_contents(resource_path('presentations/hth-secondary-person-review--'.$page.'.html'));
 
             preg_match_all('/(?<!\d)\d{9,}(?!\d)/', $html, $ids);
@@ -407,7 +417,7 @@ class PresentationLibraryTest extends TestCase
 
     public function test_sub_pages_have_a_pdf_and_follow_the_private_switch(): void
     {
-        foreach (['refactor', 'testing'] as $page) {
+        foreach (['refactor', 'testing', 'followups'] as $page) {
             $file = resource_path('presentations/hth-secondary-person-review--'.$page.'.pdf');
             $this->assertFileExists($file);
             $this->assertStringStartsWith('%PDF', (string) file_get_contents($file, false, null, 0, 4));
@@ -439,7 +449,7 @@ class PresentationLibraryTest extends TestCase
             ->get('/library/presentations')
             ->assertInertia(fn (Assert $page) => $page
                 ->where('presentations.8.slug', 'hth-secondary-person-review')
-                ->has('presentations.8.pages', 2)
+                ->has('presentations.8.pages', 3)
                 ->where('presentations.8.pages.0.page', 'refactor')
                 ->where('presentations.8.pages.0.url', url('/docs/hth-secondary-person-review/refactor'))
                 ->where('presentations.8.pages.1.pdf', url('/docs/hth-secondary-person-review/testing/document.pdf'))

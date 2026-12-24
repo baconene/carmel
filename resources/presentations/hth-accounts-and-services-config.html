@@ -510,6 +510,41 @@
                 font-size: 13px;
                 color: var(--soft);
             }
+            .changes {
+                display: grid;
+                grid-template-columns: repeat(
+                    auto-fit,
+                    minmax(min(100%, 340px), 1fr)
+                );
+                gap: 12px;
+                margin: 8px 0 0;
+            }
+            .chg {
+                border: 1px solid var(--rule);
+                border-radius: 6px;
+                padding: 14px 16px;
+                min-width: 0;
+            }
+            .chg h3 {
+                margin: 0 0 4px;
+                font: 500 15px var(--mono);
+                color: var(--cm);
+                overflow-wrap: anywhere;
+            }
+            .chg p {
+                margin: 0 0 8px;
+                font-size: 14px;
+            }
+            .chg a {
+                color: var(--cm);
+                font-weight: 500;
+                text-decoration: none;
+                margin-right: 14px;
+                display: inline-block;
+            }
+            .chg a:hover {
+                text-decoration: underline;
+            }
         </style>
     </head>
     <body>
@@ -547,6 +582,50 @@
                 </div>
             </div>
         </header>
+        <section>
+            <div class="wrap">
+                <h2><small>Changes</small>Scripts changed on 2026-12-25</h2>
+                <p class="intro">
+                    Two scripts behind the Hub were changed to read their values
+                    from the HTH master configurations. Each has its own page
+                    with the code before and after, the test steps and the
+                    rollback.
+                </p>
+                <div class="changes">
+                    <div class="chg">
+                        <h3>CM_LegAccLk</h3>
+                        <p>
+                            retrieveCCSAccountId reads its error message from
+                            <code>HTH-CustomMessages</code>, with a default when
+                            the script has no entry.
+                        </p>
+                        <a href="/docs/hth-cm-legacclk-custom-messages"
+                            >Change: before and after →</a
+                        ><a href="/docs/hth-custom-messages-master-config"
+                            >HTH-CustomMessages guide →</a
+                        >
+                    </div>
+                    <div class="chg">
+                        <h3>Cm-SecPerson</h3>
+                        <p>
+                            secondaryPerson (v2) reads its relationship type,
+                            characteristic types and messages from
+                            <code>HTH-SCMLkdAcc</code> and
+                            <code>HTH-CustomMessages</code>.
+                        </p>
+                        <a href="/docs/hth-secondary-person-review"
+                            >Review and tuning →</a
+                        ><a href="/docs/hth-secondary-person-review/refactor"
+                            >Refactor →</a
+                        ><a href="/docs/hth-secondary-person-review/testing"
+                            >Test steps →</a
+                        ><a href="/docs/hth-secondary-person-review/followups"
+                            >Follow-ups →</a
+                        >
+                    </div>
+                </div>
+            </div>
+        </section>
 
         <section>
             <div class="wrap">
