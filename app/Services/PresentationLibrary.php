@@ -7,7 +7,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * @phpstan-type Presentation array{slug: string, title: string, ticket: string|null, summary: string|null, public: bool, url: string, slides: string|null, updated: string, size: int}
+ * @phpstan-type Presentation array{slug: string, title: string, ticket: string|null, summary: string|null, public: bool, url: string, slides: string|null, pdf: string|null, updated: string, size: int}
  */
 class PresentationLibrary
 {
@@ -71,6 +71,16 @@ class PresentationLibrary
         return is_string($file) && is_file($file) ? $file : null;
     }
 
+    /**
+     * The PDF version kept next to the page, if there is one.
+     */
+    public function pdfPath(string $slug): ?string
+    {
+        $file = preg_replace('/\.html$/', '.pdf', $this->path($slug));
+
+        return is_string($file) && is_file($file) ? $file : null;
+    }
+
     public function setPublic(string $slug, bool $public, ?int $userId): void
     {
         PresentationSetting::query()->updateOrCreate(
@@ -103,6 +113,7 @@ class PresentationLibrary
             'public' => $stored === null ? (bool) ($meta['public'] ?? false) : (bool) $stored,
             'url' => route('presentations.show', $slug),
             'slides' => $this->slidesPath($slug) === null ? null : route('presentations.slides', $slug),
+            'pdf' => $this->pdfPath($slug) === null ? null : route('presentations.pdf', $slug),
             'updated' => Carbon::createFromTimestamp((int) filemtime($file))->toIso8601String(),
             'size' => (int) filesize($file),
         ];

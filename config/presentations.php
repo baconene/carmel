@@ -29,7 +29,7 @@ return [
         'cm-myaccounts-accountsandservices-redesign' => [
             'title' => 'accountsAndServices redesign',
             'ticket' => null,
-            'summary' => 'Design revision 2 for splitting the CM-MyAccounts accountsAndServices IWS into a slim summary with links to smaller operations, with the service script drafts. For review before build.',
+            'summary' => 'Design revision 2 for splitting the CM-MyAccounts accountsAndServices IWS into a slim summary with links to smaller operations, with the service scripts.',
             'public' => true,
         ],
         'acar-1421-landlord-premise-defect' => [
@@ -59,7 +59,7 @@ return [
         'hth-cm-legacclk-custom-messages' => [
             'title' => 'CM_LegAccLk custom messages change',
             'ticket' => null,
-            'summary' => 'CM_LegAccLk (retrieveCCSAccountId) now reads its error message from HTH-CustomMessages, with a default when not configured: decision flow, code before and after, test cases, import and rollback. Draft.',
+            'summary' => 'CM_LegAccLk (retrieveCCSAccountId) now reads its error message from HTH-CustomMessages, with a default when not configured: decision flow, code before and after, test cases, import and rollback.',
             'public' => true,
         ],
     ],

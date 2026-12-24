@@ -10,6 +10,10 @@ Route::get('docs/{slug}', [PresentationController::class, 'show'])
     ->where('slug', '[a-z0-9-]+')
     ->name('presentations.show');
 
+Route::get('docs/{slug}/document.pdf', [PresentationController::class, 'pdf'])
+    ->where('slug', '[a-z0-9-]+')
+    ->name('presentations.pdf');
+
 Route::get('docs/{slug}/slides.pptx', [PresentationController::class, 'slides'])
     ->where('slug', '[a-z0-9-]+')
     ->name('presentations.slides');

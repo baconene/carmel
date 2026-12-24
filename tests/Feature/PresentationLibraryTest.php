@@ -150,7 +150,55 @@ class PresentationLibraryTest extends TestCase
         $this->actingAs(User::factory()->create())
             ->get('/library/presentations')
             ->assertInertia(fn (Assert $page) => $page
-                ->where('presentations.0.slides', url('/docs/'.self::SLUG.'/slides.pptx')));
+                ->where('presentations.0.slides', url('/docs/'.self::SLUG.'/slides.pptx'))
+                ->where('presentations.0.pdf', url('/docs/'.self::SLUG.'/document.pdf')));
+    }
+
+    public function test_every_page_has_a_pdf_download(): void
+    {
+        foreach (array_keys(config('presentations.items')) as $slug) {
+            $file = resource_path('presentations/'.$slug.'.pdf');
+            $this->assertFileExists($file);
+            $this->assertStringStartsWith('%PDF', (string) file_get_contents($file, false, null, 0, 4));
+
+            $this->get('/docs/'.$slug.'/document.pdf')
+                ->assertOk()
+                ->assertHeader('Content-Type', 'application/pdf')
+                ->assertDownload($slug.'.pdf');
+        }
+    }
+
+    public function test_pages_show_a_download_pdf_button_at_the_top(): void
+    {
+        $html = $this->get('/docs/hth-cm-legacclk-custom-messages')->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('/<body[^>]*><style>\.cm-pdf-bar/', (string) $html);
+        $this->assertStringContainsString('href="'.url('/docs/hth-cm-legacclk-custom-messages/document.pdf').'" download', (string) $html);
+        $this->assertStringContainsString('@media print{.cm-pdf-bar{display:none}}', (string) $html);
+    }
+
+    public function test_pdf_follows_the_private_switch(): void
+    {
+        PresentationSetting::create(['slug' => self::SLUG, 'is_public' => false]);
+
+        $this->get('/docs/'.self::SLUG.'/document.pdf')->assertNotFound();
+
+        $this->actingAs(User::factory()->create())
+            ->get('/docs/'.self::SLUG.'/document.pdf')
+            ->assertOk();
+    }
+
+    public function test_published_pages_carry_no_progress_or_approval_status(): void
+    {
+        foreach (array_keys(config('presentations.items')) as $slug) {
+            if ($slug === 'cmsevcanfee-testing-review') {
+                continue; // a review of a testing document: its verdicts are the content
+            }
+
+            $html = (string) file_get_contents(resource_path('presentations/'.$slug.'.html'));
+
+            $this->assertDoesNotMatchRegularExpression('/\b(draft|not yet (approved|deployed|imported|confirmed|verified)|for review before|needs design approval)\b/i', $html, $slug);
+        }
     }
 
     public function test_guests_can_open_the_sevcanfee_review(): void

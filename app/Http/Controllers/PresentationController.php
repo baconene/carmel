@@ -24,7 +24,13 @@ class PresentationController extends Controller
         abort_if($presentation === null, 404);
         abort_if(! $presentation['public'] && $request->user() === null, 404);
 
-        return response((string) file_get_contents($this->library->path($slug)), 200, [
+        $html = (string) file_get_contents($this->library->path($slug));
+
+        if ($presentation['pdf'] !== null) {
+            $html = $this->withPdfButton($html, $presentation['pdf']);
+        }
+
+        return response($html, 200, [
             'Content-Type' => 'text/html; charset=UTF-8',
             'X-Robots-Tag' => 'noindex, nofollow',
             'Cache-Control' => 'no-store',
@@ -49,6 +55,47 @@ class PresentationController extends Controller
             'X-Robots-Tag' => 'noindex, nofollow',
             'Cache-Control' => 'no-store',
         ]);
+    }
+
+    /**
+     * PDF version of a page, under the same visibility rule as the page.
+     */
+    public function pdf(Request $request, string $slug): BinaryFileResponse
+    {
+        $presentation = $this->library->find($slug);
+
+        abort_if($presentation === null, 404);
+        abort_if(! $presentation['public'] && $request->user() === null, 404);
+
+        $file = $this->library->pdfPath($slug);
+        abort_if($file === null, 404);
+
+        return response()->download($file, $slug.'.pdf', [
+            'Content-Type' => 'application/pdf',
+            'X-Robots-Tag' => 'noindex, nofollow',
+            'Cache-Control' => 'no-store',
+        ]);
+    }
+
+    /**
+     * Adds a "Download PDF" bar at the top of the page. It is not printed, so it never
+     * shows in the PDF itself.
+     */
+    private function withPdfButton(string $html, string $url): string
+    {
+        $href = htmlspecialchars($url, ENT_QUOTES);
+        $bar = '<style>.cm-pdf-bar{display:flex;justify-content:flex-end;padding:10px max(5vw,16px) 0}'
+            .'.cm-pdf-bar a{display:inline-flex;align-items:center;gap:6px;font:600 14px/1 system-ui,-apple-system,"Segoe UI",sans-serif;'
+            .'color:#fff;background:#0b6e69;border-radius:6px;padding:9px 14px;text-decoration:none}'
+            .'.cm-pdf-bar a:hover{background:#09534f}.cm-pdf-bar a:focus-visible{outline:3px solid #5cc2b9;outline-offset:2px}'
+            .'@media print{.cm-pdf-bar{display:none}}</style>'
+            .'<div class="cm-pdf-bar"><a href="'.$href.'" download>'
+            .'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>'
+            .'Download PDF</a></div>';
+
+        $added = preg_replace('/<body\b[^>]*>/i', '$0'.$bar, $html, 1, $count);
+
+        return is_string($added) && $count === 1 ? $added : $bar.$html;
     }
 
     public function index(): InertiaResponse

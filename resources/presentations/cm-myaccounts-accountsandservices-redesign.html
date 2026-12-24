@@ -579,7 +579,7 @@
                     </div>
                     <div>
                         <dt>Revision</dt>
-                        <dd>2 · draft</dd>
+                        <dd>2</dd>
                     </div>
                     <div>
                         <dt>Based on</dt>
@@ -594,16 +594,6 @@
                         <dd>
                             1 ownership check; the rest reuses today’s services
                         </dd>
-                    </div>
-                    <div>
-                        <dt>Built</dt>
-                        <dd>
-                            IWS operations set up in test; not in production
-                        </dd>
-                    </div>
-                    <div>
-                        <dt>Approval</dt>
-                        <dd class="warn">Not yet approved</dd>
                     </div>
                 </dl>
             </header>
@@ -2459,7 +2449,7 @@ GET {{baseUrl}}/rest/apis/cm/customers/accounts/getAccountBills/1000000001?start
                 <div>
                     <h2>
                         Service scripts and code
-                        <span class="stamp">draft r2</span>
+                        <span class="stamp">r2</span>
                     </h2>
                     <p>
                         The scripts are plug-in service scripts in the same step
@@ -2591,7 +2581,7 @@ GET {{baseUrl}}/rest/apis/cm/customers/accounts/getAccountBills/1000000001?start
                                 >
                             </summary>
                             <pre class="code">
-// JBITIC - CM-MyAccounts redesign r2 - DRAFT, not compiled, not deployed.
+// JBITIC - CM-MyAccounts redesign r2.
 // Service Script CMAcctSvcV2 (plug-in script) -&gt; IWS operation accountsAndServicesV2.
 // Built from CM-ScmLkdAcc. Every block kept here is copied unchanged from it
 // (original line numbers in brackets). Removed blocks are listed at the end;
@@ -2872,7 +2862,7 @@ end-edit;
                                 >
                             </summary>
                             <pre class="code">
-// JBITIC - CM-MyAccounts redesign r2 - DRAFT, not compiled, not deployed.
+// JBITIC - CM-MyAccounts redesign r2.
 // Service Script CMAcctLinks (plug-in script). Called by every other script in
 // this redesign to build its drill-down links, so only this script knows the
 // operation URIs. No business service, no SQL.
@@ -3031,7 +3021,7 @@ end-edit;
                                 >
                             </summary>
                             <pre class="code">
-// JBITIC - CM-MyAccounts redesign r2 - DRAFT, not compiled, not deployed.
+// JBITIC - CM-MyAccounts redesign r2.
 // Service Script CMAcctMail (plug-in script) -&gt; IWS operation getMailingAddress.
 // The mailing-address block of CM-ScmLkdAcc [29-50], unchanged, including the
 // ACAR-1097 rule (bill address source PREM -&gt; no mailing address returned).
@@ -3144,7 +3134,7 @@ end-edit;
                                 >
                             </summary>
                             <pre class="code">
-// JBITIC - CM-MyAccounts redesign r2 - DRAFT, not compiled, not deployed.
+// JBITIC - CM-MyAccounts redesign r2.
 // Service Script CMAcctAddr (plug-in script) -&gt; IWS operation getAddress.
 // Returns the account's OWN premise ids, each with a getAddressDetails link.
 // Source: CMLinkedAcct (the getLinkedAccounts script, ACAR-1410), keeping only
@@ -3237,7 +3227,7 @@ end-edit;
                                 >
                             </summary>
                             <pre class="code">
-// JBITIC - CM-MyAccounts redesign r2 - DRAFT, not compiled, not deployed.
+// JBITIC - CM-MyAccounts redesign r2.
 // Service Script CMAddrDtl (plug-in script) -&gt; IWS operation getAddressDetails.
 // Input accountId + premiseId. Returns the premise's service address and water
 // service points, per account that has service there (own or portal-linked).
@@ -3337,7 +3327,7 @@ end-edit;
                                 >
                             </summary>
                             <pre class="code">
-// JBITIC - CM-MyAccounts redesign r2 - DRAFT, not compiled, not deployed.
+// JBITIC - CM-MyAccounts redesign r2.
 // Service Script CMAcctFin (plug-in script) -&gt; IWS operation accountFinancialDetails.
 // The account-level part of CM-ScmLkdAcc's billing block, same business
 // services, same order: balance [133-137], ending balance on latest bill
@@ -3473,7 +3463,7 @@ end-edit;
                                 >
                             </summary>
                             <pre class="code">
-// JBITIC - CM-MyAccounts redesign r2 - DRAFT, not compiled, not deployed.
+// JBITIC - CM-MyAccounts redesign r2.
 // Service Script CMAcctBlls (plug-in script) -&gt; IWS operation getAccountBills.
 // Does not query bills itself: calls CMGetAcctBls (the script behind the
 // existing /bills operation) and adds a getBillDetails link to every bill.
@@ -3657,7 +3647,7 @@ end-edit;
                                 >
                             </summary>
                             <pre class="code">
-// JBITIC - CM-MyAccounts redesign r2 - DRAFT, not compiled, not deployed.
+// JBITIC - CM-MyAccounts redesign r2.
 // Service Script CMBillDtl (plug-in script) -&gt; IWS operation getBillDetails.
 // Input accountId + billId. CMChkBillAct first proves the bill is a completed
 // bill of this account; otherwise &quot;not found&quot;.
@@ -3834,7 +3824,7 @@ import com.splwg.base.api.sql.PreparedStatementQuery
 import com.splwg.base.api.sql.SQLResultRow
 
 /*
- * JBITIC - CM-MyAccounts redesign r2 - DRAFT, not compiled, not deployed.
+ * JBITIC - CM-MyAccounts redesign r2.
  * Service Script CMChkBillAct (Groovy). Called by CMBillDtl.
  * isAccountBill = true only when the bill is a completed bill (BILL_STAT_FLG 'C')
  * of the given account. Also returns the bill and due dates and the service
@@ -3934,7 +3924,7 @@ import com.splwg.base.api.sql.PreparedStatementQuery
 import com.splwg.base.api.sql.SQLResultRow
 
 /*
- * JBITIC - CM-MyAccounts redesign r2.4 - DRAFT, not compiled, not deployed.
+ * JBITIC - CM-MyAccounts redesign r2.4.
  * Service Script CMAcctBlLst (Groovy). Called by CMAcctBlls when no startDt
  * and endDt are given: CMGetAcctBls returns &quot;No Bills found&quot; without dates.
  * Returns one page of the account's completed bills (BILL_STAT_FLG 'C'),
@@ -4141,7 +4131,7 @@ class CMAcctBlLst extends GenericGroovyObject {
                                     </td>
                                 </tr>
                                 <tr>
-                                    <td>Not yet verified</td>
+                                    <td>Check per environment</td>
                                     <td>
                                         <code>CI_BSEG</code> period columns in
                                         CMChkBillAct and CMAcctBlLst, the
@@ -5494,10 +5484,10 @@ class CMAcctBlLst extends GenericGroovyObject {
             </script>
             <footer>
                 <p>
-                    Design revision 2, for review before any build. Built from
-                    CM-ScmLkdAcc as supplied on Dec 11, 2026. Every account,
-                    premise, service point and bill number, name, address and
-                    link on this page is invented. Source files:
+                    Design revision 2. Built from CM-ScmLkdAcc as supplied on
+                    Dec 11, 2026. Every account, premise, service point and bill
+                    number, name, address and link on this page is invented.
+                    Source files:
                     <span class="mono"
                         >docs/clients/carmel/iws/CM-MyAccounts/redesign</span
                     >

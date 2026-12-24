@@ -14,6 +14,7 @@ type Presentation = {
     public: boolean;
     url: string;
     slides: string | null;
+    pdf: string | null;
     updated: string;
     size: number;
 };
@@ -122,6 +123,14 @@ function formatSize(bytes: number): string {
                         <a :href="item.url" target="_blank" rel="noopener">
                             <ExternalLink /> Open
                         </a>
+                    </Button>
+                    <Button
+                        v-if="item.pdf"
+                        as-child
+                        variant="outline"
+                        size="sm"
+                    >
+                        <a :href="item.pdf" download> <Download /> PDF </a>
                     </Button>
                     <Button
                         v-if="item.slides"
