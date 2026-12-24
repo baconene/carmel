@@ -6,6 +6,14 @@ import Heading from '@/components/Heading.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 
+type SubPage = {
+    page: string;
+    title: string;
+    summary: string | null;
+    url: string;
+    pdf: string | null;
+};
+
 type Presentation = {
     slug: string;
     title: string;
@@ -17,6 +25,7 @@ type Presentation = {
     pdf: string | null;
     updated: string;
     size: number;
+    pages: SubPage[];
 };
 
 defineProps<{ presentations: Presentation[] }>();
@@ -112,6 +121,28 @@ function formatSize(bytes: number): string {
                         {{ item.summary }}
                     </p>
                     <p class="font-mono text-xs break-all">{{ item.url }}</p>
+                    <ul v-if="item.pages.length" class="space-y-1 text-sm">
+                        <li
+                            v-for="sub in item.pages"
+                            :key="sub.page"
+                            class="flex flex-wrap items-center gap-x-3 gap-y-1"
+                        >
+                            <a
+                                :href="sub.url"
+                                target="_blank"
+                                rel="noopener"
+                                class="font-medium underline underline-offset-4"
+                                >{{ sub.title }}</a
+                            >
+                            <a
+                                v-if="sub.pdf"
+                                :href="sub.pdf"
+                                download
+                                class="text-xs text-muted-foreground underline underline-offset-4"
+                                >PDF</a
+                            >
+                        </li>
+                    </ul>
                     <p class="text-xs text-muted-foreground">
                         Updated {{ formatDate(item.updated) }} ·
                         {{ formatSize(item.size) }}

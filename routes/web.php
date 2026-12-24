@@ -18,6 +18,15 @@ Route::get('docs/{slug}/slides.pptx', [PresentationController::class, 'slides'])
     ->where('slug', '[a-z0-9-]+')
     ->name('presentations.slides');
 
+// sub-pages of a presentation, e.g. /docs/hth-secondary-person-review/testing
+Route::get('docs/{slug}/{page}', [PresentationController::class, 'showPage'])
+    ->where(['slug' => '[a-z0-9-]+', 'page' => '[a-z0-9-]+'])
+    ->name('presentations.page');
+
+Route::get('docs/{slug}/{page}/document.pdf', [PresentationController::class, 'pagePdf'])
+    ->where(['slug' => '[a-z0-9-]+', 'page' => '[a-z0-9-]+'])
+    ->name('presentations.page.pdf');
+
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::inertia('dashboard', 'Dashboard')->name('dashboard');
     Route::inertia('tools/ccs-generator', 'CCSIntervalReadGenerator')->name('ccs-generator');

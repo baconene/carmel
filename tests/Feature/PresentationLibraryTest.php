@@ -191,12 +191,15 @@ class PresentationLibraryTest extends TestCase
 
     public function test_published_pages_carry_no_progress_or_approval_status(): void
     {
-        foreach (array_keys(config('presentations.items')) as $slug) {
+        // every served file, sub-pages ({slug}--{page}.html) included
+        foreach ((array) glob(resource_path('presentations/*.html')) as $file) {
+            $slug = basename((string) $file, '.html');
+
             if ($slug === 'cmsevcanfee-testing-review') {
                 continue; // a review of a testing document: its verdicts are the content
             }
 
-            $html = (string) file_get_contents(resource_path('presentations/'.$slug.'.html'));
+            $html = (string) file_get_contents((string) $file);
 
             $this->assertDoesNotMatchRegularExpression('/\b(draft|not yet (approved|deployed|imported|confirmed|verified)|for review before|needs design approval)\b/i', $html, $slug);
         }
@@ -367,6 +370,80 @@ class PresentationLibraryTest extends TestCase
         $this->assertStringContainsString('/docs/hth-custom-messages-master-config', $html);
         $this->assertStringNotContainsString('oracleindustry.com', $html);
         $this->assertStringNotContainsString('oraclecloud.com', $html);
+    }
+
+    public function test_secondary_person_sub_pages_are_served_with_example_data_only(): void
+    {
+        $this->get('/docs/hth-secondary-person-review/refactor')
+            ->assertOk()
+            ->assertHeader('X-Robots-Tag', 'noindex, nofollow')
+            ->assertSee('Cm-SecPerson v2: before and after', false)
+            ->assertSee('START - REMOVE- JBITIC', false);
+
+        $this->get('/docs/hth-secondary-person-review/testing')
+            ->assertOk()
+            ->assertSee('Cm-SecPerson v2: test steps', false);
+
+        $this->get('/docs/hth-secondary-person-review/missing')->assertNotFound();
+        $this->get('/docs/hth-cm-legacclk-custom-messages/refactor')->assertNotFound();
+
+        foreach (['refactor', 'testing'] as $page) {
+            $html = (string) file_get_contents(resource_path('presentations/hth-secondary-person-review--'.$page.'.html'));
+
+            preg_match_all('/(?<!\d)\d{9,}(?!\d)/', $html, $ids);
+            $this->assertNotEmpty($ids[0], $page);
+            foreach ($ids[0] as $id) {
+                $this->assertMatchesRegularExpression('/^[1-7]000000\d{3}$/', $id, $page);
+            }
+            $this->assertStringContainsString('/docs/hth-secondary-person-review', $html);
+            $this->assertStringNotContainsString('oracleindustry.com', $html);
+            $this->assertStringNotContainsString('oraclecloud.com', $html);
+        }
+
+        $review = (string) file_get_contents(resource_path('presentations/hth-secondary-person-review.html'));
+        $this->assertStringContainsString('/docs/hth-secondary-person-review/refactor', $review);
+        $this->assertStringContainsString('/docs/hth-secondary-person-review/testing', $review);
+    }
+
+    public function test_sub_pages_have_a_pdf_and_follow_the_private_switch(): void
+    {
+        foreach (['refactor', 'testing'] as $page) {
+            $file = resource_path('presentations/hth-secondary-person-review--'.$page.'.pdf');
+            $this->assertFileExists($file);
+            $this->assertStringStartsWith('%PDF', (string) file_get_contents($file, false, null, 0, 4));
+
+            $url = url('/docs/hth-secondary-person-review/'.$page.'/document.pdf');
+            $html = (string) $this->get('/docs/hth-secondary-person-review/'.$page)->getContent();
+            $this->assertMatchesRegularExpression('/<body[^>]*><style>\.cm-pdf-bar/', $html);
+            $this->assertStringContainsString('href="'.$url.'" download', $html);
+
+            $this->get('/docs/hth-secondary-person-review/'.$page.'/document.pdf')
+                ->assertOk()
+                ->assertHeader('Content-Type', 'application/pdf')
+                ->assertDownload('hth-secondary-person-review-'.$page.'.pdf');
+        }
+
+        PresentationSetting::create(['slug' => 'hth-secondary-person-review', 'is_public' => false]);
+
+        $this->get('/docs/hth-secondary-person-review/testing')->assertNotFound();
+        $this->get('/docs/hth-secondary-person-review/testing/document.pdf')->assertNotFound();
+
+        $this->actingAs(User::factory()->create())
+            ->get('/docs/hth-secondary-person-review/testing')
+            ->assertOk();
+    }
+
+    public function test_the_library_lists_sub_pages(): void
+    {
+        $this->actingAs(User::factory()->create())
+            ->get('/library/presentations')
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('presentations.8.slug', 'hth-secondary-person-review')
+                ->has('presentations.8.pages', 2)
+                ->where('presentations.8.pages.0.page', 'refactor')
+                ->where('presentations.8.pages.0.url', url('/docs/hth-secondary-person-review/refactor'))
+                ->where('presentations.8.pages.1.pdf', url('/docs/hth-secondary-person-review/testing/document.pdf'))
+                ->where('presentations.0.pages', []));
     }
 
     private function assertOnlyExampleData(string $content): void

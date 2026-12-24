@@ -1,0 +1,1323 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta
+            name="viewport"
+            content="width=device-width, initial-scale=1, viewport-fit=cover"
+        />
+        <meta name="robots" content="noindex, nofollow" />
+        <title>Cm-SecPerson v2 test steps</title>
+        <meta
+            name="description"
+            content="Step-by-step tests for Cm-SecPerson v2 (HTH secondaryPerson): import checks, configuration checks, each action, error messages, configuration fallbacks and rollback."
+        />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+            href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
+            rel="stylesheet"
+        />
+        <style>
+            /* VOICE work: a test script a CCS tester follows at the keyboard
+   IDEA a test run sheet: phases in order, each step with what to send, what comes back and what to check in the database
+   PICTURE the run as five phases on one bar, filling as steps are ticked; the two invitation slots drawn as they should look after each action
+   COLOUR white ground, near-black ink, teal for pass and progress, amber for configuration steps, red for expected errors
+   TYPE IBM Plex Sans + IBM Plex Mono
+   LAYOUT title with progress bar; test data; shared checks; then phases A to E as numbered cards with request, expected and check side by side */
+            :root {
+                --bg: #fff;
+                --ink: #16181b;
+                --soft: #5b6168;
+                --rule: #dfe2e6;
+                --tint: #f4f6f8;
+                --cm: #0b6e69;
+                --cm-tint: #dcefed;
+                --key: #9a5b00;
+                --key-tint: #fbecd2;
+                --bad: #b3261e;
+                --bad-tint: #fbe4e2;
+                --sans:
+                    'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI',
+                    sans-serif;
+                --mono:
+                    'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
+            }
+            @media (prefers-color-scheme: dark) {
+                :root:not([data-theme='light']) {
+                    --bg: #121416;
+                    --ink: #e8eaed;
+                    --soft: #9aa1a9;
+                    --rule: #2c3035;
+                    --tint: #1a1d20;
+                    --cm: #5cc2b9;
+                    --cm-tint: #13302e;
+                    --key: #f0b357;
+                    --key-tint: #3a2a10;
+                    --bad: #f2928b;
+                    --bad-tint: #3b1a18;
+                }
+            }
+            :root[data-theme='dark'] {
+                --bg: #121416;
+                --ink: #e8eaed;
+                --soft: #9aa1a9;
+                --rule: #2c3035;
+                --tint: #1a1d20;
+                --cm: #5cc2b9;
+                --cm-tint: #13302e;
+                --key: #f0b357;
+                --key-tint: #3a2a10;
+                --bad: #f2928b;
+                --bad-tint: #3b1a18;
+            }
+            * {
+                box-sizing: border-box;
+            }
+            html,
+            body {
+                background: var(--bg);
+                color: var(--ink);
+            }
+            body {
+                margin: 0;
+                font: 16px/1.55 var(--sans);
+            }
+            .wrap {
+                max-width: 1180px;
+                margin: 0 auto;
+                padding: 28px max(5vw, 16px, env(safe-area-inset-left, 0px))
+                    64px;
+            }
+            a {
+                color: var(--cm);
+            }
+            code,
+            .mono {
+                font-family: var(--mono);
+                font-size: 0.92em;
+            }
+            .crumbs {
+                font-size: 14px;
+                display: flex;
+                gap: 14px;
+                flex-wrap: wrap;
+            }
+            .crumbs a {
+                text-decoration: none;
+            }
+            h1 {
+                font-size: clamp(30px, 5vw, 44px);
+                line-height: 1.05;
+                letter-spacing: -0.02em;
+                margin: 14px 0 10px;
+            }
+            .lede {
+                max-width: 820px;
+                color: var(--soft);
+                margin: 0 0 18px;
+            }
+            h2 {
+                font-size: 24px;
+                letter-spacing: -0.01em;
+                margin: 44px 0 6px;
+            }
+            h2 small {
+                font: 500 14px var(--mono);
+                color: var(--soft);
+                margin-right: 8px;
+            }
+            h3 {
+                font-size: 17px;
+                margin: 22px 0 8px;
+            }
+            .sub {
+                color: var(--soft);
+                margin: 0 0 16px;
+                max-width: 820px;
+            }
+            /* progress */
+            .run {
+                border: 1px solid var(--rule);
+                border-radius: 10px;
+                background: var(--tint);
+                padding: 16px;
+            }
+            .run-top {
+                display: flex;
+                justify-content: space-between;
+                gap: 12px;
+                flex-wrap: wrap;
+                align-items: baseline;
+                margin-bottom: 10px;
+            }
+            .run-top b {
+                font-size: 22px;
+                letter-spacing: -0.01em;
+            }
+            .run-top button {
+                border: 1px solid var(--rule);
+                background: var(--bg);
+                color: var(--ink);
+                border-radius: 6px;
+                padding: 6px 10px;
+                font: 13px var(--sans);
+                cursor: pointer;
+            }
+            .phases {
+                display: grid;
+                grid-template-columns: repeat(5, minmax(0, 1fr));
+                gap: 8px;
+            }
+            .ph {
+                min-width: 0;
+                text-decoration: none;
+                color: var(--ink);
+            }
+            .ph .bar {
+                height: 10px;
+                border-radius: 5px;
+                background: var(--bg);
+                border: 1px solid var(--rule);
+                overflow: hidden;
+            }
+            .ph .bar i {
+                display: block;
+                height: 100%;
+                width: 0;
+                background: var(--cm);
+                transition: width 0.25s;
+            }
+            .ph b {
+                display: block;
+                font-size: 14px;
+                margin-top: 6px;
+            }
+            .ph span {
+                display: block;
+                font: 12px var(--mono);
+                color: var(--soft);
+            }
+            /* slots picture */
+            .slots {
+                display: grid;
+                grid-template-columns: repeat(
+                    auto-fit,
+                    minmax(min(100%, 250px), 1fr)
+                );
+                gap: 10px;
+                margin-top: 14px;
+            }
+            .sl {
+                background: var(--bg);
+                border: 1px solid var(--rule);
+                border-radius: 8px;
+                padding: 10px 12px;
+                min-width: 0;
+            }
+            .sl h4 {
+                margin: 0 0 6px;
+                font: 600 13px var(--sans);
+                color: var(--soft);
+            }
+            .sl .row {
+                display: flex;
+                gap: 8px;
+                align-items: center;
+                flex-wrap: wrap;
+                font-size: 14px;
+            }
+            .st {
+                font: 12px var(--mono);
+                padding: 2px 7px;
+                border-radius: 4px;
+                border: 1px solid var(--rule);
+            }
+            .st.PENDING {
+                background: var(--key-tint);
+                color: var(--key);
+                border-color: transparent;
+            }
+            .st.ACCEPTED {
+                background: var(--cm-tint);
+                color: var(--cm);
+                border-color: transparent;
+            }
+            .st.REJECTED,
+            .st.EXPIRED,
+            .st.DEACTIVATE {
+                background: var(--tint);
+                color: var(--soft);
+            }
+            .st.free {
+                border-style: dashed;
+                color: var(--soft);
+            }
+            .slot-ctl {
+                display: flex;
+                gap: 8px;
+                align-items: center;
+                flex-wrap: wrap;
+                margin-top: 12px;
+                font-size: 14px;
+            }
+            .slot-ctl select {
+                font: 14px var(--sans);
+                padding: 5px 8px;
+                border: 1px solid var(--rule);
+                border-radius: 6px;
+                background: var(--bg);
+                color: var(--ink);
+                max-width: 100%;
+            }
+            /* tables */
+            .tblwrap {
+                overflow-x: auto;
+                border: 1px solid var(--rule);
+                border-radius: 8px;
+            }
+            table.t {
+                width: 100%;
+                border-collapse: collapse;
+                font-size: 14px;
+            }
+            table.t th {
+                text-align: left;
+                font-weight: 600;
+                font-size: 13px;
+                color: var(--soft);
+                padding: 8px 10px;
+                border-bottom: 1px solid var(--ink);
+            }
+            table.t td {
+                padding: 8px 10px;
+                border-bottom: 1px solid var(--rule);
+                vertical-align: top;
+            }
+            table.t tr:last-child td {
+                border-bottom: 0;
+            }
+            pre.code {
+                margin: 0;
+                border: 1px solid var(--rule);
+                border-radius: 8px;
+                padding: 10px 12px;
+                overflow-x: auto;
+                font: 12.5px/1.55 var(--mono);
+                background: var(--tint);
+            }
+            .qgrid {
+                display: grid;
+                grid-template-columns: repeat(
+                    auto-fit,
+                    minmax(min(100%, 340px), 1fr)
+                );
+                gap: 12px;
+            }
+            .q {
+                min-width: 0;
+            }
+            .q h4 {
+                margin: 0 0 6px;
+                font-size: 14px;
+            }
+            .q h4 code {
+                color: var(--cm);
+            }
+            /* cases */
+            .cases {
+                list-style: none;
+                margin: 0;
+                padding: 0;
+                display: grid;
+                gap: 12px;
+            }
+            .case {
+                border: 1px solid var(--rule);
+                border-radius: 10px;
+                padding: 12px 14px;
+                min-width: 0;
+            }
+            .case.done {
+                border-color: var(--cm);
+                background: linear-gradient(var(--cm-tint), var(--cm-tint))
+                    left/4px 100% no-repeat;
+            }
+            .case-h {
+                display: flex;
+                gap: 10px;
+                align-items: flex-start;
+            }
+            .case-h input {
+                width: 20px;
+                height: 20px;
+                margin: 2px 0 0;
+                accent-color: var(--cm);
+                flex: none;
+            }
+            .case-h label {
+                flex: 1;
+                min-width: 0;
+                cursor: pointer;
+            }
+            .case-h .id {
+                font: 600 13px var(--mono);
+                color: var(--soft);
+                margin-right: 6px;
+            }
+            .case-h b {
+                font-size: 15.5px;
+            }
+            .case-h .k {
+                font: 12px var(--mono);
+                padding: 1px 6px;
+                border-radius: 4px;
+                margin-left: 6px;
+                white-space: nowrap;
+            }
+            .k.err {
+                background: var(--bad-tint);
+                color: var(--bad);
+            }
+            .k.ok {
+                background: var(--cm-tint);
+                color: var(--cm);
+            }
+            .k.cfg {
+                background: var(--key-tint);
+                color: var(--key);
+            }
+            .case p {
+                margin: 6px 0 0 30px;
+                font-size: 14.5px;
+            }
+            .case-b {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(
+                        0,
+                        1fr
+                    );
+                gap: 10px;
+                margin: 10px 0 0 30px;
+            }
+            .case-b > div {
+                min-width: 0;
+            }
+            .case-b h5 {
+                margin: 0 0 4px;
+                font: 600 12px var(--sans);
+                color: var(--soft);
+                text-transform: none;
+            }
+            .case-b ul {
+                margin: 0;
+                padding-left: 18px;
+                font-size: 14px;
+            }
+            .note {
+                font-size: 13.5px;
+                color: var(--soft);
+            }
+            @media (max-width: 900px) {
+                .case-b {
+                    grid-template-columns: minmax(0, 1fr);
+                }
+            }
+            @media (max-width: 560px) {
+                .phases {
+                    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+                }
+                .case p,
+                .case-b {
+                    margin-left: 0;
+                }
+            }
+            @media print {
+                .run-top button,
+                .slot-ctl {
+                    display: none;
+                }
+                .case {
+                    break-inside: avoid;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <div class="wrap">
+            <nav class="crumbs">
+                <a href="/docs/hth-secondary-person-review"
+                    >← secondaryPerson review</a
+                ><a href="/docs/hth-secondary-person-review/refactor"
+                    >Refactor: before and after →</a
+                >
+            </nav>
+            <h1>Cm-SecPerson v2: test steps</h1>
+            <p class="lede">
+                Run these on TEST in order, from import to rollback. Each
+                functional step gives the request body for
+                <code>POST …/secondaryPerson</code>, the response to expect and
+                the read-only SQL that proves what was written. The steps share
+                one portal admin account and one linked account, and three
+                invited people, so the two invitation slots go through every
+                state.
+            </p>
+
+            <div class="run" id="run">
+                <div class="run-top">
+                    <b id="count">0 of 0 steps checked</b
+                    ><button type="button" id="reset">Clear checks</button>
+                </div>
+                <div class="phases" id="phases"></div>
+                <div class="slot-ctl">
+                    <label for="after">Slots after step</label
+                    ><select id="after"></select>
+                </div>
+                <div class="slots" id="slots"></div>
+            </div>
+
+            <h2><small>01</small>Test data</h2>
+            <p class="sub">
+                Sample values are shown. Before the run, pick a TEST portal
+                admin account with at least one linked account and no secondary
+                person characteristics (query <code>Q0</code>), and three names
+                with email addresses that are not on any TEST person.
+            </p>
+            <div class="tblwrap">
+                <table class="t">
+                    <thead>
+                        <tr>
+                            <th>Name in the steps</th>
+                            <th>Sample value</th>
+                            <th>Role</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Main account</td>
+                            <td><code>1000000101</code></td>
+                            <td>
+                                Portal admin account (has characteristic
+                                CMACPMNG on its linked accounts)
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>Linked account</td>
+                            <td><code>1000000102</code></td>
+                            <td>
+                                Returned by CM-GETPLNKAC for the main account
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>Other account</td>
+                            <td><code>1000000199</code></td>
+                            <td>Any account not linked to the main account</td>
+                        </tr>
+                        <tr>
+                            <td>Person A</td>
+                            <td>
+                                Alex Sample, alex.sample@example.com, 5550100
+                            </td>
+                            <td>Invited, accepted, revoked, invited again</td>
+                        </tr>
+                        <tr>
+                            <td>Person B</td>
+                            <td>Blair Sample, blair.sample@example.com</td>
+                            <td>Takes slot 2, rejects</td>
+                        </tr>
+                        <tr>
+                            <td>Person C</td>
+                            <td>Casey Sample, casey.sample@example.com</td>
+                            <td>
+                                Refused while both slots are in use, then takes
+                                slot 2 and expires
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h2><small>02</small>Checks used by the steps</h2>
+            <p class="sub">
+                Read-only queries. Replace the sample ids with the accounts
+                picked above and <code>:personId</code> with the id the step
+                returned.
+            </p>
+            <div class="qgrid" id="queries"></div>
+
+            <div id="phase-list"></div>
+
+            <p class="note" style="margin-top: 28px">
+                Checks are saved in this browser only. Codes and values are from
+                Carmel TEST, 12/25/2026; ids are samples.
+            </p>
+        </div>
+
+        <script>
+            (function () {
+                'use strict';
+                const $ = (id) => document.getElementById(id);
+                const el = (t, c, x) => {
+                    const e = document.createElement(t);
+                    if (c) e.className = c;
+                    if (x != null) e.textContent = x;
+                    return e;
+                };
+                const ACC = '1000000101',
+                    LNK = '1000000102',
+                    OTHER = '1000000199';
+                const PA = '6000000101',
+                    PB = '6000000102',
+                    PC = '6000000103';
+                const req = (o) => JSON.stringify({ input: o }, null, 2);
+                const err = (m) =>
+                    JSON.stringify(
+                        {
+                            output: {
+                                errorInformation: {
+                                    isInError: 'true',
+                                    errorMessage: m,
+                                },
+                            },
+                        },
+                        null,
+                        2,
+                    );
+                const ok = (o) =>
+                    JSON.stringify(
+                        {
+                            output: Object.assign(o, {
+                                errorInformation: { isInError: 'false' },
+                            }),
+                        },
+                        null,
+                        2,
+                    );
+                const linked = [{ acctId: LNK }];
+
+                const QUERIES = [
+                    [
+                        'Q0',
+                        'Candidate accounts',
+                        "-- portal admin accounts with a linked account and no slot characteristics\nSELECT DISTINCT TRIM(C.SRCH_CHAR_VAL) AS MAIN_ACCT, C.ACCT_ID AS LINKED_ACCT\n  FROM CI_ACCT_CHAR C\n WHERE C.CHAR_TYPE_CD = 'CMACPMNG'\n   AND NOT EXISTS (SELECT 1 FROM CI_ACCT_CHAR S\n                    WHERE S.ACCT_ID IN (C.ACCT_ID, TRIM(C.SRCH_CHAR_VAL))\n                      AND S.CHAR_TYPE_CD LIKE 'CMSEC%')\n FETCH FIRST 10 ROWS ONLY",
+                    ],
+                    [
+                        'Q1',
+                        'Slot characteristics',
+                        "SELECT ACCT_ID, CHAR_TYPE_CD, EFFDT, CHAR_VAL_FK1, ADHOC_CHAR_VAL\n  FROM CI_ACCT_CHAR\n WHERE ACCT_ID IN ('1000000101', '1000000102')\n   AND CHAR_TYPE_CD IN ('CMSECPER','CMSECST','CMSECAD','CMSECDDT',\n                        'CMSECPR2','CMSECST2','CMSECAD2','CMSECDD2')\n ORDER BY ACCT_ID, CHAR_TYPE_CD, EFFDT",
+                    ],
+                    [
+                        'Q2',
+                        'Portal links',
+                        "SELECT ACCT_ID, PER_ID, ACCT_REL_TYPE_CD\n  FROM CI_ACCT_PER\n WHERE ACCT_ID IN ('1000000101', '1000000102')\n   AND ACCT_REL_TYPE_CD = 'PORTAL'\n ORDER BY ACCT_ID, PER_ID",
+                    ],
+                    [
+                        'Q3',
+                        'Person contacts',
+                        'SELECT COMM_RTE_TYPE_CD, CONTACT_VALUE, CND_PRIMARY_FLG\n  FROM C1_PER_CONTDET\n WHERE PER_ID = :personId\n ORDER BY COMM_RTE_TYPE_CD',
+                    ],
+                    [
+                        'Q4',
+                        'Imported definitions',
+                        "SELECT 'CHAR TYPE' K, CHAR_TYPE_CD V FROM CI_CHAR_TYPE WHERE CHAR_TYPE_CD IN ('CMSECPER','CMSECPR2')\nUNION ALL SELECT 'REL TYPE', ACCT_REL_TYPE_CD FROM CI_ACCT_REL_TYP WHERE ACCT_REL_TYPE_CD = 'PORTAL'\nUNION ALL SELECT 'MESSAGE', TO_CHAR(MESSAGE_NBR) FROM CI_MSG WHERE MESSAGE_CAT_NBR = 90100 AND MESSAGE_NBR BETWEEN 901 AND 908\nUNION ALL SELECT 'STEPS', TO_CHAR(COUNT(*)) FROM CI_SCR_STEP WHERE SCR_CD = 'Cm-SecPerson'",
+                    ],
+                    [
+                        'Q5',
+                        'Configuration values',
+                        "SELECT BUS_OBJ_CD,\n       DBMS_LOB.INSTR(MST_CONFIG_DATA, '<myDuPer1PersonChar>CMSECPER') AS PER1,\n       DBMS_LOB.INSTR(MST_CONFIG_DATA, '<secondaryPersonRelType>PORTAL') AS REL,\n       DBMS_LOB.INSTR(MST_CONFIG_DATA, '<script>Cm-SecPerson<\/script>') AS MSGS\n  FROM F1_MST_CONFIG\n WHERE BUS_OBJ_CD IN ('HTH-SCMLkdAcc', 'HTH-CustomMessages')\n-- after import: PER1 and REL > 0 for HTH-SCMLkdAcc, MSGS > 0 for HTH-CustomMessages",
+                    ],
+                    [
+                        'Q6',
+                        'Zone filter',
+                        "SELECT ZONE_HDL_PRM_NAME, ZONE_PARM_VAL\n  FROM CI_ZONE_PRM\n WHERE ZONE_CD = 'CMRETPEREXST'\n   AND ZONE_HDL_PRM_NAME IN ('ASQL', 'F3')\n-- after import: ASQL contains :F3, F3 = label=COMM_RTE_TYPE_CD",
+                    ],
+                ];
+
+                // slots: [slot1 person, status], [slot2 person, status] after the step
+                const S = (a, b) => ({ s1: a, s2: b });
+                const PHASES = [
+                    {
+                        id: 'A',
+                        name: 'Before import',
+                        steps: [
+                            {
+                                id: 'A1',
+                                kind: 'cfg',
+                                title: 'Keep the rollback at hand',
+                                text: 'Have bundle/Cm-SecPerson-rollback.bundle.xml ready before importing. It restores the script, the zone and business service CMRETPEREXST, both master configurations and the HTH-SCMLkdAcc business object.',
+                            },
+                            {
+                                id: 'A2',
+                                kind: 'cfg',
+                                title: 'Record the starting point',
+                                text: 'Run Q4, Q5 and Q6.',
+                                exp: [
+                                    'Q4: no CHAR TYPE, REL TYPE or MESSAGE rows; STEPS = 6',
+                                    'Q5: PER1, REL and MSGS = 0',
+                                    "Q6: ASQL has 'EMAIL', F3 blank",
+                                ],
+                            },
+                            {
+                                id: 'A3',
+                                kind: 'cfg',
+                                title: 'Pick the test accounts',
+                                text: 'Run Q0 and take one main account with its linked account. Run Q1 for the pair.',
+                                exp: ['Q1 returns no rows'],
+                            },
+                        ],
+                    },
+                    {
+                        id: 'B',
+                        name: 'Import',
+                        steps: [
+                            {
+                                id: 'B1',
+                                kind: 'cfg',
+                                title: 'Import the v2 bundle',
+                                text: 'Admin > Bundle Import: add a bundle import with Cm-SecPerson-v2.bundle.xml and apply it.',
+                                exp: [
+                                    '17 entities applied, in processing sequence 10 to 170',
+                                    'No entity in error',
+                                ],
+                            },
+                            {
+                                id: 'B2',
+                                kind: 'cfg',
+                                title: 'Check what was imported',
+                                text: 'Run Q4, Q5 and Q6 again.',
+                                exp: [
+                                    'Q4: CMSECPER, CMSECPR2, PORTAL, messages 901 to 908; STEPS = 8',
+                                    'Q5: PER1, REL and MSGS > 0',
+                                    'Q6: ASQL has :F3; F3 = label=COMM_RTE_TYPE_CD',
+                                ],
+                            },
+                            {
+                                id: 'B3',
+                                kind: 'cfg',
+                                title: 'Open HTH-SCMLkdAcc',
+                                text: 'Admin > Master Configuration > HTH - Linked Accounts and Its Services. Edit and save without changes.',
+                                exp: [
+                                    'MyDU Secondary Person 1 = CMSECPER and 2 = CMSECPR2 under the account characteristics',
+                                    'Secondary Person Relationship Type = PORTAL',
+                                    'Save completes (validation algorithm HTHCLICFGVAL passes)',
+                                ],
+                            },
+                            {
+                                id: 'B4',
+                                kind: 'cfg',
+                                title: 'Open HTH-CustomMessages',
+                                text: 'Admin > Master Configuration > HTH - Custom Messages by Script.',
+                                exp: [
+                                    'Script Cm-SecPerson with 9 messages, from CONFIG_VALUE_MISSING to INVITE_STATE_INVALID',
+                                ],
+                            },
+                        ],
+                    },
+                    {
+                        id: 'C',
+                        name: 'Actions',
+                        steps: [
+                            {
+                                id: 'C1',
+                                kind: 'err',
+                                title: 'Unknown action',
+                                r: req({
+                                    action: 'PAUSE',
+                                    accountId: ACC,
+                                    personId: PA,
+                                }),
+                                e: err(
+                                    'Action PAUSE is not valid. Use ADD, ACCEPTED, REJECTED, EXPIRED or DEACTIVATE.',
+                                ),
+                                exp: ['Q1: no rows'],
+                            },
+                            {
+                                id: 'C2',
+                                kind: 'err',
+                                title: 'Account missing',
+                                r: req({
+                                    action: 'ADD',
+                                    accountId: '',
+                                    personData: {
+                                        firstName: 'Alex',
+                                        lastName: 'Sample',
+                                        email: 'alex.sample@example.com',
+                                    },
+                                }),
+                                e: err('accountId is required'),
+                                exp: ['Q1: no rows'],
+                            },
+                            {
+                                id: 'C3',
+                                kind: 'err',
+                                title: 'Person missing on a status change',
+                                r: req({ action: 'ACCEPTED', accountId: ACC }),
+                                e: err('personId is required'),
+                                exp: ['Q1: no rows'],
+                            },
+                            {
+                                id: 'C4',
+                                kind: 'err',
+                                title: 'Email missing on ADD',
+                                r: req({
+                                    action: 'ADD',
+                                    accountId: ACC,
+                                    personData: {
+                                        firstName: 'Alex',
+                                        lastName: 'Sample',
+                                        email: '',
+                                    },
+                                }),
+                                e: err('personData/email is required'),
+                                exp: ['Q1: no rows'],
+                            },
+                            {
+                                id: 'C5',
+                                kind: 'err',
+                                title: 'Account not linked',
+                                r: req({
+                                    action: 'ADD',
+                                    accountId: ACC,
+                                    personData: {
+                                        firstName: 'Alex',
+                                        lastName: 'Sample',
+                                        email: 'alex.sample@example.com',
+                                    },
+                                    selectedlinkedAccts: [{ acctId: OTHER }],
+                                }),
+                                e: err(
+                                    'Account ' +
+                                        OTHER +
+                                        ' is not linked to account ' +
+                                        ACC +
+                                        '.',
+                                ),
+                                exp: ['Q1: no rows; no person created'],
+                            },
+                            {
+                                id: 'C6',
+                                kind: 'ok',
+                                title: 'Invite person A (new person, slot 1)',
+                                r: req({
+                                    action: 'ADD',
+                                    accountId: ACC,
+                                    personData: {
+                                        firstName: 'Alex',
+                                        lastName: 'Sample',
+                                        email: 'alex.sample@example.com',
+                                        phoneNumber: '5550100',
+                                    },
+                                    selectedlinkedAccts: linked,
+                                }),
+                                e: ok({ personId: PA }),
+                                exp: [
+                                    'Q3: PRIMARYEMAIL and CELLPHONE, both primary',
+                                    'Q2: person A on both accounts with PORTAL',
+                                    'Q1: CMSECPER = person A and CMSECST = ' +
+                                        PA +
+                                        '/PENDING on both accounts, dated today',
+                                ],
+                                slots: S([PA, 'PENDING'], null),
+                            },
+                            {
+                                id: 'C7',
+                                kind: 'err',
+                                title: 'Invite person A again',
+                                r: req({
+                                    action: 'ADD',
+                                    accountId: ACC,
+                                    personId: PA,
+                                    selectedlinkedAccts: linked,
+                                }),
+                                e: err(
+                                    'Person ' +
+                                        PA +
+                                        ' already has a pending or active portal invitation on account ' +
+                                        ACC +
+                                        '.',
+                                ),
+                                exp: ['Q1: unchanged'],
+                                slots: S([PA, 'PENDING'], null),
+                            },
+                            {
+                                id: 'C8',
+                                kind: 'ok',
+                                title: 'Person A accepts',
+                                r: req({
+                                    action: 'ACCEPTED',
+                                    accountId: ACC,
+                                    personId: PA,
+                                    selectedlinkedAccts: linked,
+                                }),
+                                e: ok({ personId: PA }),
+                                exp: [
+                                    'Q1: CMSECST = ' +
+                                        PA +
+                                        '/ACCEPTED on both accounts (same row, not a new one)',
+                                    'Q1: CMSECAD = ' +
+                                        PA +
+                                        '/today on both accounts',
+                                ],
+                                slots: S([PA, 'ACCEPTED'], null),
+                            },
+                            {
+                                id: 'C9',
+                                kind: 'err',
+                                title: 'Person A accepts again',
+                                r: req({
+                                    action: 'ACCEPTED',
+                                    accountId: ACC,
+                                    personId: PA,
+                                    selectedlinkedAccts: linked,
+                                }),
+                                e: err(
+                                    'The invitation is ACCEPTED and cannot be changed to ACCEPTED.',
+                                ),
+                                exp: ['Q1: unchanged'],
+                                slots: S([PA, 'ACCEPTED'], null),
+                            },
+                            {
+                                id: 'C10',
+                                kind: 'ok',
+                                title: 'Invite person B (slot 2)',
+                                r: req({
+                                    action: 'ADD',
+                                    accountId: ACC,
+                                    personData: {
+                                        firstName: 'Blair',
+                                        lastName: 'Sample',
+                                        email: 'blair.sample@example.com',
+                                    },
+                                    selectedlinkedAccts: linked,
+                                }),
+                                e: ok({ personId: PB }),
+                                exp: [
+                                    'Q3: PRIMARYEMAIL only (no phone sent)',
+                                    'Q1: CMSECPR2 = person B and CMSECST2 = ' +
+                                        PB +
+                                        '/PENDING on both accounts',
+                                ],
+                                slots: S([PA, 'ACCEPTED'], [PB, 'PENDING']),
+                            },
+                            {
+                                id: 'C11',
+                                kind: 'err',
+                                title: 'Invite person C while both slots are in use',
+                                r: req({
+                                    action: 'ADD',
+                                    accountId: ACC,
+                                    personData: {
+                                        firstName: 'Casey',
+                                        lastName: 'Sample',
+                                        email: 'casey.sample@example.com',
+                                    },
+                                    selectedlinkedAccts: linked,
+                                }),
+                                e: err('2 Active portal Users exist.'),
+                                exp: [
+                                    'No person created for Casey Sample',
+                                    'Q1: unchanged',
+                                ],
+                                slots: S([PA, 'ACCEPTED'], [PB, 'PENDING']),
+                            },
+                            {
+                                id: 'C12',
+                                kind: 'ok',
+                                title: 'Person B rejects',
+                                r: req({
+                                    action: 'REJECTED',
+                                    accountId: ACC,
+                                    personId: PB,
+                                    selectedlinkedAccts: linked,
+                                }),
+                                e: ok({ personId: PB }),
+                                exp: [
+                                    'Q1: CMSECST2 = ' +
+                                        PB +
+                                        '/REJECTED on both accounts',
+                                    'No activation or deactivation characteristic added',
+                                ],
+                                slots: S([PA, 'ACCEPTED'], [PB, 'REJECTED']),
+                            },
+                            {
+                                id: 'C13',
+                                kind: 'ok',
+                                title: 'Invite person C (slot 2 is free again, same day)',
+                                r: req({
+                                    action: 'ADD',
+                                    accountId: ACC,
+                                    personData: {
+                                        firstName: 'Casey',
+                                        lastName: 'Sample',
+                                        email: 'casey.sample@example.com',
+                                    },
+                                    selectedlinkedAccts: linked,
+                                }),
+                                e: ok({ personId: PC }),
+                                exp: [
+                                    'Q1: the CMSECPR2 and CMSECST2 rows dated today now hold person C and ' +
+                                        PC +
+                                        '/PENDING (updated, not duplicated)',
+                                ],
+                                slots: S([PA, 'ACCEPTED'], [PC, 'PENDING']),
+                            },
+                            {
+                                id: 'C14',
+                                kind: 'ok',
+                                title: 'Person C expires',
+                                r: req({
+                                    action: 'EXPIRED',
+                                    accountId: ACC,
+                                    personId: PC,
+                                    selectedlinkedAccts: linked,
+                                }),
+                                e: ok({ personId: PC }),
+                                exp: [
+                                    'Q1: CMSECST2 = ' +
+                                        PC +
+                                        '/EXPIRED on both accounts',
+                                ],
+                                slots: S([PA, 'ACCEPTED'], [PC, 'EXPIRED']),
+                            },
+                            {
+                                id: 'C15',
+                                kind: 'ok',
+                                title: 'Revoke person A',
+                                r: req({
+                                    action: 'DEACTIVATE',
+                                    accountId: ACC,
+                                    personId: PA,
+                                    selectedlinkedAccts: linked,
+                                }),
+                                e: ok({ personId: PA }),
+                                exp: [
+                                    'Q1: CMSECST = ' +
+                                        PA +
+                                        '/DEACTIVATE on both accounts',
+                                    'Q1: CMSECDDT = ' +
+                                        PA +
+                                        '/today on both accounts',
+                                ],
+                                slots: S([PA, 'DEACTIVATE'], [PC, 'EXPIRED']),
+                            },
+                            {
+                                id: 'C16',
+                                kind: 'err',
+                                title: 'Status change for a person with no invitation',
+                                r: req({
+                                    action: 'ACCEPTED',
+                                    accountId: ACC,
+                                    personId: '6000000199',
+                                    selectedlinkedAccts: linked,
+                                }),
+                                e: err('No Activation Request Invite found.'),
+                                exp: ['Q1: unchanged'],
+                                slots: S([PA, 'DEACTIVATE'], [PC, 'EXPIRED']),
+                            },
+                            {
+                                id: 'C17',
+                                kind: 'ok',
+                                title: 'Invite person A again by name and email (existing person)',
+                                text: 'No personId: the person is found through zone CMRETPEREXST with contact type PRIMARYEMAIL.',
+                                r: req({
+                                    action: 'ADD',
+                                    accountId: ACC,
+                                    personData: {
+                                        firstName: 'Alex',
+                                        lastName: 'Sample',
+                                        email: 'ALEX.SAMPLE@example.com',
+                                    },
+                                    selectedlinkedAccts: linked,
+                                }),
+                                e: ok({ personId: PA }),
+                                exp: [
+                                    'personId is person A; no second Alex Sample created',
+                                    'output accountId is one of the accounts of person A; no primaryEmail (the matched email is primary)',
+                                    'Q1: CMSECST = ' +
+                                        PA +
+                                        '/PENDING on the row dated today',
+                                    'Q2: no second PORTAL link for person A',
+                                ],
+                                slots: S([PA, 'PENDING'], [PC, 'EXPIRED']),
+                            },
+                            {
+                                id: 'C18',
+                                kind: 'ok',
+                                title: 'Linked accounts show the secondary users',
+                                text: 'Where secondaryUserCheck is on in HTH-SCMLkdAcc, call the linked accounts service for the main account.',
+                                exp: [
+                                    'Each account lists person A with status PENDING and the activation and deactivation dates written above',
+                                ],
+                            },
+                        ],
+                    },
+                    {
+                        id: 'D',
+                        name: 'Fallbacks',
+                        steps: [
+                            {
+                                id: 'D1',
+                                kind: 'cfg',
+                                title: 'A configuration value is missing',
+                                text: 'Blank Secondary Person Relationship Type in HTH-SCMLkdAcc and send C6 with a new name. Put PORTAL back afterwards.',
+                                e: err(
+                                    'secondaryPersonRelType is not set in master configuration HTH-SCMLkdAcc.',
+                                ),
+                                exp: ['Nothing written (Q1 and Q2 unchanged)'],
+                            },
+                            {
+                                id: 'D2',
+                                kind: 'cfg',
+                                title: 'A message key is not configured',
+                                text: 'In HTH-CustomMessages, rename key INVALID_ACTION under Cm-SecPerson to INVALID_ACTION_X and send C1. Rename it back afterwards.',
+                                e: err(
+                                    'Custom Messages not Configured yet, Please Contact your System Admin',
+                                ),
+                                exp: [
+                                    'The default message 90100/900 is returned',
+                                ],
+                            },
+                            {
+                                id: 'D3',
+                                kind: 'cfg',
+                                title: 'A message text changes without a script change',
+                                text: 'Point INVITE_NOT_FOUND to another 90100 message and send C16. Point it back to 902 afterwards.',
+                                exp: [
+                                    'errorMessage shows the other message text',
+                                ],
+                            },
+                        ],
+                    },
+                    {
+                        id: 'E',
+                        name: 'Rollback',
+                        steps: [
+                            {
+                                id: 'E1',
+                                kind: 'cfg',
+                                title: 'Import the rollback bundle',
+                                text: 'Apply bundle/Cm-SecPerson-rollback.bundle.xml.',
+                                exp: [
+                                    '6 entities applied',
+                                    'Q4: STEPS = 6; characteristic types, PORTAL and messages still there',
+                                    "Q5: PER1, REL and MSGS = 0; Q6: ASQL has 'EMAIL'",
+                                    'HTH-SCMLkdAcc opens and saves without the three new fields',
+                                ],
+                            },
+                            {
+                                id: 'E2',
+                                kind: 'cfg',
+                                title: 'Import v2 again',
+                                text: 'Apply Cm-SecPerson-v2.bundle.xml again and repeat B2.',
+                                exp: [
+                                    'Same results as B2',
+                                    'Characteristics written in C6 to C17 are unchanged (Q1)',
+                                ],
+                            },
+                        ],
+                    },
+                ];
+
+                // ---------- render queries ----------
+                QUERIES.forEach((q) => {
+                    const d = el('div', 'q');
+                    const h = el('h4');
+                    h.append(
+                        el('code', null, q[0]),
+                        document.createTextNode(' ' + q[1]),
+                    );
+                    d.append(h, el('pre', 'code', q[2]));
+                    $('queries').append(d);
+                });
+
+                // ---------- render phases ----------
+                let saved = {};
+                try {
+                    saved =
+                        JSON.parse(
+                            localStorage.getItem('cm-secperson-v2-tests') ||
+                                '{}',
+                        ) || {};
+                } catch (e) {
+                    saved = {};
+                }
+                const save = () => {
+                    try {
+                        localStorage.setItem(
+                            'cm-secperson-v2-tests',
+                            JSON.stringify(saved),
+                        );
+                    } catch (e) {
+                        /* not kept */
+                    }
+                };
+                const KIND = {
+                    ok: ['ok', 'writes'],
+                    err: ['err', 'expected error'],
+                    cfg: ['cfg', 'setup'],
+                };
+                const all = [];
+                PHASES.forEach((p, pi) => {
+                    const sec = el('section');
+                    sec.id = 'phase-' + p.id;
+                    const h2 = el('h2');
+                    h2.append(
+                        el('small', null, '0' + (pi + 3)),
+                        document.createTextNode(
+                            'Phase ' + p.id + ': ' + p.name,
+                        ),
+                    );
+                    sec.append(h2);
+                    const ol = el('ol', 'cases');
+                    p.steps.forEach((s) => {
+                        const li = el('li', 'case');
+                        li.id = 'step-' + s.id;
+                        const head = el('div', 'case-h');
+                        const cb = el('input');
+                        cb.type = 'checkbox';
+                        cb.id = 'chk-' + s.id;
+                        cb.checked = !!saved[s.id];
+                        const lab = el('label');
+                        lab.htmlFor = cb.id;
+                        lab.append(
+                            el('span', 'id', s.id),
+                            el('b', null, s.title),
+                            el('span', 'k ' + KIND[s.kind][0], KIND[s.kind][1]),
+                        );
+                        head.append(cb, lab);
+                        li.append(head);
+                        if (s.text) li.append(el('p', null, s.text));
+                        if (s.r || s.e || s.exp) {
+                            const b = el('div', 'case-b');
+                            if (s.r) {
+                                const d = el('div');
+                                d.append(
+                                    el('h5', null, 'Request'),
+                                    el('pre', 'code', s.r),
+                                );
+                                b.append(d);
+                            }
+                            if (s.e) {
+                                const d = el('div');
+                                d.append(
+                                    el('h5', null, 'Expected response'),
+                                    el('pre', 'code', s.e),
+                                );
+                                b.append(d);
+                            }
+                            if (s.exp) {
+                                const d = el('div');
+                                d.append(el('h5', null, 'Check'));
+                                const ul = el('ul');
+                                s.exp.forEach((x) =>
+                                    ul.append(el('li', null, x)),
+                                );
+                                d.append(ul);
+                                b.append(d);
+                            }
+                            li.append(b);
+                        }
+                        li.classList.toggle('done', cb.checked);
+                        cb.addEventListener('change', () => {
+                            saved[s.id] = cb.checked;
+                            li.classList.toggle('done', cb.checked);
+                            save();
+                            progress();
+                        });
+                        ol.append(li);
+                        all.push({ s, p, cb });
+                    });
+                    sec.append(ol);
+                    $('phase-list').append(sec);
+
+                    const a = el('a', 'ph');
+                    a.href = '#phase-' + p.id;
+                    a.dataset.phase = p.id;
+                    const bar = el('div', 'bar');
+                    bar.append(el('i'));
+                    a.append(
+                        bar,
+                        el('b', null, p.id + ' ' + p.name),
+                        el('span'),
+                    );
+                    $('phases').append(a);
+                });
+
+                function progress() {
+                    const done = all.filter((x) => x.cb.checked).length;
+                    $('count').textContent =
+                        done + ' of ' + all.length + ' steps checked';
+                    [...$('phases').children].forEach((a) => {
+                        const mine = all.filter(
+                            (x) => x.p.id === a.dataset.phase,
+                        );
+                        const d = mine.filter((x) => x.cb.checked).length;
+                        a.querySelector('i').style.width =
+                            (mine.length ? (100 * d) / mine.length : 0) + '%';
+                        a.querySelector('span').textContent =
+                            d + ' / ' + mine.length;
+                    });
+                }
+                $('reset').addEventListener('click', () => {
+                    all.forEach((x) => {
+                        x.cb.checked = false;
+                        x.cb.closest('.case').classList.remove('done');
+                    });
+                    saved = {};
+                    save();
+                    progress();
+                });
+                progress();
+
+                // ---------- slots picture ----------
+                const withSlots = all.filter((x) => x.s.slots);
+                withSlots.forEach((x) => {
+                    const o = el('option', null, x.s.id + ' ' + x.s.title);
+                    o.value = x.s.id;
+                    $('after').append(o);
+                });
+                function drawSlots(id) {
+                    const x =
+                        withSlots.find((y) => y.s.id === id) ||
+                        withSlots[withSlots.length - 1];
+                    $('slots').textContent = '';
+                    [
+                        [
+                            'Slot 1',
+                            'CMSECPER · CMSECST · CMSECAD · CMSECDDT',
+                            x.s.slots.s1,
+                        ],
+                        [
+                            'Slot 2',
+                            'CMSECPR2 · CMSECST2 · CMSECAD2 · CMSECDD2',
+                            x.s.slots.s2,
+                        ],
+                    ].forEach((sl) => {
+                        const d = el('div', 'sl');
+                        d.append(el('h4', null, sl[0] + ' · ' + sl[1]));
+                        const row = el('div', 'row');
+                        if (sl[2]) {
+                            const who = {
+                                [PA]: 'Person A',
+                                [PB]: 'Person B',
+                                [PC]: 'Person C',
+                            }[sl[2][0]];
+                            row.append(
+                                el('span', null, who + ' (' + sl[2][0] + ')'),
+                                el('span', 'st ' + sl[2][1], sl[2][1]),
+                            );
+                        } else {
+                            row.append(el('span', 'st free', 'free'));
+                        }
+                        d.append(row);
+                        $('slots').append(d);
+                    });
+                }
+                $('after').addEventListener('change', (e) =>
+                    drawSlots(e.target.value),
+                );
+                $('after').value = 'C17';
+                drawSlots('C17');
+            })();
+        </script>
+    </body>
+</html>

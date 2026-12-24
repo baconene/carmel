@@ -1,0 +1,1583 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta
+            name="viewport"
+            content="width=device-width, initial-scale=1, viewport-fit=cover"
+        />
+        <meta name="robots" content="noindex, nofollow" />
+        <title>Cm-SecPerson v2 refactor</title>
+        <meta
+            name="description"
+            content="Before and after comparison of the Cm-SecPerson v2 refactor (HTH secondaryPerson): script steps, master configuration fields, zone SQL, messages, the bundle and its import order, and the rollback."
+        />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+            href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
+            rel="stylesheet"
+        />
+        <style>
+            /* VOICE work: a change record for the Carmel CCS team
+   IDEA a bundle is a train of entities that must arrive in order: characteristic types first, script last; rollback runs the other way
+   PICTURE the import order as seven numbered stations, rollback beneath it as a return line; then the script's step routing
+   COLOUR white ground, near-black ink, teal for v2, amber for what changed, red for removed code
+   TYPE IBM Plex Sans + IBM Plex Mono
+   LAYOUT title with four facts; import line full width; at a glance table; step comparison side by side; configuration; zone; bundle; rollback; decisions */
+            :root {
+                --bg: #fff;
+                --ink: #16181b;
+                --soft: #5b6168;
+                --rule: #dfe2e6;
+                --tint: #f4f6f8;
+                --cm: #0b6e69;
+                --cm-tint: #dcefed;
+                --key: #9a5b00;
+                --key-tint: #fbecd2;
+                --bad: #b3261e;
+                --bad-tint: #fbe4e2;
+                --sans:
+                    'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI',
+                    sans-serif;
+                --mono:
+                    'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
+            }
+            @media (prefers-color-scheme: dark) {
+                :root:not([data-theme='light']) {
+                    --bg: #121416;
+                    --ink: #e8eaed;
+                    --soft: #9aa1a9;
+                    --rule: #2c3035;
+                    --tint: #1a1d20;
+                    --cm: #5cc2b9;
+                    --cm-tint: #13302e;
+                    --key: #f0b357;
+                    --key-tint: #3a2a10;
+                    --bad: #f2928b;
+                    --bad-tint: #3b1a18;
+                }
+            }
+            :root[data-theme='dark'] {
+                --bg: #121416;
+                --ink: #e8eaed;
+                --soft: #9aa1a9;
+                --rule: #2c3035;
+                --tint: #1a1d20;
+                --cm: #5cc2b9;
+                --cm-tint: #13302e;
+                --key: #f0b357;
+                --key-tint: #3a2a10;
+                --bad: #f2928b;
+                --bad-tint: #3b1a18;
+            }
+            * {
+                box-sizing: border-box;
+            }
+            html,
+            body {
+                background: var(--bg);
+                color: var(--ink);
+            }
+            body {
+                margin: 0;
+                font: 16px/1.55 var(--sans);
+            }
+            .wrap {
+                max-width: 1180px;
+                margin: 0 auto;
+                padding: 28px max(5vw, 16px, env(safe-area-inset-left, 0px))
+                    64px;
+            }
+            a {
+                color: var(--cm);
+            }
+            code,
+            .mono {
+                font-family: var(--mono);
+                font-size: 0.92em;
+            }
+            .crumbs {
+                font-size: 14px;
+                display: flex;
+                gap: 14px;
+                flex-wrap: wrap;
+            }
+            .crumbs a {
+                text-decoration: none;
+            }
+            h1 {
+                font-size: clamp(30px, 5vw, 44px);
+                line-height: 1.05;
+                letter-spacing: -0.02em;
+                margin: 14px 0 10px;
+            }
+            .lede {
+                max-width: 820px;
+                color: var(--soft);
+                margin: 0 0 18px;
+            }
+            .figs {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(11em, 1fr));
+                gap: 12px;
+                margin: 0 0 26px;
+            }
+            .fig {
+                border-top: 2px solid var(--ink);
+                padding-top: 8px;
+                min-width: 0;
+            }
+            .fig b {
+                display: block;
+                overflow-wrap: anywhere;
+                font-size: 22px;
+                line-height: 1.2;
+                letter-spacing: -0.01em;
+            }
+            .fig span {
+                font-size: 14px;
+                color: var(--soft);
+            }
+            .fig.v2 {
+                border-top-color: var(--cm);
+            }
+            .fig.v2 b {
+                color: var(--cm);
+            }
+            h2 {
+                font-size: 24px;
+                letter-spacing: -0.01em;
+                margin: 44px 0 6px;
+            }
+            h2 small {
+                font: 500 14px var(--mono);
+                color: var(--soft);
+                margin-right: 8px;
+            }
+            h3 {
+                font-size: 17px;
+                margin: 22px 0 8px;
+            }
+            .sub {
+                color: var(--soft);
+                margin: 0 0 16px;
+                max-width: 820px;
+            }
+            /* import line */
+            .line {
+                border: 1px solid var(--rule);
+                border-radius: 10px;
+                background: var(--tint);
+                padding: 18px 16px 14px;
+            }
+            .line h4 {
+                margin: 0 0 10px;
+                font: 600 13px var(--sans);
+                color: var(--soft);
+            }
+            .stations {
+                display: grid;
+                grid-template-columns: repeat(7, minmax(0, 1fr));
+                gap: 10px;
+                position: relative;
+                list-style: none;
+                margin: 0;
+                padding: 0;
+            }
+            .stations::before {
+                content: '';
+                position: absolute;
+                left: 18px;
+                right: calc((100% - 60px) / 7 - 18px);
+                top: 17px;
+                height: 3px;
+                background: var(--cm);
+                border-radius: 2px;
+            }
+            .stn {
+                position: relative;
+                min-width: 0;
+            }
+            .stn .dot {
+                position: relative;
+                z-index: 1;
+                width: 36px;
+                height: 36px;
+                border-radius: 50%;
+                background: var(--cm);
+                color: #fff;
+                font: 600 15px/36px var(--sans);
+                text-align: center;
+                margin-bottom: 8px;
+                box-shadow: 0 0 0 4px var(--tint);
+            }
+            .stn b {
+                display: block;
+                font-size: 14.5px;
+                line-height: 1.25;
+            }
+            .stn span {
+                display: block;
+                font: 12px/1.45 var(--mono);
+                color: var(--soft);
+                overflow-wrap: anywhere;
+            }
+            .stn em {
+                display: block;
+                font-style: normal;
+                font-size: 12.5px;
+                color: var(--key);
+                margin-top: 3px;
+            }
+            .ret {
+                margin-top: 16px;
+                padding-top: 12px;
+                border-top: 1px dashed var(--rule);
+            }
+            .retrow {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px;
+                align-items: center;
+                font: 12.5px var(--mono);
+            }
+            .retrow .r {
+                border: 1.5px solid var(--bad);
+                color: var(--ink);
+                background: var(--bg);
+                border-radius: 6px;
+                padding: 4px 8px;
+            }
+            .retrow .arr {
+                color: var(--bad);
+            }
+            .retrow .keep {
+                border: 1.5px dashed var(--rule);
+                color: var(--soft);
+                border-radius: 6px;
+                padding: 4px 8px;
+            }
+            /* routing */
+            .route {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(
+                        0,
+                        1fr
+                    );
+                gap: 14px;
+                align-items: stretch;
+                margin-top: 6px;
+            }
+            .box {
+                border: 1.5px solid var(--rule);
+                border-radius: 8px;
+                padding: 10px 12px;
+                background: var(--bg);
+                min-width: 0;
+            }
+            .box.new {
+                border-color: var(--cm);
+                box-shadow: 0 0 0 3px var(--cm-tint);
+            }
+            .box b {
+                display: block;
+                font-size: 14.5px;
+            }
+            .box span {
+                display: block;
+                font-size: 13.5px;
+                color: var(--soft);
+            }
+            .box .n {
+                font: 600 12px var(--mono);
+                color: var(--soft);
+            }
+            .col {
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+                min-width: 0;
+            }
+            .box .tagnew,
+            .tagnew {
+                display: inline-block;
+                font: 600 11px var(--mono);
+                color: var(--cm);
+                background: var(--cm-tint);
+                padding: 1px 6px;
+                border-radius: 4px;
+                margin-left: 6px;
+            }
+            /* tables */
+            .tblwrap {
+                overflow-x: auto;
+                border: 1px solid var(--rule);
+                border-radius: 8px;
+            }
+            table.t {
+                width: 100%;
+                border-collapse: collapse;
+                font-size: 14px;
+            }
+            table.t th {
+                text-align: left;
+                font-weight: 600;
+                font-size: 13px;
+                color: var(--soft);
+                padding: 8px 10px;
+                border-bottom: 1px solid var(--ink);
+            }
+            table.t td {
+                padding: 8px 10px;
+                border-bottom: 1px solid var(--rule);
+                vertical-align: top;
+            }
+            table.t tr:last-child td {
+                border-bottom: 0;
+            }
+            .nw {
+                white-space: nowrap;
+            }
+            .pill {
+                font: 12px var(--mono);
+                padding: 1px 6px;
+                border-radius: 4px;
+                white-space: nowrap;
+                background: var(--key-tint);
+                color: var(--key);
+            }
+            .pill.ok {
+                background: var(--cm-tint);
+                color: var(--cm);
+            }
+            /* compare */
+            .picker {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px;
+                margin: 0 0 12px;
+            }
+            .picker button {
+                border: 1px solid var(--rule);
+                background: var(--bg);
+                color: var(--ink);
+                border-radius: 8px;
+                padding: 7px 11px;
+                cursor: pointer;
+                font: 14px/1.3 var(--sans);
+            }
+            .picker button b {
+                font: 600 12px var(--mono);
+                color: var(--soft);
+                margin-right: 6px;
+            }
+            .picker button.sel {
+                border-color: var(--cm);
+                box-shadow: 0 0 0 3px var(--cm-tint);
+            }
+            .cmp {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+                gap: 14px;
+            }
+            .cmp h3 {
+                margin: 0 0 6px;
+                font-size: 14px;
+                display: flex;
+                justify-content: space-between;
+                gap: 8px;
+                flex-wrap: wrap;
+            }
+            .cmp h3 span {
+                font: 500 12px var(--mono);
+                color: var(--soft);
+            }
+            .cmp .before h3 {
+                color: var(--bad);
+            }
+            .cmp .after h3 {
+                color: var(--cm);
+            }
+            pre.code {
+                margin: 0;
+                border: 1px solid var(--rule);
+                border-radius: 8px;
+                padding: 12px 14px;
+                overflow: auto;
+                font: 12.5px/1.55 var(--mono);
+                background: var(--tint);
+                max-height: 560px;
+            }
+            .before pre.code {
+                border-left: 3px solid var(--bad);
+            }
+            .after pre.code {
+                border-left: 3px solid var(--cm);
+            }
+            .why {
+                margin: 12px 0 0;
+                padding: 10px 14px;
+                border: 1px solid var(--rule);
+                border-radius: 8px;
+                font-size: 14.5px;
+            }
+            .why b {
+                font-weight: 600;
+            }
+            .why ul {
+                margin: 6px 0 0;
+                padding-left: 20px;
+            }
+            .two {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+                gap: 14px;
+            }
+            .note {
+                font-size: 13.5px;
+                color: var(--soft);
+            }
+            .dec {
+                display: grid;
+                grid-template-columns: repeat(
+                    auto-fit,
+                    minmax(min(100%, 320px), 1fr)
+                );
+                gap: 12px;
+            }
+            .dec > div {
+                border: 1px solid var(--rule);
+                border-radius: 8px;
+                padding: 12px 14px;
+                min-width: 0;
+            }
+            .dec h4 {
+                margin: 0 0 6px;
+                font-size: 15px;
+            }
+            .dec p {
+                margin: 0;
+                font-size: 14.5px;
+            }
+            @media (max-width: 900px) {
+                .stations {
+                    grid-template-columns: repeat(4, minmax(0, 1fr));
+                    row-gap: 18px;
+                }
+                .stations::before {
+                    display: none;
+                }
+                .route {
+                    grid-template-columns: minmax(0, 1fr);
+                }
+            }
+            @media (max-width: 720px) {
+                .cmp,
+                .two {
+                    grid-template-columns: minmax(0, 1fr);
+                }
+            }
+            @media (max-width: 520px) {
+                .stations {
+                    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+                }
+            }
+            .print-all {
+                display: none;
+            }
+            .print-all h3 {
+                margin: 18px 0 6px;
+            }
+            .print-all .cmp {
+                margin-bottom: 8px;
+            }
+            @media print {
+                pre.code {
+                    max-height: none;
+                    overflow: visible;
+                    white-space: pre-wrap;
+                }
+                .cmp-live {
+                    display: none;
+                }
+                .print-all {
+                    display: block;
+                }
+                .print-all .cmp {
+                    grid-template-columns: minmax(0, 1fr);
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <div class="wrap">
+            <nav class="crumbs">
+                <a href="/docs/hth-secondary-person-review"
+                    >← secondaryPerson review</a
+                ><a href="/docs/hth-secondary-person-review/testing"
+                    >Test steps →</a
+                >
+            </nav>
+            <h1>Cm-SecPerson v2: before and after</h1>
+            <p class="lede">
+                Version 2 of <code>Cm-SecPerson</code>, the script behind
+                <code>POST …/secondaryPerson</code> (web service
+                <code>CM-MyAccounts</code>, operation
+                <code>SecondaryUser</code>). Every characteristic type,
+                relationship type and contact type now comes from master
+                configuration <code>HTH-SCMLkdAcc</code>, and every error text
+                from <code>HTH-CustomMessages</code>, so the script carries no
+                environment codes. One bundle adds what the script needs, in the
+                order it is needed, and a second bundle puts everything back.
+            </p>
+            <div class="figs">
+                <div class="fig v2">
+                    <b>11 values</b
+                    ><span>read from HTH-SCMLkdAcc, 3 of them new fields</span>
+                </div>
+                <div class="fig v2">
+                    <b>9 message keys</b
+                    ><span
+                        >under Cm-SecPerson in HTH-CustomMessages; 8 new
+                        messages 90100/901–908</span
+                    >
+                </div>
+                <div class="fig">
+                    <b>8 steps</b
+                    ><span
+                        >6 kept and rewritten, 2 new: 65 Apply Invite Status, 70
+                        Return Message</span
+                    >
+                </div>
+                <div class="fig">
+                    <b>17 + 6 entities</b
+                    ><span>in the v2 bundle and the rollback bundle</span>
+                </div>
+            </div>
+
+            <h2><small>01</small>Import order</h2>
+            <p class="sub">
+                Bundle import processes entities by processing sequence.
+                Characteristic types and the relationship type go first, so the
+                master configuration that names them and the script that writes
+                them find them in place.
+            </p>
+            <div class="line">
+                <h4>Cm-SecPerson-v2.bundle.xml</h4>
+                <ol class="stations" id="stations"></ol>
+                <div class="ret">
+                    <h4>
+                        Cm-SecPerson-rollback.bundle.xml: script first, so
+                        nothing runs v2 code against the restored configuration
+                    </h4>
+                    <div class="retrow" id="retrow"></div>
+                </div>
+            </div>
+
+            <h3>How v2 routes a request</h3>
+            <div class="route">
+                <div class="col">
+                    <div class="box">
+                        <span class="n">step 10</span><b>Action Check</b
+                        ><span
+                            >Reads both master configurations, checks the
+                            request and the linked accounts, finds the latest
+                            status of both slots on the main account.</span
+                        >
+                    </div>
+                </div>
+                <div class="col">
+                    <div class="box">
+                        <span class="n">step 20 · ADD</span><b>Add New Person</b
+                        ><span
+                            >Finds or creates the person, picks a free slot,
+                            links and writes the slot on every account.</span
+                        >
+                    </div>
+                    <div class="box">
+                        <span class="n">steps 30 · 40 · 50 · 60</span
+                        ><b>ACCEPTED, REJECTED, EXPIRED, DEACTIVATE</b
+                        ><span
+                            >Each sets the new status, the status it must start
+                            from and its date characteristic, then goes to
+                            65.</span
+                        >
+                    </div>
+                    <div class="box new">
+                        <span class="n"
+                            >step 65<span class="tagnew">new</span></span
+                        ><b>Apply Invite Status</b
+                        ><span
+                            >Checks the current status and updates the latest
+                            slot status on every account where this person holds
+                            the slot.</span
+                        >
+                    </div>
+                </div>
+                <div class="col">
+                    <div class="box new">
+                        <span class="n"
+                            >step 70<span class="tagnew">new</span></span
+                        ><b>Return Message</b
+                        ><span
+                            >Every handled error ends here: the message for the
+                            key comes from HTH-CustomMessages,
+                            <code>isInError</code> is true and
+                            <code>errorMessage</code> holds the text.</span
+                        >
+                    </div>
+                </div>
+            </div>
+
+            <h2><small>02</small>At a glance</h2>
+            <div class="tblwrap">
+                <table class="t">
+                    <thead>
+                        <tr>
+                            <th>Area</th>
+                            <th>Before (version 5)</th>
+                            <th>After (v2)</th>
+                            <th>Findings</th>
+                        </tr>
+                    </thead>
+                    <tbody id="glance"></tbody>
+                </table>
+            </div>
+
+            <h2><small>03</small>Step by step</h2>
+            <p class="sub">
+                Left: the step as it was. Right: the code added in v2. In the
+                script file the old code stays in each step as a
+                <code>//START - REMOVE- JBITIC - 12/25/2026</code> comment
+                block, followed by the new code between
+                <code>//START- ADD- JBITIC - 12/25/2026</code> and
+                <code>//END- ADD- JBITIC - 12/25/2026</code>.
+            </p>
+            <div class="cmp-live">
+                <div
+                    class="picker"
+                    id="picker"
+                    role="tablist"
+                    aria-label="Script step"
+                ></div>
+                <div class="cmp">
+                    <div class="before">
+                        <h3>Before <span id="b-meta"></span></h3>
+                        <pre class="code" id="b-code"></pre>
+                    </div>
+                    <div class="after">
+                        <h3>After <span id="a-meta"></span></h3>
+                        <pre class="code" id="a-code"></pre>
+                    </div>
+                </div>
+                <div class="why" id="why"></div>
+            </div>
+            <div class="print-all" id="print-all"></div>
+
+            <h2><small>04</small>Configuration</h2>
+            <h3>HTH-SCMLkdAcc: what the script reads</h3>
+            <p class="sub">
+                Three fields are added to the business object schema; the other
+                eight already exist and are read by <code>HTHSCMLkdAcc</code> to
+                show secondary users, so the writer and the reader now use the
+                same codes.
+            </p>
+            <div class="tblwrap">
+                <table class="t">
+                    <thead>
+                        <tr>
+                            <th>Field</th>
+                            <th>Group</th>
+                            <th>Value</th>
+                            <th>Used for</th>
+                        </tr>
+                    </thead>
+                    <tbody id="scm"></tbody>
+                </table>
+            </div>
+            <pre class="code" style="margin-top: 14px">
+&lt;!-- added to group acctCharacteristics --&gt;
+&lt;myDuPer1PersonChar label="MyDU Secondary Person 1" fkRef="C1-CHTYE" uiHint:select="bs:C1-CHARTYPQ2"
+    uiHint:selectIn="charEntity:'ACCT';typeOfCharSearch:'C1FK'" … dataType="string"/&gt;
+&lt;myDuPer2PersonChar label="MyDU Secondary Person 2" … same select … /&gt;
+&lt;!-- added to group relationshipTypes --&gt;
+&lt;secondaryPersonRelType label="Secondary Person Relationship Type" fkRef="ACCT REL"
+    uiHint:select="table:CI_ACCT_REL_TYP" dataType="string"/&gt;</pre>
+
+            <h3>New characteristic types and relationship type</h3>
+            <div class="tblwrap">
+                <table class="t">
+                    <thead>
+                        <tr>
+                            <th>Entity</th>
+                            <th>Code</th>
+                            <th>Description</th>
+                            <th>Definition</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Characteristic type</td>
+                            <td><code>CMSECPER</code></td>
+                            <td>HTH - Secondary Person 1</td>
+                            <td>
+                                Foreign key value, foreign key reference
+                                <code>PER</code> (person), entity Account,
+                                search allowed
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>Characteristic type</td>
+                            <td><code>CMSECPR2</code></td>
+                            <td>HTH - Secondary Person 2</td>
+                            <td>Same as CMSECPER</td>
+                        </tr>
+                        <tr>
+                            <td>Account relationship type</td>
+                            <td><code>PORTAL</code></td>
+                            <td>HTH - Portal Secondary User</td>
+                            <td>
+                                Relationship of a secondary person to each
+                                account it can see
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h3>HTH-CustomMessages: script Cm-SecPerson</h3>
+            <p class="sub">
+                A row for <code>Cm-SecPerson</code> with nine keys. A key that
+                is removed or left blank returns the default 90100/900, as in
+                <a href="/docs/hth-cm-legacclk-custom-messages">CM_LegAccLk</a>.
+            </p>
+            <div class="tblwrap">
+                <table class="t">
+                    <thead>
+                        <tr>
+                            <th>Message key</th>
+                            <th class="nw">Message</th>
+                            <th>Text</th>
+                            <th>Step</th>
+                        </tr>
+                    </thead>
+                    <tbody id="keys"></tbody>
+                </table>
+            </div>
+
+            <h2><small>05</small>Zone CMRETPEREXST</h2>
+            <p class="sub">
+                The person lookup filtered on the contact type
+                <code>'EMAIL'</code>, which does not exist on TEST (the email
+                contact type is <code>PRIMARYEMAIL</code>), so it never found a
+                person. v2 passes the configured type in a third filter.
+                <code>CMRETPEREXST</code> is used only by this script.
+                <code>CMGETSECUSC</code>, shared with <code>HTHSCMLkdAcc</code>,
+                is not changed and no longer called by this script.
+            </p>
+            <div class="cmp">
+                <div class="before">
+                    <h3>Before</h3>
+                    <pre class="code">
+SELECT DISTINCT PC.PER_ID, PC.CND_PRIMARY_FLG, PC.CONTACT_VALUE
+  FROM C1_PER_CONTDET PC, CI_PER_NAME N
+ WHERE N.PER_ID = PC.PER_ID
+   AND N.ENTITY_NAME_UPR = UPPER(:F1)
+   AND PC.COMM_RTE_TYPE_CD = 'EMAIL'
+   AND UPPER(PC.CONTACT_VALUE) = UPPER(:F2)
+
+F3  (not used)</pre>
+                </div>
+                <div class="after">
+                    <h3>After</h3>
+                    <pre class="code">
+SELECT DISTINCT PC.PER_ID, PC.CND_PRIMARY_FLG, PC.CONTACT_VALUE
+  FROM C1_PER_CONTDET PC, CI_PER_NAME N
+ WHERE N.PER_ID = PC.PER_ID
+   AND N.ENTITY_NAME_UPR = UPPER(:F1)
+   AND PC.COMM_RTE_TYPE_CD = :F3
+   AND UPPER(PC.CONTACT_VALUE) = UPPER(:F2)
+
+F3  label=COMM_RTE_TYPE_CD
+business service schema: &lt;contactType mapField="F3_VALUE"/&gt;</pre>
+                </div>
+            </div>
+
+            <h2><small>06</small>The bundle</h2>
+            <p class="sub">
+                Files in the workspace under
+                <code>HomeTownHub/ScriptRefactor/Cm-SecPerson/</code>:
+                <code>Cm-SecPerson_v2.xpath</code> (the script),
+                <code>build-bundle.cjs</code> (builds both bundles from the
+                script and the TEST snapshots in <code>live/</code>), and
+                <code>bundle/Cm-SecPerson-v2.bundle.xml</code> and
+                <code>bundle/Cm-SecPerson-rollback.bundle.xml</code>.
+            </p>
+            <div class="tblwrap">
+                <table class="t">
+                    <thead>
+                        <tr>
+                            <th class="nw">Seq</th>
+                            <th>Maintenance object</th>
+                            <th>Entity</th>
+                            <th>What it does</th>
+                        </tr>
+                    </thead>
+                    <tbody id="bundle"></tbody>
+                </table>
+            </div>
+            <ul class="note" style="margin-top: 12px; padding-left: 20px">
+                <li>
+                    Import adds an entity that is missing and replaces one that
+                    exists. Each replaced entity is written whole: the business
+                    object carries its validation algorithm
+                    <code>HTHCLICFGVAL</code> and navigation option
+                    <code>F1NO</code>, the zone all of its parameters.
+                </li>
+                <li>
+                    The two master configurations hold the TEST values plus the
+                    new ones. For another environment, rebuild the bundle from
+                    that environment's values
+                    (<code>live/*.mst-config-data.xml</code>) so its own values
+                    are kept.
+                </li>
+                <li>
+                    <code>secondaryUserCheck</code> in HTH-SCMLkdAcc keeps its
+                    value. It controls whether linked accounts show secondary
+                    users; turn it on where the portal offers them.
+                </li>
+            </ul>
+
+            <h2><small>07</small>Rollback</h2>
+            <p class="sub">
+                Import <code>Cm-SecPerson-rollback.bundle.xml</code>. It
+                restores six entities to their TEST definitions of 12/25/2026.
+                The additions stay, because nothing else depends on them and
+                removing a characteristic type that has values is not allowed.
+            </p>
+            <div class="two">
+                <div class="tblwrap">
+                    <table class="t">
+                        <thead>
+                            <tr>
+                                <th>Restored</th>
+                                <th>To</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><code>Cm-SecPerson</code></td>
+                                <td>Version 5 steps 10–60 and data areas</td>
+                            </tr>
+                            <tr>
+                                <td>Zone <code>CMRETPEREXST</code></td>
+                                <td>SQL with <code>'EMAIL'</code>, no F3</td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    Business service <code>CMRETPEREXST</code>
+                                </td>
+                                <td>Schema without <code>contactType</code></td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    Master configuration
+                                    <code>HTH-CustomMessages</code>
+                                </td>
+                                <td>Without the Cm-SecPerson row</td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    Master configuration
+                                    <code>HTH-SCMLkdAcc</code>
+                                </td>
+                                <td>Without the three new values</td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    Business object <code>HTH-SCMLkdAcc</code>
+                                </td>
+                                <td>Schema without the three new fields</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="tblwrap">
+                    <table class="t">
+                        <thead>
+                            <tr>
+                                <th>Kept</th>
+                                <th>Why</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>
+                                    <code>CMSECPER</code>, <code>CMSECPR2</code>
+                                </td>
+                                <td>
+                                    Account characteristics written by v2 keep a
+                                    valid type
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><code>PORTAL</code></td>
+                                <td>
+                                    Account-person links made by v2 keep a valid
+                                    type
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Messages 90100/901–908</td>
+                                <td>Unused once the script is restored</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <h2><small>08</small>Decisions</h2>
+            <div class="dec">
+                <div>
+                    <h4>Response contract unchanged</h4>
+                    <p>
+                        Errors still return HTTP 200 with
+                        <code>errorInformation/isInError = true</code> and the
+                        text in <code>errorMessage</code>, which the portal
+                        reads today. Only the source of the text changes:
+                        HTH-CustomMessages through
+                        <code>F1-ReturnMessage</code>. The first three texts are
+                        kept word for word.
+                    </p>
+                </div>
+                <div>
+                    <h4>Slot status read from the account</h4>
+                    <p>
+                        The latest status of each slot comes from the account's
+                        own characteristics (latest effective date), instead of
+                        <code>CMGETSECUSC</code>, whose LIKE filter matched
+                        every row ever written for the person. That zone stays
+                        as it is for <code>HTHSCMLkdAcc</code>.
+                    </p>
+                </div>
+                <div>
+                    <h4>Allowed status changes</h4>
+                    <p>
+                        ACCEPTED, REJECTED and EXPIRED start from PENDING;
+                        DEACTIVATE starts from ACCEPTED, as before. A slot is
+                        free again after REJECTED, EXPIRED or DEACTIVATE. The
+                        status texts are the same, so
+                        <code>HTHSCMLkdAcc</code> shows them unchanged.
+                    </p>
+                </div>
+                <div>
+                    <h4>Matching an existing person</h4>
+                    <p>
+                        Name and email can match more than one person. v2 takes
+                        the match whose email is primary, then the first match,
+                        and returns that person's primary email of the
+                        configured type when the matched one is not primary.
+                    </p>
+                </div>
+                <div>
+                    <h4>Same-day writes</h4>
+                    <p>
+                        A characteristic already dated today for the same type
+                        (for example a new invitation on the day the last one
+                        was rejected) is updated instead of added, so the
+                        account update never fails on a duplicate key.
+                    </p>
+                </div>
+                <div>
+                    <h4>Configuration problems</h4>
+                    <p>
+                        A missing HTH-CustomMessages raises 90100/900. A value
+                        missing from HTH-SCMLkdAcc returns
+                        <code>CONFIG_VALUE_MISSING</code> naming the field,
+                        before anything is written.
+                    </p>
+                </div>
+            </div>
+
+            <p class="note" style="margin-top: 28px">
+                Codes and values are from Carmel TEST, 12/25/2026. Sample ids
+                only: account 1000000101 with linked account 1000000102, person
+                6000000101.
+            </p>
+        </div>
+
+        <script>
+            (function () {
+                'use strict';
+                const DATA = {
+                    steps: [
+                        {
+                            sort: 10,
+                            text: 'Action Check',
+                            before: 'move "parm/input/action" to $action;\nif("$action= \'ADD\'")\n\tgoto 20;\nend-if;\n\nif("$action= \'ACCEPTED\'")\n\tgoto 30;\nend-if;\n\nif("$action= \'REJECTED\'")\n\tgoto 40;\nend-if;\n\nif("$action= \'EXPIRED\'")\n\tgoto 50;\nend-if;\n\nif("$action= \'DEACTIVATE\'")\n\tgoto 60;\nend-if;',
+                            after: '// Settings come from master configurations, so nothing environment-specific is written in this script:\n//   HTH-SCMLkdAcc       characteristic types of both secondary person slots, relationship type, contact types\n//   HTH-CustomMessages  the message category and number returned for each situation (script Cm-SecPerson)\nmove \'false\' to "parm/output/errorInformation/isInError";\nmove \'\' to $msgKey;\nmove \'\' to $msgParm1;\nmove \'\' to $msgParm2;\nmove \'90100\' to $defaultMsgCat;\nmove \'900\' to $defaultMsgNbr;\n\n// HTH-CustomMessages must exist and list Cm-SecPerson, otherwise raise the default message 90100/900\nmove null to "K1-GetMasterConfig";\nmove \'HTH-CustomMessages\' to "K1-GetMasterConfig/bo";\ninvokeBS \'K1-GetMasterConfig\' using "K1-GetMasterConfig";\nif ("K1-GetMasterConfig/rowCount = 0")\n    move null to "F1-RethrowError";\n    move "$defaultMsgCat" to "F1-RethrowError/messageCategory";\n    move "$defaultMsgNbr" to "F1-RethrowError/messageNumber";\n    invokeBS \'F1-RethrowError\' using "F1-RethrowError";\nend-if;\nmove null to "HTH-CustomMessages";\nmove \'HTH-CustomMessages\' to "HTH-CustomMessages/bo";\ninvokeBO \'HTH-CustomMessages\' using "HTH-CustomMessages" for read;\nif ("count(HTH-CustomMessages/scripts/scriptList[script = \'Cm-SecPerson\']/messageList) = 0")\n    move null to "F1-RethrowError";\n    move "$defaultMsgCat" to "F1-RethrowError/messageCategory";\n    move "$defaultMsgNbr" to "F1-RethrowError/messageNumber";\n    invokeBS \'F1-RethrowError\' using "F1-RethrowError";\nend-if;\n\n// HTH-SCMLkdAcc must exist\nmove null to "K1-GetMasterConfig";\nmove \'HTH-SCMLkdAcc\' to "K1-GetMasterConfig/bo";\ninvokeBS \'K1-GetMasterConfig\' using "K1-GetMasterConfig";\nif ("K1-GetMasterConfig/rowCount = 0")\n    move \'CONFIG_VALUE_MISSING\' to $msgKey;\n    move \'Configuration\' to $msgParm1;\n    move \'HTH-SCMLkdAcc\' to $msgParm2;\n    goto 70;\nend-if;\nmove null to "HTH-SCMLkdAcc";\nmove \'HTH-SCMLkdAcc\' to "HTH-SCMLkdAcc/bo";\ninvokeBO \'HTH-SCMLkdAcc\' using "HTH-SCMLkdAcc" for read;\n\n// Slot 1 and slot 2: person, status, activation date and deactivation date characteristic types\nmove "string(HTH-SCMLkdAcc/acctCharacteristics/myDuPer1PersonChar)" to $per1Char;\nmove "string(HTH-SCMLkdAcc/acctCharacteristics/myDuPer1Status)" to $per1Stat;\nmove "string(HTH-SCMLkdAcc/acctCharacteristics/myDuPer1ActDt)" to $per1Act;\nmove "string(HTH-SCMLkdAcc/acctCharacteristics/myDuPer1DeactDt)" to $per1Deact;\nmove "string(HTH-SCMLkdAcc/acctCharacteristics/myDuPer2PersonChar)" to $per2Char;\nmove "string(HTH-SCMLkdAcc/acctCharacteristics/myDuPer2Status)" to $per2Stat;\nmove "string(HTH-SCMLkdAcc/acctCharacteristics/myDuPer2ActDt)" to $per2Act;\nmove "string(HTH-SCMLkdAcc/acctCharacteristics/myDuPer2DeactDt)" to $per2Deact;\nmove "string(HTH-SCMLkdAcc/relationshipTypes/secondaryPersonRelType)" to $relType;\nmove "string(HTH-SCMLkdAcc/personContactTypes/secPerEmail)" to $emailType;\nmove "string(HTH-SCMLkdAcc/personContactTypes/secPerPhoneNumber)" to $phoneType;\n\n// Every value is needed: report the first one that is not set\nif ("$per1Char = $BLANK")\n    move \'myDuPer1PersonChar\' to $msgParm1;\nend-if;\nif ("$msgParm1 = $BLANK and $per1Stat = $BLANK")\n    move \'myDuPer1Status\' to $msgParm1;\nend-if;\nif ("$msgParm1 = $BLANK and $per1Act = $BLANK")\n    move \'myDuPer1ActDt\' to $msgParm1;\nend-if;\nif ("$msgParm1 = $BLANK and $per1Deact = $BLANK")\n    move \'myDuPer1DeactDt\' to $msgParm1;\nend-if;\nif ("$msgParm1 = $BLANK and $per2Char = $BLANK")\n    move \'myDuPer2PersonChar\' to $msgParm1;\nend-if;\nif ("$msgParm1 = $BLANK and $per2Stat = $BLANK")\n    move \'myDuPer2Status\' to $msgParm1;\nend-if;\nif ("$msgParm1 = $BLANK and $per2Act = $BLANK")\n    move \'myDuPer2ActDt\' to $msgParm1;\nend-if;\nif ("$msgParm1 = $BLANK and $per2Deact = $BLANK")\n    move \'myDuPer2DeactDt\' to $msgParm1;\nend-if;\nif ("$msgParm1 = $BLANK and $relType = $BLANK")\n    move \'secondaryPersonRelType\' to $msgParm1;\nend-if;\nif ("$msgParm1 = $BLANK and $emailType = $BLANK")\n    move \'secPerEmail\' to $msgParm1;\nend-if;\nif ("$msgParm1 = $BLANK and $phoneType = $BLANK")\n    move \'secPerPhoneNumber\' to $msgParm1;\nend-if;\nif ("$msgParm1 != $BLANK")\n    move \'CONFIG_VALUE_MISSING\' to $msgKey;\n    move \'HTH-SCMLkdAcc\' to $msgParm2;\n    goto 70;\nend-if;\n\n// Request checks\nmove "upper-case(normalize-space(parm/input/action))" to $action;\nmove "normalize-space(parm/input/accountId)" to $accountId;\nmove "normalize-space(parm/input/personId)" to $personId;\n\nif ("$action != \'ADD\' and $action != \'ACCEPTED\' and $action != \'REJECTED\' and $action != \'EXPIRED\' and $action != \'DEACTIVATE\'")\n    move \'INVALID_ACTION\' to $msgKey;\n    move "string(parm/input/action)" to $msgParm1;\n    goto 70;\nend-if;\nif ("$accountId = $BLANK")\n    move \'REQUIRED_INPUT_MISSING\' to $msgKey;\n    move \'accountId\' to $msgParm1;\n    goto 70;\nend-if;\nif ("$action != \'ADD\' and $personId = $BLANK")\n    move \'REQUIRED_INPUT_MISSING\' to $msgKey;\n    move \'personId\' to $msgParm1;\n    goto 70;\nend-if;\nif ("$action = \'ADD\' and $personId = $BLANK")\n    if ("normalize-space(parm/input/personData/firstName) = $BLANK")\n        move \'personData/firstName\' to $msgParm1;\n    end-if;\n    if ("$msgParm1 = $BLANK and normalize-space(parm/input/personData/lastName) = $BLANK")\n        move \'personData/lastName\' to $msgParm1;\n    end-if;\n    if ("$msgParm1 = $BLANK and normalize-space(parm/input/personData/email) = $BLANK")\n        move \'personData/email\' to $msgParm1;\n    end-if;\n    if ("$msgParm1 != $BLANK")\n        move \'REQUIRED_INPUT_MISSING\' to $msgKey;\n        goto 70;\n    end-if;\nend-if;\n\n// Every selected account must be one of the accounts linked to the portal admin account (CM-GETPLNKAC)\nmove null to "CM-GETPLNKAC";\nmove "$accountId" to "CM-GETPLNKAC/accountId";\ninvokeBS \'CM-GETPLNKAC\' using "CM-GETPLNKAC";\nfor ($selAcct in "parm/input/selectedlinkedAccts")\n    if ("$msgParm1 = $BLANK and normalize-space($selAcct/acctId) != $accountId")\n        if ("count(CM-GETPLNKAC/results[normalize-space(secAcctId) = normalize-space($selAcct/acctId)]) = 0")\n            move "normalize-space($selAcct/acctId)" to $msgParm1;\n        end-if;\n    end-if;\nend-for;\nif ("$msgParm1 != $BLANK")\n    move \'ACCOUNT_NOT_LINKED\' to $msgKey;\n    move "$accountId" to $msgParm2;\n    goto 70;\nend-if;\n\n// The main account is processed in the same loop as the selected accounts\nif ("count(parm/input/selectedlinkedAccts[normalize-space(acctId) = $accountId]) = 0")\n    move "$accountId" to "parm/input/+selectedlinkedAccts/acctId";\nend-if;\n\n// Latest status of slot 1 and slot 2 on the main account. The value is "personId/STATUS".\nmove null to "C1-Account";\nmove "$accountId" to "C1-Account/accountId";\ninvokeBO \'C1-Account\' using "C1-Account" for read;\nmove \'\' to $s1Dt;\nmove \'\' to $s1Val;\nfor ($chr in "C1-Account/accountCharacteristic[characteristicType = $per1Stat]")\n    if ("$s1Dt = $BLANK")\n        move "string($chr/effectiveDate)" to $s1Dt;\n        move "string($chr/adhocCharacteristicValue)" to $s1Val;\n    else\n        if ("xs:date($chr/effectiveDate) > xs:date($s1Dt)")\n            move "string($chr/effectiveDate)" to $s1Dt;\n            move "string($chr/adhocCharacteristicValue)" to $s1Val;\n        end-if;\n    end-if;\nend-for;\nmove \'\' to $s2Dt;\nmove \'\' to $s2Val;\nfor ($chr in "C1-Account/accountCharacteristic[characteristicType = $per2Stat]")\n    if ("$s2Dt = $BLANK")\n        move "string($chr/effectiveDate)" to $s2Dt;\n        move "string($chr/adhocCharacteristicValue)" to $s2Val;\n    else\n        if ("xs:date($chr/effectiveDate) > xs:date($s2Dt)")\n            move "string($chr/effectiveDate)" to $s2Dt;\n            move "string($chr/adhocCharacteristicValue)" to $s2Val;\n        end-if;\n    end-if;\nend-for;\nmove "substring-before($s1Val, \'/\')" to $s1Per;\nmove "substring-after($s1Val, \'/\')" to $s1Status;\nmove "substring-before($s2Val, \'/\')" to $s2Per;\nmove "substring-after($s2Val, \'/\')" to $s2Status;\n\nif ("$action = \'ADD\'")\n    goto 20;\nend-if;\n\n// ACCEPTED, REJECTED, EXPIRED, DEACTIVATE: find the slot that holds this person\nmove \'\' to $slot;\nif ("$s1Per = $personId")\n    move \'1\' to $slot;\n    move "$per1Stat" to $slotStat;\n    move "$per1Act" to $slotAct;\n    move "$per1Deact" to $slotDeact;\n    move "$s1Status" to $curStatus;\nend-if;\nif ("$slot = $BLANK and $s2Per = $personId")\n    move \'2\' to $slot;\n    move "$per2Stat" to $slotStat;\n    move "$per2Act" to $slotAct;\n    move "$per2Deact" to $slotDeact;\n    move "$s2Status" to $curStatus;\nend-if;\nif ("$slot = $BLANK")\n    move \'INVITE_NOT_FOUND\' to $msgKey;\n    goto 70;\nend-if;\n\nif ("$action = \'ACCEPTED\'")\n    goto 30;\nend-if;\nif ("$action = \'REJECTED\'")\n    goto 40;\nend-if;\nif ("$action = \'EXPIRED\'")\n    goto 50;\nend-if;\ngoto 60;',
+                        },
+                        {
+                            sort: 20,
+                            text: 'Add New Person',
+                            before: 'move "concat(parm/input/personData/lastName,\',\',parm/input/personData/firstName)" to $entityName;\n\n//Check if 2 active portal users, then terminate\nmove null to "C1-Account";\nmove "parm/input/accountId" to "C1-Account/accountId";\ninvokeBO \'C1-Account\' using "C1-Account" for read;\n\n//Check if account char has the secondary char 1 and doesn\'t have the deactivated char.\nmove \'\' to $addSecCharType;\nmove \'\' to $statSecCharType;\n\t\nif("count(C1-Account/accountCharacteristic[characteristicType=\'CMSECPER\']/accountId) > 0")\n\t//Check if have having deactivate char\n\tif("count(C1-Account/accountCharacteristic[characteristicType=\'CMSECDDT\']/accountId) > 0")\n\t\t// have deactivate char. Then add Secondary 1 char\n\t\tmove \'CMSECPER\' to $addSecCharType;\n\t\tmove \'CMSECST\' to $statSecCharType;\n\telse\n\t\t//check for secondary 2 person and deactivation Char\n\t\tif("count(C1-Account/accountCharacteristic[characteristicType=\'CMSECPR2\']/accountId) > 0")\n\t\t\t//Check if have having deactivate char\n\t\t\tif("count(C1-Account/accountCharacteristic[characteristicType=\'CMSECDD2\']/accountId) > 0")\n\t\t\t\tmove \'CMSECPR2\' to $addSecCharType;\n\t\t\t\tmove \'CMSECST2\' to $statSecCharType;\n\t\t\tend-if;\n\t\telse\n\t\t\tmove \'CMSECPR2\' to $addSecCharType;\n\t\t\tmove \'CMSECST2\' to $statSecCharType;\n\t\tend-if;\n\tend-if;\n\t\t\t\nelse\n\tmove \'CMSECPER\' to $addSecCharType;\n\tmove \'CMSECST\' to $statSecCharType; \nend-if;\n\t\nif("xs:string($addSecCharType) = $BLANK and  xs:string($statSecCharType) = $BLANK")\n\tmove \'true\' to "parm/output/errorInformation/isInError";\n\tmove \'2 Active portal Users exist.\' to "parm/output/errorInformation/errorMessage";\n\tterminate;\nend-if;\n\n\nif("xs:string(parm/input/personId) != $BLANK")\n\t//Existing linked Person Portal Invite\n\tmove "parm/input/personId" to "parm/output/personId";\nelse\n\t//Check existing person info if no person then create new person\n\tmove null to "CMRETPEREXST";\n\tmove "$entityName" to "CMRETPEREXST/name";\n\tmove "parm/input/personData/email" to "CMRETPEREXST/email";\n\t//move "parm/input/personData/phoneNumber" to "CMRETPEREXST/phone";\n\tinvokeBS \'CMRETPEREXST\' using "CMRETPEREXST";\n\n\tif("CMRETPEREXST/rowCount > 0")\n\t\tmove "CMRETPEREXST/results[1]/personId" to "parm/output/personId";\n\t\t//Check if person have the exiting account\n\t\tmove "parm/output/personId" to "C1-GETPERACC/personId";\n\t\tinvokeBS \'C1-GETPERACC\' using "C1-GETPERACC";\n\t\tif("C1-GETPERACC/rowCount > 0")\n        \tmove "C1-GETPERACC/results[1]/accountId" to "parm/output/accountId";\t  \n        end-if;\n\n\t\t//check if email is primary or not\n\t\tif("CMRETPEREXST/results[1]/primEmailFlag != \'C1YS\'")\n        \t//fetch the primary email from person\n          \tmove "parm/output/personId" to "C1-Person/personId";\n\t\t\tinvokeBO \'C1-Person\' using "C1-Person" for read;\t\t\t\n\t\t\tmove "C1-Person/personContactDetail[personContactType=\'EMAIL\'][contactDetailPrimary=\'C1YS\']/contactDetailValue" to "parm/output/primaryEmail";\n        end-if;\n\t\t\n\telse\n\t\t//if no existing person, Create new person\n\t\tmove \'P\' to "C1AddPerson/personOrBusiness";\n\t\tmove "parm/input/personData/firstName" to "C1AddPerson/firstName";\n\t\tmove "parm/input/personData/lastName" to "C1AddPerson/lastName";\n\n\t\tmove "$entityName" to "C1AddPerson/entityName";     \n\t\tmove "$entityName" to "C1AddPerson/+personName/entityName";\n\t\tmove \'PRIM\' to "C1AddPerson/personName[last()]/nameType";\n\t\tmove \'true\' to "C1AddPerson/personName[last()]/isPrimaryName";\n\n\t\tmove \'EMAIL\' to "C1AddPerson/+personContactDetail/personContactType";\n\t\tmove "parm/input/personData/email" to "C1AddPerson/personContactDetail[last()]/contactDetailValue";\n\t\tmove \'C1YS\' to "C1AddPerson/personContactDetail[last()]/contactDetailPrimary";\n\n\t\tmove \'CELL\' to "C1AddPerson/+personContactDetail/personContactType";\n\t\tmove "parm/input/personData/phoneNumber" to "C1AddPerson/personContactDetail[last()]/contactDetailValue";\n\t\tmove \'C1YS\' to "C1AddPerson/personContactDetail[last()]/contactDetailPrimary";\n\n\t\tinvokeSS \'C1AddPerson\' using "C1AddPerson";  \n\t\tmove "C1AddPerson/personId" to "parm/output/personId";\n\n\tend-if;\nend-if;\n\nmove "parm/input/accountId" to $accountId;\n\nif("xs:string(parm/output/personId)!=$BLANK")\n\tmove "parm/output/personId" to $personId;\n\t//Link the Person with Account\n\tmove null to "C1-LinkPersonToAccount";\n\tmove "parm/input/accountId" to "C1-LinkPersonToAccount/accountId";\n    invokeBO \'C1-LinkPersonToAccount\' using "C1-LinkPersonToAccount" for read;\n\n\t//if person already linked with account, Do not link and only update the chars\n    if("count(C1-LinkPersonToAccount/accountPerson[personId=$personId]/accountId) = 0")\n\t\tmove "parm/output/personId" to "C1-LinkPersonToAccount/+accountPerson/personId";\n\t\tmove \'PORTAL\' to "C1-LinkPersonToAccount/accountPerson[last()]/accountRelationshipType";\n\t\t//move \'true\' to "C1-LinkPersonToAccount/accountPerson[last()]/isFinanciallyResponsible";\n\t\tinvokeBO \'C1-LinkPersonToAccount\' using "C1-LinkPersonToAccount" for replace;\n\t\t\n\t\t//Link new person with all/selected linked accounts\n\t\tfor($selectAcctLkd in "parm/input/selectedlinkedAccts")\n\t\t\tif("xs:string($selectAcctLkd/acctId) != xs:string($accountId)")\n\t\t\t\tmove null to "C1-LinkPersonToAccount";\n\t\t\t\tmove "$selectAcctLkd/acctId" to "C1-LinkPersonToAccount/accountId";\n\t\t\t\tinvokeBO \'C1-LinkPersonToAccount\' using "C1-LinkPersonToAccount" for read;\n\n\t\t\t\tmove "parm/output/personId" to "C1-LinkPersonToAccount/+accountPerson/personId";\n\t\t\t\tmove \'PORTAL\' to "C1-LinkPersonToAccount/accountPerson[last()]/accountRelationshipType";\n\t\t\t\t//move \'true\' to "C1-LinkPersonToAccount/accountPerson[last()]/isFinanciallyResponsible";\n\t\t\t\tinvokeBO \'C1-LinkPersonToAccount\' using "C1-LinkPersonToAccount" for replace;\n\t\t\tend-if;\n\t\tend-for;\n\tend-if;\n\t\n\t//Add Secondary Person Char on primary Accounts and selected accounts\n    move null to "C1-Account";\n\t//Secondary Person Id Char\n    move "parm/input/accountId" to "C1-Account/accountId";\n    move "$PROCESS-DATE" to "C1-Account/+accountCharacteristic/effectiveDate";\n    //move \'CMSECPER\' to "C1-Account/accountCharacteristic[last()]/characteristicType";\n    move "$addSecCharType" to "C1-Account/accountCharacteristic[last()]/characteristicType";\n\tmove "parm/output/personId" to "C1-Account/accountCharacteristic[last()]/characteristicValueForeignKey1";\n\t//Secondary Person Status Char\n\tmove "$PROCESS-DATE" to "C1-Account/+accountCharacteristic/effectiveDate";\n    //move \'CMSECST\' to "C1-Account/accountCharacteristic[last()]/characteristicType";\n\tmove "$statSecCharType" to "C1-Account/accountCharacteristic[last()]/characteristicType";\n    move "concat(parm/output/personId,\'/\',\'PENDING\')" to "C1-Account/accountCharacteristic[last()]/adhocCharacteristicValue";\n    invokeBO \'C1-Account\' using "C1-Account" for fastUpdate;\n\n    //Add Activation Char to all linked accounts\n    for($selectedAcct in "parm/input/selectedlinkedAccts")\n      \tif("xs:string($selectAcctLkd/acctId) != xs:string($accountId)")\n            move null to "C1-Account";\n            move "$selectedAcct/acctId" to "C1-Account/accountId";\n            move "$PROCESS-DATE" to "C1-Account/+accountCharacteristic/effectiveDate";\n            //move \'CMSECPER\' to "C1-Account/accountCharacteristic[last()]/characteristicType";\n\t\t\tmove "$addSecCharType" to "C1-Account/accountCharacteristic[last()]/characteristicType";\n            move "parm/output/personId" to "C1-Account/accountCharacteristic[last()]/characteristicValueForeignKey1";\n            //Secondary Person Status Char\n            move "$PROCESS-DATE" to "C1-Account/+accountCharacteristic/effectiveDate";\n            //move \'CMSECST\' to "C1-Account/accountCharacteristic[last()]/characteristicType";\n\t\t\tmove "$statSecCharType" to "C1-Account/accountCharacteristic[last()]/characteristicType";\n            move "concat(parm/output/personId,\'/\',\'PENDING\')" to "C1-Account/accountCharacteristic[last()]/adhocCharacteristicValue";\n            invokeBO \'C1-Account\' using "C1-Account" for fastUpdate;  \n\t\tend-if;\n    end-for;\n\nend-if;\n\nif("xs:string(parm/output/personId) != $BLANK")\n\tmove \'false\' to "parm/output/errorInformation/isInError";\nelse\n\tmove \'true\' to "parm/output/errorInformation/isInError";\n\tmove \'Error creating or adding the new person\' to "parm/output/errorInformation/errorMessage";\nend-if;\n\nterminate;',
+                            after: '// ADD: invite a secondary person to the main account and the selected linked accounts\nmove "concat(normalize-space(parm/input/personData/lastName), \',\', normalize-space(parm/input/personData/firstName))" to $entityName;\nmove \'\' to $existingPerson;\nmove \'\' to $primFlag;\n\n// No person given: look for one with the same name and email (contact type from the configuration)\nif ("$personId = $BLANK")\n    move null to "CMRETPEREXST";\n    move "$entityName" to "CMRETPEREXST/name";\n    move "normalize-space(parm/input/personData/email)" to "CMRETPEREXST/email";\n    move "$emailType" to "CMRETPEREXST/contactType";\n    invokeBS \'CMRETPEREXST\' using "CMRETPEREXST";\n    if ("CMRETPEREXST/rowCount > 0")\n        // More than one person can share a name and email: prefer the one whose email is primary\n        if ("count(CMRETPEREXST/results[primEmailFlag = \'C1YS\']) > 0")\n            move "string(CMRETPEREXST/results[primEmailFlag = \'C1YS\'][1]/personId)" to $personId;\n            move \'C1YS\' to $primFlag;\n        else\n            move "string(CMRETPEREXST/results[1]/personId)" to $personId;\n        end-if;\n        move \'Y\' to $existingPerson;\n    end-if;\nend-if;\n\n// The person already has an open invitation (pending or accepted) on this account\nif ("$personId != $BLANK")\n    if ("($s1Per = $personId and ($s1Status = \'PENDING\' or $s1Status = \'ACCEPTED\')) or ($s2Per = $personId and ($s2Status = \'PENDING\' or $s2Status = \'ACCEPTED\'))")\n        move \'SECONDARY_ALREADY_INVITED\' to $msgKey;\n        move "$personId" to $msgParm1;\n        move "$accountId" to $msgParm2;\n        goto 70;\n    end-if;\nend-if;\n\n// A slot is free when it was never used or its last invitation was rejected, expired or deactivated\nmove \'\' to $slot;\nif ("$s1Status = $BLANK or $s1Status = \'REJECTED\' or $s1Status = \'EXPIRED\' or $s1Status = \'DEACTIVATE\'")\n    move \'1\' to $slot;\n    move "$per1Char" to $slotChar;\n    move "$per1Stat" to $slotStat;\nend-if;\nif ("$slot = $BLANK")\n    if ("$s2Status = $BLANK or $s2Status = \'REJECTED\' or $s2Status = \'EXPIRED\' or $s2Status = \'DEACTIVATE\'")\n        move \'2\' to $slot;\n        move "$per2Char" to $slotChar;\n        move "$per2Stat" to $slotStat;\n    end-if;\nend-if;\nif ("$slot = $BLANK")\n    move \'SECONDARY_LIMIT_REACHED\' to $msgKey;\n    goto 70;\nend-if;\n\n// Existing person: return the person\'s account and, when the matched email is not primary, the primary email\nif ("$existingPerson = \'Y\'")\n    move null to "C1-GETPERACC";\n    move "$personId" to "C1-GETPERACC/personId";\n    invokeBS \'C1-GETPERACC\' using "C1-GETPERACC";\n    if ("C1-GETPERACC/rowCount > 0")\n        move "C1-GETPERACC/results[1]/accountId" to "parm/output/accountId";\n    end-if;\n    if ("$primFlag != \'C1YS\'")\n        move null to "C1-Person";\n        move "$personId" to "C1-Person/personId";\n        invokeBO \'C1-Person\' using "C1-Person" for read;\n        move "C1-Person/personContactDetail[personContactType = $emailType][contactDetailPrimary = \'C1YS\'][1]/contactDetailValue" to "parm/output/primaryEmail";\n    end-if;\nend-if;\n\n// No person found: create one with the configured email and phone contact types\nif ("$personId = $BLANK")\n    move null to "C1AddPerson";\n    move \'P\' to "C1AddPerson/personOrBusiness";\n    move "normalize-space(parm/input/personData/firstName)" to "C1AddPerson/firstName";\n    move "normalize-space(parm/input/personData/lastName)" to "C1AddPerson/lastName";\n    move "$entityName" to "C1AddPerson/entityName";\n    move "$entityName" to "C1AddPerson/+personName/entityName";\n    move \'PRIM\' to "C1AddPerson/personName[last()]/nameType";\n    move \'true\' to "C1AddPerson/personName[last()]/isPrimaryName";\n    move "$emailType" to "C1AddPerson/+personContactDetail/personContactType";\n    move "normalize-space(parm/input/personData/email)" to "C1AddPerson/personContactDetail[last()]/contactDetailValue";\n    move \'C1YS\' to "C1AddPerson/personContactDetail[last()]/contactDetailPrimary";\n    if ("normalize-space(parm/input/personData/phoneNumber) != $BLANK")\n        move "$phoneType" to "C1AddPerson/+personContactDetail/personContactType";\n        move "normalize-space(parm/input/personData/phoneNumber)" to "C1AddPerson/personContactDetail[last()]/contactDetailValue";\n        move \'C1YS\' to "C1AddPerson/personContactDetail[last()]/contactDetailPrimary";\n    end-if;\n    invokeSS \'C1AddPerson\' using "C1AddPerson";\n    move "string(C1AddPerson/personId)" to $personId;\nend-if;\nif ("$personId = $BLANK")\n    move \'PERSON_ADD_FAILED\' to $msgKey;\n    goto 70;\nend-if;\nmove "$personId" to "parm/output/personId";\n\n// Main account and every selected account: link the person, then add the slot\'s person and status characteristics\nfor ($acct in "parm/input/selectedlinkedAccts")\n    move "normalize-space($acct/acctId)" to $targetAcct;\n\n    move null to "C1-LinkPersonToAccount";\n    move "$targetAcct" to "C1-LinkPersonToAccount/accountId";\n    invokeBO \'C1-LinkPersonToAccount\' using "C1-LinkPersonToAccount" for read;\n    if ("count(C1-LinkPersonToAccount/accountPerson[personId = $personId]) = 0")\n        move "$personId" to "C1-LinkPersonToAccount/+accountPerson/personId";\n        move "$relType" to "C1-LinkPersonToAccount/accountPerson[last()]/accountRelationshipType";\n        invokeBO \'C1-LinkPersonToAccount\' using "C1-LinkPersonToAccount" for replace;\n    end-if;\n\n    // A characteristic already dated today (a second invitation on the same day) is updated instead of added\n    move null to "C1-Account";\n    move "$targetAcct" to "C1-Account/accountId";\n    invokeBO \'C1-Account\' using "C1-Account" for read;\n    if ("count(C1-Account/accountCharacteristic[characteristicType = $slotChar][effectiveDate = $PROCESS-DATE]) > 0")\n        move "$personId" to "C1-Account/accountCharacteristic[characteristicType = $slotChar][effectiveDate = $PROCESS-DATE]/characteristicValueForeignKey1";\n    else\n        move "$PROCESS-DATE" to "C1-Account/+accountCharacteristic/effectiveDate";\n        move "$slotChar" to "C1-Account/accountCharacteristic[last()]/characteristicType";\n        move "$personId" to "C1-Account/accountCharacteristic[last()]/characteristicValueForeignKey1";\n    end-if;\n    if ("count(C1-Account/accountCharacteristic[characteristicType = $slotStat][effectiveDate = $PROCESS-DATE]) > 0")\n        move "concat($personId, \'/PENDING\')" to "C1-Account/accountCharacteristic[characteristicType = $slotStat][effectiveDate = $PROCESS-DATE]/adhocCharacteristicValue";\n    else\n        move "$PROCESS-DATE" to "C1-Account/+accountCharacteristic/effectiveDate";\n        move "$slotStat" to "C1-Account/accountCharacteristic[last()]/characteristicType";\n        move "concat($personId, \'/PENDING\')" to "C1-Account/accountCharacteristic[last()]/adhocCharacteristicValue";\n    end-if;\n    invokeBO \'C1-Account\' using "C1-Account" for fastUpdate;\nend-for;\n\nmove \'false\' to "parm/output/errorInformation/isInError";\nterminate;',
+                        },
+                        {
+                            sort: 30,
+                            text: 'Invite Accepted',
+                            before: '//Account Secondary User Char\nmove null to "CMGETSECUSC";\nmove "parm/input/accountId" to "CMGETSECUSC/acctId";\nmove "parm/input/personId" to "CMGETSECUSC/adhocCharVal";\ninvokeBS \'CMGETSECUSC\' using "CMGETSECUSC";\n\nif("count(CMGETSECUSC/results[charTypeCd=\'CMSECST\'])>0")\n\tmove \'CMSECAD\' to $actCharType;\n\tmove \'CMSECST\' to $statCharType;\n  \nelse\n\tif("count(CMGETSECUSC/results[charTypeCd=\'CMSECST2\'])>0")\n    \tmove \'CMSECAD2\' to $actCharType;\n\t\tmove \'CMSECST2\' to $statCharType;\n\telse\n    \tmove \'true\' to "parm/output/errorInformation/isInError";\n\t\tmove \'No Activation Request Invite found.\' to "parm/output/errorInformation/errorMessage";\n\t\tterminate;\n    end-if;\nend-if;\n\n//Add activation account char\nmove null to "C1-Account";\nmove "parm/input/accountId" to "C1-Account/accountId";\nmove "$PROCESS-DATE" to "C1-Account/+accountCharacteristic/effectiveDate";\n//move \'CMSECAD\' to "C1-Account/accountCharacteristic[last()]/characteristicType";\nmove "$actCharType" to "C1-Account/accountCharacteristic[last()]/characteristicType";\nmove "concat(parm/input/personId,\'/\',$PROCESS-DATE)" to "C1-Account/accountCharacteristic[last()]/adhocCharacteristicValue";\ninvokeBO \'C1-Account\' using "C1-Account" for fastUpdate;\n\n//Update invite status account char\nmove null to "C1-Account";\nmove "parm/input/accountId" to "C1-Account/accountId";\ninvokeBO \'C1-Account\' using "C1-Account" for read;\n\n//if("count(CMGETSECUSC/results[charTypeCd=\'CMSECST\'])>0")\n    //Status Char\n\tmove "CMGETSECUSC/results[charTypeCd=$statCharType]/adhocCharVal" to $status;\n\t//move "replace($status,concat($secUser/personId,\'/\'), \'\')" to "parm/output/secondaryPersonList[last()]/status";\n\t\n\tmove "replace($status,\'PENDING\', \'ACCEPTED\')" to $formattedStatCharVal;\n\tmove "$formattedStatCharVal" to "C1-Account/accountCharacteristic[characteristicType=$statCharType]/adhocCharacteristicValue";\n\tinvokeBO \'C1-Account\' using "C1-Account" for fastUpdate;\n//end-if;\n\n\n//move "C1-Account/accountCharacteristic[characteristicType=\'CMSECST\']/adhocCharacteristicValue" to $statCharVal;\n//move "replace($statCharVal,\'PENDING\', \'ACCEPTED\')" to $formattedStatCharVal;\n//move "$formattedStatCharVal" to "C1-Account/accountCharacteristic[characteristicType=\'CMSECST\']/adhocCharacteristicValue";\n//invokeBO \'C1-Account\' using "C1-Account" for fastUpdate;\n\n//Add Activation Char to all linked accounts\nfor($selectedAcct in "parm/input/selectedlinkedAccts")\n\tmove null to "C1-Account";\n    move "$selectedAcct/acctId" to "C1-Account/accountId";\n    move "$PROCESS-DATE" to "C1-Account/+accountCharacteristic/effectiveDate";\n    //move \'CMSECAD\' to "C1-Account/accountCharacteristic[last()]/characteristicType";\n    move "$actCharType" to "C1-Account/accountCharacteristic[last()]/characteristicType";\n\tmove "$PROCESS-DATE" to "C1-Account/accountCharacteristic[last()]/adhocCharacteristicValue";\n    invokeBO \'C1-Account\' using "C1-Account" for fastUpdate;  \n\n\t//Update invite status account char\n    move null to "C1-Account";\n    move "parm/input/accountId" to "C1-Account/accountId";\n    invokeBO \'C1-Account\' using "C1-Account" for read;\n\t//move "C1-Account/accountCharacteristic[characteristicType=\'CMSECST\']/adhocCharacteristicValue" to $stat1CharVal;\n\t//move "replace($statCharVal,\'PENDING\', \'ACCEPTED\')" to $formattedStat1CharVal;\n\t//move "$formattedStatCharVal" to "C1-Account/accountCharacteristic[characteristicType=\'CMSECST\']/adhocCharacteristicValue";\n\tmove "$formattedStatCharVal" to "C1-Account/accountCharacteristic[characteristicType=$statCharType]/adhocCharacteristicValue";\n    //move \'ACCEPTED\' to "C1-Account/accountCharacteristic[characteristicType=\'CMSECST\']/adhocCharacteristicValue";\n    invokeBO \'C1-Account\' using "C1-Account" for fastUpdate;\nend-for;\n\nmove \'false\' to "parm/output/errorInformation/isInError";\n\nterminate;',
+                            after: "// ACCEPTED: a pending invitation becomes accepted and gets an activation date characteristic\nmove 'ACCEPTED' to $newStatus;\nmove 'PENDING' to $fromStatus;\nmove \"$slotAct\" to $dateCharType;\ngoto 65;",
+                        },
+                        {
+                            sort: 40,
+                            text: 'Invite Rejected',
+                            before: '//Account Secondary User Char\nmove null to "CMGETSECUSC";\nmove "parm/input/accountId" to "CMGETSECUSC/acctId";\nmove "parm/input/personId" to "CMGETSECUSC/adhocCharVal";\ninvokeBS \'CMGETSECUSC\' using "CMGETSECUSC";\n\nif("count(CMGETSECUSC/results[charTypeCd=\'CMSECST\'])>0")\n\tmove \'CMSECST\' to $statCharType; \nelse\n\tif("count(CMGETSECUSC/results[charTypeCd=\'CMSECST2\'])>0")\n\t\tmove \'CMSECST2\' to $statCharType;\n\telse\n    \tmove \'true\' to "parm/output/errorInformation/isInError";\n\t\tmove \'No Activation Request Invite found.\' to "parm/output/errorInformation/errorMessage";\n\t\tterminate;\n    end-if;\nend-if;\n\n\n//Update invite status account char\nmove null to "C1-Account";\nmove "parm/input/accountId" to "C1-Account/accountId";\ninvokeBO \'C1-Account\' using "C1-Account" for read;\n\nmove \'\' to $formattedStatCharVal;\nmove "C1-Account/accountCharacteristic[characteristicType=$statCharType]/adhocCharacteristicValue" to $statCharVal;\nmove "replace($statCharVal,\'PENDING\', \'REJECTED\')" to $formattedStatCharVal;\nmove "$formattedStatCharVal" to "C1-Account/accountCharacteristic[characteristicType=$statCharType]/adhocCharacteristicValue";\n\n//move \'REJECTED\' to "C1-Account/accountCharacteristic[characteristicType=\'CMSECST\']/adhocCharacteristicValue";\ninvokeBO \'C1-Account\' using "C1-Account" for fastUpdate;\n\nfor($selectedAcct in "parm/input/selectedlinkedAccts")\n\t//Update invite status account char\n    move null to "C1-Account";\n    move "parm/input/accountId" to "C1-Account/accountId";\n    invokeBO \'C1-Account\' using "C1-Account" for read;\n\t//move "C1-Account/accountCharacteristic[characteristicType=\'CMSECST\']/adhocCharacteristicValue" to $stat1CharVal;\n\t//move "replace($statCharVal,\'PENDING\', \'REJECTED\')" to $formattedStat1CharVal;\n\tmove "$formattedStatCharVal" to "C1-Account/accountCharacteristic[characteristicType=$statCharType]/adhocCharacteristicValue";\n    //move \'ACCEPTED\' to "C1-Account/accountCharacteristic[characteristicType=\'CMSECST\']/adhocCharacteristicValue";\n    invokeBO \'C1-Account\' using "C1-Account" for fastUpdate;\nend-for;\n\nmove \'false\' to "parm/output/errorInformation/isInError";\n\nterminate;',
+                            after: "// REJECTED: a pending invitation becomes rejected and the slot is free again\nmove 'REJECTED' to $newStatus;\nmove 'PENDING' to $fromStatus;\nmove '' to $dateCharType;\ngoto 65;",
+                        },
+                        {
+                            sort: 50,
+                            text: 'Invite Expired',
+                            before: '//Account Secondary User Char\nmove null to "CMGETSECUSC";\nmove "parm/input/accountId" to "CMGETSECUSC/acctId";\nmove "parm/input/personId" to "CMGETSECUSC/adhocCharVal";\ninvokeBS \'CMGETSECUSC\' using "CMGETSECUSC";\n\nif("count(CMGETSECUSC/results[charTypeCd=\'CMSECST\'])>0")\n\tmove \'CMSECST\' to $statCharType;\nelse\n\tif("count(CMGETSECUSC/results[charTypeCd=\'CMSECST2\'])>0")\n    \tmove \'CMSECST2\' to $statCharType;\n\telse\n    \tmove \'true\' to "parm/output/errorInformation/isInError";\n\t\tmove \'No Activation Request Invite found.\' to "parm/output/errorInformation/errorMessage";\n\t\tterminate;\n    end-if;\nend-if;\n\n//Update invite status account char\nmove null to "C1-Account";\nmove "parm/input/accountId" to "C1-Account/accountId";\ninvokeBO \'C1-Account\' using "C1-Account" for read;\n     \nmove \'\' to $formattedStatCharVal;\nmove "C1-Account/accountCharacteristic[characteristicType=$statCharType]/adhocCharacteristicValue" to $statCharVal;\nmove "replace($statCharVal,\'PENDING\', \'EXPIRED\')" to $formattedStatCharVal;\nmove "$formattedStatCharVal" to "C1-Account/accountCharacteristic[characteristicType=$statCharType]/adhocCharacteristicValue";\n     \n//move \'EXPIRED\' to "C1-Account/accountCharacteristic[characteristicType=\'CMSECST\']/adhocCharacteristicValue";\ninvokeBO \'C1-Account\' using "C1-Account" for fastUpdate;\n     \nfor($selectedAcct in "parm/input/selectedlinkedAccts")\n\t//Update invite status account char\n    move null to "C1-Account";\n    move "parm/input/accountId" to "C1-Account/accountId";\n    invokeBO \'C1-Account\' using "C1-Account" for read;\n    //move "C1-Account/accountCharacteristic[characteristicType=\'CMSECST\']/adhocCharacteristicValue" to $stat1CharVal;\n    //move "replace($statCharVal,\'PENDING\', \'REJECTED\')" to $formattedStat1CharVal;\n    move "$formattedStatCharVal" to "C1-Account/accountCharacteristic[characteristicType=$statCharType]/adhocCharacteristicValue";\n    //move \'ACCEPTED\' to "C1-Account/accountCharacteristic[characteristicType=\'CMSECST\']/adhocCharacteristicValue";\n    invokeBO \'C1-Account\' using "C1-Account" for fastUpdate;\nend-for;\n          \nmove \'false\' to "parm/output/errorInformation/isInError";\n     \nterminate;',
+                            after: "// EXPIRED: a pending invitation becomes expired and the slot is free again\nmove 'EXPIRED' to $newStatus;\nmove 'PENDING' to $fromStatus;\nmove '' to $dateCharType;\ngoto 65;",
+                        },
+                        {
+                            sort: 60,
+                            text: 'Secondary User Access Revoked (Deactivated)',
+                            before: '//Account Secondary User Char\nmove null to "CMGETSECUSC";\nmove "parm/input/accountId" to "CMGETSECUSC/acctId";\nmove "parm/input/personId" to "CMGETSECUSC/adhocCharVal";\ninvokeBS \'CMGETSECUSC\' using "CMGETSECUSC";\n\nif("count(CMGETSECUSC/results[charTypeCd=\'CMSECST\'])>0")\n\tmove \'CMSECDDT\' to $deactCharType;\n\tmove \'CMSECST\' to $statCharType;\n  \nelse\n\tif("count(CMGETSECUSC/results[charTypeCd=\'CMSECST2\'])>0")\n    \tmove \'CMSECDD2\' to $deactCharType;\n\t\tmove \'CMSECST2\' to $statCharType;\n\telse\n    \tmove \'true\' to "parm/output/errorInformation/isInError";\n\t\tmove \'No Activation Request Invite found.\' to "parm/output/errorInformation/errorMessage";\n\t\tterminate;\n    end-if;\nend-if;\n\n\n//Add Deactivation account Char\nmove null to "C1-Account";\nmove "parm/input/accountId" to "C1-Account/accountId";\nmove "$PROCESS-DATE" to "C1-Account/+accountCharacteristic/effectiveDate";\n//move \'CMSECDDT\' to "C1-Account/accountCharacteristic[last()]/characteristicType";\nmove "$deactCharType" to "C1-Account/accountCharacteristic[last()]/characteristicType";\nmove "concat(parm/input/personId,\'/\',$PROCESS-DATE)" to "C1-Account/accountCharacteristic[last()]/adhocCharacteristicValue";\nmove "concat(parm/input/personId,\'/\',$PROCESS-DATE)" to "C1-Account/accountCharacteristic/searchCharacteristicValue";\n\ninvokeBO \'C1-Account\' using "C1-Account" for fastUpdate;\n\n//Update invite status account char\nmove null to "C1-Account";\nmove "parm/input/accountId" to "C1-Account/accountId";\ninvokeBO \'C1-Account\' using "C1-Account" for read;\n\n//if("count(CMGETSECUSC/results[charTypeCd=\'CMSECST\'])>0")\n\t//Status Char\n    move "CMGETSECUSC/results[charTypeCd=$statCharType]/adhocCharVal" to $status;\n    //move "replace($status,concat($secUser/personId,\'/\'), \'\')" to "parm/output/secondaryPersonList[last()]/status";\n     \n    move "replace($status,\'ACCEPTED\', \'DEACTIVATE\')" to $formattedStatCharVal;\n    move "$formattedStatCharVal" to "C1-Account/accountCharacteristic[characteristicType=$statCharType]/adhocCharacteristicValue";\n    invokeBO \'C1-Account\' using "C1-Account" for fastUpdate;\n//end-if;\n\n//move \'\' to $formattedStatCharVal;\n//move "C1-Account/accountCharacteristic[characteristicType=\'CMSECST\']/adhocCharacteristicValue" to $statCharVal;\n//move "replace($statCharVal,\'ACCEPTED\', \'DEACTIVATE\')" to $formattedStatCharVal;\n//move "$formattedStatCharVal" to "C1-Account/accountCharacteristic[characteristicType=\'CMSECST\']/adhocCharacteristicValue";\n\n//move \'DEACTIVATE\' to "C1-Account/accountCharacteristic[characteristicType=\'CMSECST\']/adhocCharacteristicValue";\n//invokeBO \'C1-Account\' using "C1-Account" for fastUpdate;\n\n//Add Activation Char to all linked accounts\nfor($selectedAcct in "parm/input/selectedlinkedAccts")\n\tmove null to "C1-Account";\n    move "$selectedAcct/acctId" to "C1-Account/accountId";\n    move "$PROCESS-DATE" to "C1-Account/+accountCharacteristic/effectiveDate";\n    move "$deactCharType" to "C1-Account/accountCharacteristic[last()]/characteristicType";\n    move "$PROCESS-DATE" to "C1-Account/accountCharacteristic[last()]/adhocCharacteristicValue";\n    invokeBO \'C1-Account\' using "C1-Account" for fastUpdate;  \n    \n    //Update invite status account char\n    move null to "C1-Account";\n    move "parm/input/accountId" to "C1-Account/accountId";\n    invokeBO \'C1-Account\' using "C1-Account" for read;\n    move "$formattedStatCharVal" to "C1-Account/accountCharacteristic[characteristicType=$statCharType]/adhocCharacteristicValue"; \n    //move \'DEACTIVATE\' to "C1-Account/accountCharacteristic[characteristicType=\'CMSECST\']/adhocCharacteristicValue";\n    invokeBO \'C1-Account\' using "C1-Account" for fastUpdate;\n\nend-for;\n\nmove \'false\' to "parm/output/errorInformation/isInError";\n\nterminate;',
+                            after: "// DEACTIVATE: an accepted invitation is revoked and gets a deactivation date characteristic\nmove 'DEACTIVATE' to $newStatus;\nmove 'ACCEPTED' to $fromStatus;\nmove \"$slotDeact\" to $dateCharType;\ngoto 65;",
+                        },
+                        {
+                            sort: 65,
+                            text: 'Apply Invite Status',
+                            before: '',
+                            after: '// Apply Invite Status (new step, shared by ACCEPTED, REJECTED, EXPIRED and DEACTIVATE)\nif ("$curStatus != $fromStatus")\n    move \'INVITE_STATE_INVALID\' to $msgKey;\n    move "$curStatus" to $msgParm1;\n    move "$newStatus" to $msgParm2;\n    goto 70;\nend-if;\n\nfor ($acct in "parm/input/selectedlinkedAccts")\n    move "normalize-space($acct/acctId)" to $targetAcct;\n    move null to "C1-Account";\n    move "$targetAcct" to "C1-Account/accountId";\n    invokeBO \'C1-Account\' using "C1-Account" for read;\n\n    // Latest status characteristic of the slot on this account\n    move \'\' to $aDt;\n    move \'\' to $aVal;\n    for ($chr in "C1-Account/accountCharacteristic[characteristicType = $slotStat]")\n        if ("$aDt = $BLANK")\n            move "string($chr/effectiveDate)" to $aDt;\n            move "string($chr/adhocCharacteristicValue)" to $aVal;\n        else\n            if ("xs:date($chr/effectiveDate) > xs:date($aDt)")\n                move "string($chr/effectiveDate)" to $aDt;\n                move "string($chr/adhocCharacteristicValue)" to $aVal;\n            end-if;\n        end-if;\n    end-for;\n\n    // Change only this person\'s invitation in the expected state; other accounts are left as they are\n    if ("$aVal = concat($personId, \'/\', $fromStatus)")\n        move "concat($personId, \'/\', $newStatus)" to "C1-Account/accountCharacteristic[characteristicType = $slotStat][effectiveDate = $aDt]/adhocCharacteristicValue";\n        if ("$dateCharType != $BLANK")\n            if ("count(C1-Account/accountCharacteristic[characteristicType = $dateCharType][effectiveDate = $PROCESS-DATE]) > 0")\n                move "concat($personId, \'/\', $PROCESS-DATE)" to "C1-Account/accountCharacteristic[characteristicType = $dateCharType][effectiveDate = $PROCESS-DATE]/adhocCharacteristicValue";\n            else\n                move "$PROCESS-DATE" to "C1-Account/+accountCharacteristic/effectiveDate";\n                move "$dateCharType" to "C1-Account/accountCharacteristic[last()]/characteristicType";\n                move "concat($personId, \'/\', $PROCESS-DATE)" to "C1-Account/accountCharacteristic[last()]/adhocCharacteristicValue";\n            end-if;\n        end-if;\n        invokeBO \'C1-Account\' using "C1-Account" for fastUpdate;\n    end-if;\nend-for;\n\nmove "$personId" to "parm/output/personId";\nmove \'false\' to "parm/output/errorInformation/isInError";\nterminate;',
+                        },
+                        {
+                            sort: 70,
+                            text: 'Return Message',
+                            before: '',
+                            after: '// Return Message (new step): every handled error comes here with $msgKey and up to two parameters.\n// The category and number come from HTH-CustomMessages (script Cm-SecPerson, row $msgKey); a key that is\n// not configured returns the default 90100/900. The response contract is unchanged: isInError = true and\n// errorMessage holds the message text.\nmove "string(HTH-CustomMessages/scripts/scriptList[script = \'Cm-SecPerson\']/messageList[messageKey = $msgKey]/messageCategory)" to $msgCat;\nmove "string(HTH-CustomMessages/scripts/scriptList[script = \'Cm-SecPerson\']/messageList[messageKey = $msgKey]/messageNumber)" to $msgNbr;\nif ("$msgCat = $BLANK or $msgNbr = $BLANK")\n    move "$defaultMsgCat" to $msgCat;\n    move "$defaultMsgNbr" to $msgNbr;\nend-if;\n\nmove null to "F1-ReturnMessage";\nmove "$msgCat" to "F1-ReturnMessage/input/messageCategory";\nmove "$msgNbr" to "F1-ReturnMessage/input/messageNumber";\nmove \'0\' to "F1-ReturnMessage/input/messageParmCollCount";\nif ("$msgParm1 != $BLANK")\n    move \'1\' to "F1-ReturnMessage/input/messageParmCollCount";\n    move "$msgParm1" to "F1-ReturnMessage/input/messageParms/messageParm1";\n    move \'MSG\' to "F1-ReturnMessage/input/messageParmTypes/messageParmType1";\nend-if;\nif ("$msgParm2 != $BLANK")\n    move \'2\' to "F1-ReturnMessage/input/messageParmCollCount";\n    move "$msgParm2" to "F1-ReturnMessage/input/messageParms/messageParm2";\n    move \'MSG\' to "F1-ReturnMessage/input/messageParmTypes/messageParmType2";\nend-if;\ninvokeBS \'F1-ReturnMessage\' using "F1-ReturnMessage";\n\nmove \'true\' to "parm/output/errorInformation/isInError";\nmove "F1-ReturnMessage/output/expandedMessage" to "parm/output/errorInformation/errorMessage";\nterminate;',
+                        },
+                    ],
+                    keys: [
+                        {
+                            key: 'CONFIG_VALUE_MISSING',
+                            cat: 90100,
+                            nbr: 908,
+                            text: '%1 is not set in master configuration %2.',
+                            step: '10',
+                        },
+                        {
+                            key: 'INVALID_ACTION',
+                            cat: 90100,
+                            nbr: 904,
+                            text: 'Action %1 is not valid. Use ADD, ACCEPTED, REJECTED, EXPIRED or DEACTIVATE.',
+                            step: '10',
+                        },
+                        {
+                            key: 'REQUIRED_INPUT_MISSING',
+                            cat: 11102,
+                            nbr: 10423,
+                            text: '%1 is required',
+                            step: '10',
+                        },
+                        {
+                            key: 'ACCOUNT_NOT_LINKED',
+                            cat: 90100,
+                            nbr: 906,
+                            text: 'Account %1 is not linked to account %2.',
+                            step: '10',
+                        },
+                        {
+                            key: 'INVITE_NOT_FOUND',
+                            cat: 90100,
+                            nbr: 902,
+                            text: 'No Activation Request Invite found.',
+                            step: '10',
+                        },
+                        {
+                            key: 'SECONDARY_ALREADY_INVITED',
+                            cat: 90100,
+                            nbr: 907,
+                            text: 'Person %1 already has a pending or active portal invitation on account %2.',
+                            step: '20',
+                        },
+                        {
+                            key: 'SECONDARY_LIMIT_REACHED',
+                            cat: 90100,
+                            nbr: 901,
+                            text: '2 Active portal Users exist.',
+                            step: '20',
+                        },
+                        {
+                            key: 'PERSON_ADD_FAILED',
+                            cat: 90100,
+                            nbr: 903,
+                            text: 'Error creating or adding the new person',
+                            step: '20',
+                        },
+                        {
+                            key: 'INVITE_STATE_INVALID',
+                            cat: 90100,
+                            nbr: 905,
+                            text: 'The invitation is %1 and cannot be changed to %2.',
+                            step: '65',
+                        },
+                    ],
+                    bundle: [
+                        {
+                            seq: 10,
+                            mo: 'CHAR TYPE',
+                            pk: 'CMSECPER',
+                            what: 'Characteristic type (foreign key to person, entity Account)',
+                        },
+                        {
+                            seq: 20,
+                            mo: 'CHAR TYPE',
+                            pk: 'CMSECPR2',
+                            what: 'Characteristic type (foreign key to person, entity Account)',
+                        },
+                        {
+                            seq: 30,
+                            mo: 'ACCT REL TYP',
+                            pk: 'PORTAL',
+                            what: 'Account relationship type of a secondary person',
+                        },
+                        {
+                            seq: 40,
+                            mo: 'F1-MESSAGE',
+                            pk: '90100/901',
+                            what: 'Message: 2 Active portal Users exist.',
+                        },
+                        {
+                            seq: 50,
+                            mo: 'F1-MESSAGE',
+                            pk: '90100/902',
+                            what: 'Message: No Activation Request Invite found.',
+                        },
+                        {
+                            seq: 60,
+                            mo: 'F1-MESSAGE',
+                            pk: '90100/903',
+                            what: 'Message: Error creating or adding the new person',
+                        },
+                        {
+                            seq: 70,
+                            mo: 'F1-MESSAGE',
+                            pk: '90100/904',
+                            what: 'Message: Action %1 is not valid. Use ADD, ACCEPTED, REJECTED, EXPIRED or DEACTIVATE.',
+                        },
+                        {
+                            seq: 80,
+                            mo: 'F1-MESSAGE',
+                            pk: '90100/905',
+                            what: 'Message: The invitation is %1 and cannot be changed to %2.',
+                        },
+                        {
+                            seq: 90,
+                            mo: 'F1-MESSAGE',
+                            pk: '90100/906',
+                            what: 'Message: Account %1 is not linked to account %2.',
+                        },
+                        {
+                            seq: 100,
+                            mo: 'F1-MESSAGE',
+                            pk: '90100/907',
+                            what: 'Message: Person %1 already has a pending or active portal invitation on account %2.',
+                        },
+                        {
+                            seq: 110,
+                            mo: 'F1-MESSAGE',
+                            pk: '90100/908',
+                            what: 'Message: %1 is not set in master configuration %2.',
+                        },
+                        {
+                            seq: 120,
+                            mo: 'F1-BUS OBJ',
+                            pk: 'HTH-SCMLkdAcc',
+                            what: 'Business object with the three new fields, its algorithm and option',
+                        },
+                        {
+                            seq: 130,
+                            mo: 'F1-MSTCFG',
+                            pk: 'HTH-SCMLkdAcc',
+                            what: 'Master configuration data: TEST values + CMSECPER, CMSECPR2, PORTAL',
+                        },
+                        {
+                            seq: 140,
+                            mo: 'F1-MSTCFG',
+                            pk: 'HTH-CustomMessages',
+                            what: 'Master configuration data: TEST rows + Cm-SecPerson with 9 keys',
+                        },
+                        {
+                            seq: 150,
+                            mo: 'F1-BUS SVC',
+                            pk: 'CMRETPEREXST',
+                            what: 'Business service schema with contactType (F3)',
+                        },
+                        {
+                            seq: 160,
+                            mo: 'CONTENT ZONE',
+                            pk: 'CMRETPEREXST',
+                            what: 'Zone SQL filtered on :F3',
+                        },
+                        {
+                            seq: 170,
+                            mo: 'SCRIPT',
+                            pk: 'Cm-SecPerson',
+                            what: 'Service script v2, 8 steps',
+                        },
+                    ],
+                };
+                const $ = (id) => document.getElementById(id);
+                const el = (t, c, x) => {
+                    const e = document.createElement(t);
+                    if (c) e.className = c;
+                    if (x != null) e.textContent = x;
+                    return e;
+                };
+                const code = (txt) => {
+                    const c = el('code');
+                    c.textContent = txt;
+                    return c;
+                };
+                const cell = (tr, parts, cls) => {
+                    const td = el('td', cls);
+                    (Array.isArray(parts) ? parts : [parts]).forEach((p) =>
+                        td.append(
+                            typeof p === 'string'
+                                ? document.createTextNode(p)
+                                : p,
+                        ),
+                    );
+                    tr.append(td);
+                    return td;
+                };
+
+                // ---------- import line ----------
+                const STATIONS = [
+                    [
+                        'Characteristic types',
+                        'CMSECPER, CMSECPR2',
+                        'person of slot 1 and 2',
+                    ],
+                    ['Relationship type', 'PORTAL', 'secondary person link'],
+                    ['Messages', '90100/901–908', '8 messages'],
+                    ['Business object', 'HTH-SCMLkdAcc', '3 new fields'],
+                    [
+                        'Master configurations',
+                        'HTH-SCMLkdAcc, HTH-CustomMessages',
+                        'new values, Cm-SecPerson row',
+                    ],
+                    ['Zone', 'CMRETPEREXST', 'service schema + SQL :F3'],
+                    ['Script', 'Cm-SecPerson', 'v2, 8 steps'],
+                ];
+                STATIONS.forEach((s, i) => {
+                    const li = el('li', 'stn');
+                    li.append(
+                        el('div', 'dot', String(i + 1)),
+                        el('b', null, s[0]),
+                        el('span', null, s[1]),
+                        el('em', null, s[2]),
+                    );
+                    $('stations').append(li);
+                });
+                [
+                    'Cm-SecPerson',
+                    'CMRETPEREXST zone',
+                    'CMRETPEREXST service',
+                    'HTH-CustomMessages',
+                    'HTH-SCMLkdAcc data',
+                    'HTH-SCMLkdAcc BO',
+                ].forEach((n, i, a) => {
+                    $('retrow').append(el('span', 'r', n));
+                    if (i < a.length - 1)
+                        $('retrow').append(el('span', 'arr', '→'));
+                });
+                $('retrow').append(
+                    el('span', 'arr', '·'),
+                    el(
+                        'span',
+                        'keep',
+                        'kept: CMSECPER, CMSECPR2, PORTAL, 901–908',
+                    ),
+                );
+
+                // ---------- at a glance ----------
+                const GLANCE = [
+                    [
+                        'Characteristic types',
+                        'CMSECPER, CMSECPR2, CMSECST, … written as literals; CMSECPER and CMSECPR2 did not exist',
+                        'Read from HTH-SCMLkdAcc; CMSECPER and CMSECPR2 created by the bundle',
+                        'C1, C2, M1–M3',
+                    ],
+                    [
+                        'Relationship type',
+                        "'PORTAL' literal, not defined",
+                        'secondaryPersonRelType = PORTAL, created by the bundle',
+                        'C4, M4',
+                    ],
+                    [
+                        'Contact types',
+                        "'EMAIL' and 'CELL' literals, not defined",
+                        'secPerEmail = PRIMARYEMAIL, secPerPhoneNumber = CELLPHONE',
+                        'C3, M5',
+                    ],
+                    [
+                        'Unknown action',
+                        'Fell through into ADD',
+                        'INVALID_ACTION',
+                        'L1',
+                    ],
+                    [
+                        'Selected accounts',
+                        'Any account id accepted',
+                        'Each must be linked to the main account (CM-GETPLNKAC)',
+                        'S1',
+                    ],
+                    [
+                        'Slot choice',
+                        'Based on whether characteristics ever existed',
+                        'Latest status per slot; free after REJECTED, EXPIRED, DEACTIVATE',
+                        'L2, L3, L11',
+                    ],
+                    [
+                        'Status changes',
+                        'Any status replaced, every row of the type updated',
+                        'Starts from the expected status; only the latest row changes',
+                        'L9, P4',
+                    ],
+                    [
+                        'Linked accounts',
+                        'Loops re-read the main account; one used an undefined variable',
+                        'One loop over the main and selected accounts, each read and updated once',
+                        'L4–L8, L10, P2, P3',
+                    ],
+                    [
+                        'Error texts',
+                        'Four English literals',
+                        'HTH-CustomMessages keys through F1-ReturnMessage',
+                        'R1',
+                    ],
+                    [
+                        'Person lookup',
+                        "Zone filtered on 'EMAIL'",
+                        'Zone filters on :F3 = configured email type',
+                        'C3, P1',
+                    ],
+                ];
+                GLANCE.forEach((g) => {
+                    const tr = el('tr');
+                    cell(tr, g[0]);
+                    cell(tr, g[1]);
+                    cell(tr, g[2]);
+                    cell(tr, el('span', 'pill', g[3]));
+                    $('glance').append(tr);
+                });
+
+                // ---------- step comparison ----------
+                const WHY = {
+                    10: [
+                        'Reads HTH-CustomMessages and HTH-SCMLkdAcc once into variables and stops with CONFIG_VALUE_MISSING if a value is blank.',
+                        'Rejects an unknown action, a blank accountId or personId, and missing person data.',
+                        'Checks every selected account against the accounts linked to the main account.',
+                        'Finds the latest status of both slots on the main account, then routes.',
+                    ],
+                    20: [
+                        'Looks up the person with the configured email type and prefers a primary-email match.',
+                        'Stops when the person already has an open invitation, or both slots are in use.',
+                        'Creates the person with the configured email and phone types; phone only when given.',
+                        'Links the person with the configured relationship type and writes the slot on every account in one loop.',
+                    ],
+                    30: [
+                        'Sets ACCEPTED from PENDING with the activation date characteristic of the slot; step 65 applies it.',
+                    ],
+                    40: ['Sets REJECTED from PENDING; step 65 applies it.'],
+                    50: ['Sets EXPIRED from PENDING; step 65 applies it.'],
+                    60: [
+                        'Sets DEACTIVATE from ACCEPTED with the deactivation date characteristic of the slot; step 65 applies it.',
+                    ],
+                    65: [
+                        'Checks the current status, then on each account updates only the latest status row that belongs to this person, and adds the date characteristic as personId/date.',
+                    ],
+                    70: [
+                        'Turns a message key and up to two parameters into the configured message text, with 90100/900 when the key is not configured.',
+                    ],
+                };
+                const steps = (DATA && DATA.steps) || [];
+                let current = null;
+                function show(s) {
+                    current = s.sort;
+                    [...$('picker').children].forEach((b) => {
+                        const on = Number(b.dataset.sort) === s.sort;
+                        b.classList.toggle('sel', on);
+                        b.setAttribute('aria-selected', String(on));
+                    });
+                    $('b-code').textContent = s.before || '(new step)';
+                    $('a-code').textContent = s.after;
+                    $('b-meta').textContent = s.before
+                        ? s.before.split('\n').length + ' lines'
+                        : '';
+                    $('a-meta').textContent =
+                        s.after.split('\n').length + ' lines';
+                    const why = $('why');
+                    why.textContent = '';
+                    why.append(el('b', null, 'What changed in step ' + s.sort));
+                    const ul = el('ul');
+                    (WHY[s.sort] || []).forEach((w) =>
+                        ul.append(el('li', null, w)),
+                    );
+                    why.append(ul);
+                }
+                steps.forEach((s, i) => {
+                    const b = el('button');
+                    b.type = 'button';
+                    b.dataset.sort = String(s.sort);
+                    b.setAttribute('role', 'tab');
+                    b.append(
+                        el('b', null, String(s.sort)),
+                        document.createTextNode(s.text),
+                    );
+                    b.addEventListener('click', () => show(s));
+                    b.addEventListener('keydown', (e) => {
+                        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft')
+                            return;
+                        const n =
+                            steps[
+                                (i +
+                                    (e.key === 'ArrowRight'
+                                        ? 1
+                                        : steps.length - 1)) %
+                                    steps.length
+                            ];
+                        show(n);
+                        $('picker').children[steps.indexOf(n)].focus();
+                    });
+                    $('picker').append(b);
+                });
+                if (steps.length) show(steps[0]);
+                // every step, for print and PDF
+                steps.forEach((s) => {
+                    $('print-all').append(
+                        el('h3', null, 'Step ' + s.sort + ' · ' + s.text),
+                    );
+                    const c = el('div', 'cmp');
+                    const b = el('div', 'before');
+                    b.append(
+                        el('h3', null, 'Before'),
+                        el('pre', 'code', s.before || '(new step)'),
+                    );
+                    const a = el('div', 'after');
+                    a.append(
+                        el('h3', null, 'After'),
+                        el('pre', 'code', s.after),
+                    );
+                    c.append(b, a);
+                    $('print-all').append(
+                        c,
+                        el('p', 'note', (WHY[s.sort] || []).join(' ')),
+                    );
+                });
+
+                // ---------- configuration ----------
+                const SCM = [
+                    [
+                        'myDuPer1PersonChar',
+                        'acctCharacteristics',
+                        'CMSECPER',
+                        'Person of slot 1',
+                        true,
+                    ],
+                    [
+                        'myDuPer1Status',
+                        'acctCharacteristics',
+                        'CMSECST',
+                        'Status of slot 1 (personId/STATUS)',
+                    ],
+                    [
+                        'myDuPer1ActDt',
+                        'acctCharacteristics',
+                        'CMSECAD',
+                        'Activation date of slot 1',
+                    ],
+                    [
+                        'myDuPer1DeactDt',
+                        'acctCharacteristics',
+                        'CMSECDDT',
+                        'Deactivation date of slot 1',
+                    ],
+                    [
+                        'myDuPer2PersonChar',
+                        'acctCharacteristics',
+                        'CMSECPR2',
+                        'Person of slot 2',
+                        true,
+                    ],
+                    [
+                        'myDuPer2Status',
+                        'acctCharacteristics',
+                        'CMSECST2',
+                        'Status of slot 2',
+                    ],
+                    [
+                        'myDuPer2ActDt',
+                        'acctCharacteristics',
+                        'CMSECAD2',
+                        'Activation date of slot 2',
+                    ],
+                    [
+                        'myDuPer2DeactDt',
+                        'acctCharacteristics',
+                        'CMSECDD2',
+                        'Deactivation date of slot 2',
+                    ],
+                    [
+                        'secondaryPersonRelType',
+                        'relationshipTypes',
+                        'PORTAL',
+                        'Link of the person to each account',
+                        true,
+                    ],
+                    [
+                        'secPerEmail',
+                        'personContactTypes',
+                        'PRIMARYEMAIL',
+                        'Person lookup and the email of a new person',
+                    ],
+                    [
+                        'secPerPhoneNumber',
+                        'personContactTypes',
+                        'CELLPHONE',
+                        'Phone of a new person',
+                    ],
+                ];
+                SCM.forEach((r) => {
+                    const tr = el('tr');
+                    const f = cell(tr, code(r[0]));
+                    if (r[4]) f.append(el('span', 'tagnew', 'new'));
+                    cell(tr, r[1]);
+                    cell(tr, code(r[2]));
+                    cell(tr, r[3]);
+                    $('scm').append(tr);
+                });
+                ((DATA && DATA.keys) || []).forEach((k) => {
+                    const tr = el('tr');
+                    cell(tr, code(k.key));
+                    cell(tr, k.cat + '/' + k.nbr, 'nw');
+                    cell(tr, k.text);
+                    cell(tr, k.step, 'nw');
+                    $('keys').append(tr);
+                });
+                ((DATA && DATA.bundle) || []).forEach((b) => {
+                    const tr = el('tr');
+                    cell(tr, String(b.seq), 'nw');
+                    cell(tr, b.mo, 'nw');
+                    cell(tr, code(b.pk));
+                    cell(tr, b.what);
+                    $('bundle').append(tr);
+                });
+            })();
+        </script>
+    </body>
+</html>

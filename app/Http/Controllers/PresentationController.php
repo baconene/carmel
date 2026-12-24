@@ -24,10 +24,48 @@ class PresentationController extends Controller
         abort_if($presentation === null, 404);
         abort_if(! $presentation['public'] && $request->user() === null, 404);
 
-        $html = (string) file_get_contents($this->library->path($slug));
+        return $this->html($this->library->path($slug), $presentation['pdf']);
+    }
 
-        if ($presentation['pdf'] !== null) {
-            $html = $this->withPdfButton($html, $presentation['pdf']);
+    /**
+     * A sub-page (/docs/{slug}/{page}), under the same visibility rule as its presentation.
+     */
+    public function showPage(Request $request, string $slug, string $page): Response
+    {
+        $found = $this->library->findPage($slug, $page);
+
+        abort_if($found === null, 404);
+        abort_if(! $found['presentation']['public'] && $request->user() === null, 404);
+
+        return $this->html($this->library->pagePath($slug, $page), $found['page']['pdf']);
+    }
+
+    /**
+     * PDF version of a sub-page, under the same visibility rule as its presentation.
+     */
+    public function pagePdf(Request $request, string $slug, string $page): BinaryFileResponse
+    {
+        $found = $this->library->findPage($slug, $page);
+
+        abort_if($found === null, 404);
+        abort_if(! $found['presentation']['public'] && $request->user() === null, 404);
+
+        $file = $this->library->pagePdfPath($slug, $page);
+        abort_if($file === null, 404);
+
+        return response()->download($file, $slug.'-'.$page.'.pdf', [
+            'Content-Type' => 'application/pdf',
+            'X-Robots-Tag' => 'noindex, nofollow',
+            'Cache-Control' => 'no-store',
+        ]);
+    }
+
+    private function html(string $file, ?string $pdf): Response
+    {
+        $html = (string) file_get_contents($file);
+
+        if ($pdf !== null) {
+            $html = $this->withPdfButton($html, $pdf);
         }
 
         return response($html, 200, [

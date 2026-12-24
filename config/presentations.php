@@ -67,6 +67,17 @@ return [
             'ticket' => null,
             'summary' => 'Test results on TEST, defects, tuning and HTH master configuration opportunities for the secondaryPerson web service (CM-MyAccounts/SecondaryUser, script Cm-SecPerson), with the recommended changes and their test cases.',
             'public' => true,
+            // served at /docs/hth-secondary-person-review/{page} from hth-secondary-person-review--{page}.html
+            'pages' => [
+                'refactor' => [
+                    'title' => 'Cm-SecPerson v2 refactor',
+                    'summary' => 'Before and after comparison of the Cm-SecPerson v2 refactor: script steps, master configuration fields, zone SQL, messages, the bundle and its import order, and the rollback.',
+                ],
+                'testing' => [
+                    'title' => 'Cm-SecPerson v2 test steps',
+                    'summary' => 'Step-by-step tests for Cm-SecPerson v2: import checks, configuration checks, each action, error messages and rollback.',
+                ],
+            ],
         ],
     ],
 ];

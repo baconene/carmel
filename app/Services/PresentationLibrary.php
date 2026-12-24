@@ -7,7 +7,8 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * @phpstan-type Presentation array{slug: string, title: string, ticket: string|null, summary: string|null, public: bool, url: string, slides: string|null, pdf: string|null, updated: string, size: int}
+ * @phpstan-type SubPage array{page: string, title: string, summary: string|null, url: string, pdf: string|null}
+ * @phpstan-type Presentation array{slug: string, title: string, ticket: string|null, summary: string|null, public: bool, url: string, slides: string|null, pdf: string|null, updated: string, size: int, pages: list<SubPage>}
  */
 class PresentationLibrary
 {
@@ -81,6 +82,42 @@ class PresentationLibrary
         return is_string($file) && is_file($file) ? $file : null;
     }
 
+    /**
+     * A sub-page of a presentation (served at /docs/{slug}/{page}), kept as {slug}--{page}.html.
+     */
+    public function pagePath(string $slug, string $page): string
+    {
+        /** @var string $root */
+        $root = config('presentations.path');
+
+        return $root.DIRECTORY_SEPARATOR.$slug.'--'.$page.'.html';
+    }
+
+    public function pagePdfPath(string $slug, string $page): ?string
+    {
+        $file = preg_replace('/\.html$/', '.pdf', $this->pagePath($slug, $page));
+
+        return is_string($file) && is_file($file) ? $file : null;
+    }
+
+    /**
+     * A sub-page with its parent presentation, which sets its visibility.
+     *
+     * @return array{presentation: Presentation, page: SubPage}|null
+     */
+    public function findPage(string $slug, string $page): ?array
+    {
+        $presentation = $this->find($slug);
+
+        foreach ($presentation['pages'] ?? [] as $entry) {
+            if ($entry['page'] === $page) {
+                return ['presentation' => $presentation, 'page' => $entry];
+            }
+        }
+
+        return null;
+    }
+
     public function setPublic(string $slug, bool $public, ?int $userId): void
     {
         PresentationSetting::query()->updateOrCreate(
@@ -116,6 +153,36 @@ class PresentationLibrary
             'pdf' => $this->pdfPath($slug) === null ? null : route('presentations.pdf', $slug),
             'updated' => Carbon::createFromTimestamp((int) filemtime($file))->toIso8601String(),
             'size' => (int) filesize($file),
+            'pages' => $this->describePages($slug, $meta),
         ];
+    }
+
+    /**
+     * Sub-pages listed under the presentation's "pages" key that have a file.
+     *
+     * @param  array<string, mixed>  $meta
+     * @return list<SubPage>
+     */
+    private function describePages(string $slug, array $meta): array
+    {
+        $pages = [];
+
+        foreach (is_array($meta['pages'] ?? null) ? $meta['pages'] : [] as $page => $info) {
+            if (! is_string($page) || ! preg_match('/^[a-z0-9-]+$/', $page) || ! is_file($this->pagePath($slug, $page))) {
+                continue;
+            }
+
+            $info = is_array($info) ? $info : [];
+
+            $pages[] = [
+                'page' => $page,
+                'title' => is_string($info['title'] ?? null) ? $info['title'] : $page,
+                'summary' => is_string($info['summary'] ?? null) ? $info['summary'] : null,
+                'url' => route('presentations.page', [$slug, $page]),
+                'pdf' => $this->pagePdfPath($slug, $page) === null ? null : route('presentations.page.pdf', [$slug, $page]),
+            ];
+        }
+
+        return $pages;
     }
 }

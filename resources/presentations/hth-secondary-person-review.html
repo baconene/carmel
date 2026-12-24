@@ -461,6 +461,23 @@
                 font-size: 13.5px;
                 color: var(--soft);
             }
+            .pages {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px 18px;
+                margin: 10px 0 0;
+                font-size: 14px;
+                font-weight: 600;
+            }
+            .callout {
+                border: 1px solid var(--cm);
+                background: var(--cm-tint);
+                border-radius: 8px;
+                padding: 10px 14px;
+                margin: 0 0 16px;
+                max-width: 900px;
+                font-size: 14.5px;
+            }
             @media (max-width: 860px) {
                 .life {
                     grid-template-columns: minmax(0, 1fr);
@@ -495,6 +512,13 @@
             <a class="back" href="/docs/hth-accounts-and-services-config"
                 >← HomeTownHub configuration map</a
             >
+            <p class="pages">
+                <a href="/docs/hth-secondary-person-review/refactor"
+                    >Cm-SecPerson v2: before and after</a
+                ><a href="/docs/hth-secondary-person-review/testing"
+                    >Cm-SecPerson v2: test steps</a
+                >
+            </p>
             <h1>secondaryPerson: test results and tuning plan</h1>
             <p class="lede">
                 <code>POST …/secondaryPerson</code> lets a portal admin invite
@@ -645,6 +669,20 @@
             </div>
 
             <h2><small>05</small>Recommended changes, in order</h2>
+            <p class="callout">
+                These changes are made in Cm-SecPerson v2: see
+                <a href="/docs/hth-secondary-person-review/refactor"
+                    >before and after</a
+                >
+                and the
+                <a href="/docs/hth-secondary-person-review/testing"
+                    >test steps</a
+                >. Two choices differ from the outline below: errors keep the
+                HTTP 200 response with <code>isInError</code> and
+                <code>errorMessage</code> that the portal reads, and the latest
+                slot status is read from the account, so the shared zone
+                <code>CMGETSECUSC</code> stays as it is.
+            </p>
             <ol class="steps">
                 <li>
                     <b>Configuration first (no code).</b>
