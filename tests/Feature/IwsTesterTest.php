@@ -7,6 +7,7 @@ use App\Models\IwsService;
 use App\Models\IwsTestCase;
 use App\Models\IwsTestRun;
 use App\Models\User;
+use App\Support\Iws\IwsRequestBuilder;
 use Database\Seeders\IwsTesterSeeder;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -73,7 +74,7 @@ class IwsTesterTest extends TestCase
             ->assertJsonCount(4, 'services.0.test_cases')
             ->assertJsonPath('services.1.in_svc_name', 'CM-MyAccounts')
             ->assertJsonPath('services.1.computed_path', '/rest/apis/cm/customers/accounts')
-            ->assertJsonCount(14, 'services.1.test_cases')
+            ->assertJsonCount(42, 'services.1.test_cases')
             ->assertJsonCount(2, 'environments');
     }
 
@@ -83,8 +84,8 @@ class IwsTesterTest extends TestCase
         $this->seed(IwsTesterSeeder::class);
 
         $this->assertSame(2, IwsService::count());
-        $this->assertSame(18, IwsTestCase::count());
-        $this->assertSame(3, IwsTestCase::where('is_mutating', true)->count());
+        $this->assertSame(46, IwsTestCase::count());
+        $this->assertSame(8, IwsTestCase::where('is_mutating', true)->count());
         $this->assertTrue(Environment::where('name', 'CARMEL-PROD')->value('is_production'));
         $this->assertSame(2, Environment::count());
     }
@@ -409,10 +410,10 @@ class IwsTesterTest extends TestCase
 
         $this->postJson(self::API.'/services/'.IwsService::first()->id.'/run', ['environment_id' => $env->id])
             ->assertOk()
-            ->assertJsonPath('total', 14)
+            ->assertJsonPath('total', 42)
             ->assertJsonCount(0, 'skipped');
 
-        Http::assertSentCount(14);
+        Http::assertSentCount(42);
         Http::assertSent(fn (Request $r) => $r->method() === 'POST'
             && $r->url() === 'https://ccs.test/tenant/test/ccs/rest/apis/cm/customers/accounts/accountsAndServices');
     }
@@ -427,10 +428,10 @@ class IwsTesterTest extends TestCase
 
         $this->postJson(self::API.'/services/'.IwsService::first()->id.'/run', ['environment_id' => $prod->id])
             ->assertOk()
-            ->assertJsonPath('total', 11)
-            ->assertJsonCount(3, 'skipped');
+            ->assertJsonPath('total', 34)
+            ->assertJsonCount(8, 'skipped');
 
-        Http::assertSentCount(11);
+        Http::assertSentCount(34);
         Http::assertNotSent(fn (Request $r) => str_contains($r->url(), '/update'));
     }
 
@@ -535,7 +536,7 @@ class IwsTesterTest extends TestCase
             ->assertJsonPath('item.0.name', 'C1-CustomerActivityHistory')
             ->assertJsonCount(4, 'item.0.item')
             ->assertJsonPath('item.1.name', 'CM-MyAccounts')
-            ->assertJsonCount(14, 'item.1.item')
+            ->assertJsonCount(42, 'item.1.item')
             ->json();
 
         $environment = $this->getJson(self::API."/export/postman/environments/{$env->id}?inline=1")->assertOk()->json();
@@ -558,5 +559,67 @@ class IwsTesterTest extends TestCase
         $this->assertFileExists(base_path($dir.'/carmel-prod.postman_environment.json'));
 
         File::deleteDirectory(base_path($dir));
+    }
+
+    public function test_postman_collection_import_round_trips_cases_and_assertions(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $env = $this->env(['variables' => ['accountId' => '42']]);
+        $seed = require database_path('data/iws_tester_seed.php');
+        $collection = (string) file_get_contents(base_path('postman/Carmel-IWS.postman_collection.json'));
+
+        $this->postJson(self::API.'/services/import-openapi', ['spec' => $collection])
+            ->assertOk()
+            ->assertJsonCount(2, 'services')
+            ->assertJsonPath('services.0.in_svc_name', 'CM-MyAccounts')
+            ->assertJsonPath('services.0.computed_path', '/rest/apis/cm/customers/accounts')
+            ->assertJsonPath('services.1.computed_path', '/rest/apis/customer/interactions/customerActivityHistory');
+
+        $expected = collect($seed['services'])->flatMap(fn ($s) => $s['test_cases'])->keyBy('name');
+        $this->assertSame($expected->count(), IwsTestCase::count());
+
+        foreach (IwsTestCase::all() as $case) {
+            $want = $expected[$case->name];
+            // path parameters come back already in the operation URI, as {{variables}}
+            $this->assertSame(IwsRequestBuilder::templateUrl('', $want), IwsRequestBuilder::templateUrl('', $case->toArray()), $case->name);
+            $this->assertSame((bool) $want['is_mutating'], (bool) $case->is_mutating, $case->name);
+            $this->assertSame(
+                array_map(fn ($a) => array_filter($a, fn ($v) => $v !== ''), $want['assertions']),
+                array_map(fn ($a) => array_filter($a, fn ($v) => $v !== ''), $case->assertions),
+                $case->name,
+            );
+        }
+
+        $sec = IwsTestCase::where('name', 'like', 'SEC-08%')->firstOrFail();
+        $this->assertSame('SecondaryUser', $sec->operation_name);
+        $this->assertStringContainsString('{{secLinkedAcctId}}', (string) $sec->body);
+
+        $vars = $env->fresh()->variables;
+        $this->assertSame('42', $vars['accountId']);
+        $this->assertArrayHasKey('acdAcctHomeEmail', $vars);
+        $this->assertArrayHasKey('secPersonId', $vars);
+        $this->assertArrayNotHasKey('baseUrl', $vars);
+
+        // re-import adds nothing
+        $this->postJson(self::API.'/services/import-openapi', ['spec' => $collection])
+            ->assertOk()
+            ->assertJsonCount(0, 'added');
+
+        $this->postJson(self::API.'/services/import-openapi', ['spec' => json_encode(['info' => ['schema' => 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json'], 'item' => [['name' => 'bad name!', 'item' => []]]])])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('spec');
+    }
+
+    public function test_recent_changes_collection_matches_the_seed(): void
+    {
+        $recent = json_decode((string) file_get_contents(base_path('postman/CM-MyAccounts-recent-changes.postman_collection.json')), true);
+        $names = array_column($recent['item'][0]['item'], 'name');
+
+        $this->assertSame('CM-MyAccounts', $recent['item'][0]['name']);
+        $this->assertCount(28, $names);
+        foreach (['ACD-' => 11, 'LAL-' => 5, 'SEC-' => 12] as $prefix => $n) {
+            $this->assertCount($n, array_filter($names, fn ($x) => str_starts_with($x, $prefix)));
+        }
+        $this->assertStringNotContainsString('oracleindustry.com', json_encode($recent));
     }
 }

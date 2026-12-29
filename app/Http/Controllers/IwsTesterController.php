@@ -10,6 +10,7 @@ use App\Services\Iws\IwsTestRunner;
 use App\Support\Iws\IwsRequestBuilder;
 use App\Support\Iws\OpenApiImporter;
 use App\Support\Iws\PostmanExporter;
+use App\Support\Iws\PostmanImporter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -187,7 +188,8 @@ class IwsTesterController extends Controller
     }
 
     /**
-     * Import a REST IWS OpenAPI document (CCS "View Specification" JSON).
+     * Import a REST IWS OpenAPI document (CCS "View Specification" JSON), or a
+     * Postman v2.1 collection (one folder per IWS, assertions in the test scripts).
      * Creates or updates the service, adds test cases whose names don't exist
      * yet (edited ones are left alone) and adds any new variable names, empty,
      * to every environment.
@@ -202,6 +204,10 @@ class IwsTesterController extends Controller
         $spec = json_decode($validated['spec'], true);
         if (! is_array($spec)) {
             return response()->json(['message' => 'The file is not valid JSON.', 'errors' => ['spec' => ['The file is not valid JSON.']]], 422);
+        }
+
+        if (PostmanImporter::isCollection($spec)) {
+            return $this->importCollection($spec);
         }
 
         try {
@@ -239,6 +245,65 @@ class IwsTesterController extends Controller
             'service' => $result['service']->toArray() + ['computed_path' => $result['service']->computedPath()],
             'added' => $result['added'],
             'base_url' => $imported['base_url'],
+            'variables' => $imported['variables'],
+            'environments' => Environment::ordered()->get(),
+        ]);
+    }
+
+    /**
+     * Same rules as the OpenAPI import: services are created or kept, only test
+     * cases whose names are new are added, new variable names are added empty.
+     *
+     * @param  array<string, mixed>  $doc
+     */
+    private function importCollection(array $doc): JsonResponse
+    {
+        $paths = IwsService::all()->mapWithKeys(fn (IwsService $s) => [$s->in_svc_name => $s->computedPath()])->all();
+
+        try {
+            $imported = PostmanImporter::import($doc, $paths);
+        } catch (\InvalidArgumentException $e) {
+            return response()->json(['message' => $e->getMessage(), 'errors' => ['spec' => [$e->getMessage()]]], 422);
+        }
+
+        $result = DB::transaction(function () use ($imported) {
+            $services = [];
+            $added = [];
+            foreach ($imported['services'] as $group) {
+                $service = IwsService::firstOrNew(['in_svc_name' => $group['service']['in_svc_name']]);
+                if (! $service->exists) {
+                    $service->fill(array_filter($group['service'], fn ($v) => $v !== null) + ['web_service_class' => 'REST', 'url_style' => 'rest_v2'])->save();
+                }
+
+                $order = (int) $service->testCases()->max('order');
+                foreach ($group['test_cases'] as $case) {
+                    if ($service->testCases()->where('name', $case['name'])->exists()) {
+                        continue;
+                    }
+                    $service->testCases()->create($case + ['order' => ++$order]);
+                    $added[] = $service->in_svc_name.' / '.$case['name'];
+                }
+                $services[] = $service->load('testCases');
+            }
+
+            foreach (Environment::all() as $env) {
+                $vars = $env->variables ?? [];
+                foreach ($imported['variables'] as $name) {
+                    $vars[$name] ??= '';
+                }
+                $env->update(['variables' => $vars]);
+            }
+
+            return ['services' => $services, 'added' => $added];
+        });
+
+        $services = array_map(fn (IwsService $s) => $s->toArray() + ['computed_path' => $s->computedPath()], $result['services']);
+
+        return response()->json([
+            'service' => $services[0] ?? null,
+            'services' => $services,
+            'added' => $result['added'],
+            'base_url' => null,
             'variables' => $imported['variables'],
             'environments' => Environment::ordered()->get(),
         ]);

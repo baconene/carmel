@@ -567,11 +567,11 @@ async function importSpec(event: Event) {
         // some phones save text files with a byte-order mark, which breaks JSON parsing
         const text = (await file.text()).replace(/^\uFEFF/, '');
         const result = await api.importOpenApi(text);
-        onServiceSaved(result.service);
+        (result.services ?? [result.service]).forEach((s) => onServiceSaved(s));
         environments.value = result.environments;
         notice.value = '';
         alert(
-            `${result.service.in_svc_name}: ${result.added.length} test case(s) added` +
+            `${(result.services ?? [result.service]).map((s) => s.in_svc_name).join(', ')}: ${result.added.length} test case(s) added` +
                 (result.added.length ? '' : ' (all already existed)') +
                 (result.base_url
                     ? `.\n\nThe spec's server base URL is ${result.base_url}. Make sure an environment points there.`
@@ -948,7 +948,7 @@ const textareaClass =
                         <Button
                             variant="ghost"
                             size="sm"
-                            title="Import a REST IWS OpenAPI spec (CCS View Specification JSON)"
+                            title="Import a REST IWS OpenAPI spec (CCS View Specification JSON) or a Postman v2.1 collection"
                             :disabled="importing"
                             @click="importInput?.click()"
                             ><Upload /> Import</Button
@@ -967,7 +967,7 @@ const textareaClass =
                         ref="importInput"
                         type="file"
                         class="hidden"
-                        aria-label="OpenAPI file"
+                        aria-label="OpenAPI or Postman collection file"
                         @change="importSpec"
                     />
                 </div>

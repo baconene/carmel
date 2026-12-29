@@ -119,6 +119,7 @@ export function useIwsApi() {
         importOpenApi: (spec: string) =>
             request<{
                 service: IwsService;
+                services?: IwsService[];
                 added: string[];
                 base_url: string | null;
                 variables: string[];

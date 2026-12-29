@@ -825,6 +825,1700 @@
                             }
                         }
                     ]
+                },
+                {
+                    "name": "ACD-01 Contact details - primary cell phone and email",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/rest/apis/cm/customers/accounts/acctContactDetails",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "rest",
+                                "apis",
+                                "cm",
+                                "customers",
+                                "accounts",
+                                "acctContactDetails"
+                            ]
+                        },
+                        "description": "T01. Main customer has a primary CELLPHONE and PRIMARYEMAIL, no home or work phone. mobileNumber and email are filled; alternateNumber is blank.\n\nIWS operation: AccountContactDetails",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"input\": {\n        \"accountId\": \"{{acdAcctCellEmail}}\"\n    }\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "var json; try { json = pm.response.json(); } catch (e) { json = undefined; }",
+                                    "function iwsPath(obj, path) { return String(path).replace(/^\\$\\.?/, \"\").split(/[.\\[\\]]+/).filter(Boolean).reduce(function (o, k) { return o == null ? undefined : o[k]; }, obj); }",
+                                    "pm.test(\"Status is 200\", function () { pm.expect(pm.response.code === 200).to.be.true; });",
+                                    "pm.test(\"Body does not contain problemType\", function () { pm.expect(pm.response.text()).to.not.include(\"problemType\"); });",
+                                    "pm.test(\"Body does not contain NullPointerException\", function () { pm.expect(pm.response.text()).to.not.include(\"NullPointerException\"); });",
+                                    "pm.test(\"Body does not contain ORA-\", function () { pm.expect(pm.response.text()).to.not.include(\"ORA-\"); });",
+                                    "pm.test(\"output.errorInformation.isInError = false\", function () { pm.expect(String(iwsPath(json, \"output.errorInformation.isInError\"))).to.eql(\"false\"); });",
+                                    "pm.test(\"JSON has output.personId\", function () { pm.expect(iwsPath(json, \"output.personId\")).to.not.equal(undefined); });",
+                                    "pm.test(\"JSON has output.personName\", function () { pm.expect(iwsPath(json, \"output.personName\")).to.not.equal(undefined); });",
+                                    "pm.test(\"JSON has output.mobileNumber\", function () { pm.expect(iwsPath(json, \"output.mobileNumber\")).to.not.equal(undefined); });",
+                                    "pm.test(\"JSON has output.email\", function () { pm.expect(iwsPath(json, \"output.email\")).to.not.equal(undefined); });",
+                                    "pm.test(\"Response time under 5000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(5001); });"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "ACD-02 Contact details - primary home phone and email",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/rest/apis/cm/customers/accounts/acctContactDetails",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "rest",
+                                "apis",
+                                "cm",
+                                "customers",
+                                "accounts",
+                                "acctContactDetails"
+                            ]
+                        },
+                        "description": "T02. Main customer has a primary HOMEPHONE and PRIMARYEMAIL. alternateNumber (HOMEPHONE, list row 10) and email are filled; mobileNumber is blank.\n\nIWS operation: AccountContactDetails",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"input\": {\n        \"accountId\": \"{{acdAcctHomeEmail}}\"\n    }\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "var json; try { json = pm.response.json(); } catch (e) { json = undefined; }",
+                                    "function iwsPath(obj, path) { return String(path).replace(/^\\$\\.?/, \"\").split(/[.\\[\\]]+/).filter(Boolean).reduce(function (o, k) { return o == null ? undefined : o[k]; }, obj); }",
+                                    "pm.test(\"Status is 200\", function () { pm.expect(pm.response.code === 200).to.be.true; });",
+                                    "pm.test(\"Body does not contain problemType\", function () { pm.expect(pm.response.text()).to.not.include(\"problemType\"); });",
+                                    "pm.test(\"Body does not contain NullPointerException\", function () { pm.expect(pm.response.text()).to.not.include(\"NullPointerException\"); });",
+                                    "pm.test(\"Body does not contain ORA-\", function () { pm.expect(pm.response.text()).to.not.include(\"ORA-\"); });",
+                                    "pm.test(\"output.errorInformation.isInError = false\", function () { pm.expect(String(iwsPath(json, \"output.errorInformation.isInError\"))).to.eql(\"false\"); });",
+                                    "pm.test(\"JSON has output.personId\", function () { pm.expect(iwsPath(json, \"output.personId\")).to.not.equal(undefined); });",
+                                    "pm.test(\"JSON has output.personName\", function () { pm.expect(iwsPath(json, \"output.personName\")).to.not.equal(undefined); });",
+                                    "pm.test(\"JSON has output.alternateNumber\", function () { pm.expect(iwsPath(json, \"output.alternateNumber\")).to.not.equal(undefined); });",
+                                    "pm.test(\"JSON has output.email\", function () { pm.expect(iwsPath(json, \"output.email\")).to.not.equal(undefined); });",
+                                    "pm.test(\"Response time under 5000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(5001); });"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "ACD-03 Contact details - work phone when there is no home phone",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/rest/apis/cm/customers/accounts/acctContactDetails",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "rest",
+                                "apis",
+                                "cm",
+                                "customers",
+                                "accounts",
+                                "acctContactDetails"
+                            ]
+                        },
+                        "description": "T03. No HOMEPHONE: alternateNumber is the primary WORKPHONE (list row 20).\n\nIWS operation: AccountContactDetails",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"input\": {\n        \"accountId\": \"{{acdAcctWorkPhone}}\"\n    }\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "var json; try { json = pm.response.json(); } catch (e) { json = undefined; }",
+                                    "function iwsPath(obj, path) { return String(path).replace(/^\\$\\.?/, \"\").split(/[.\\[\\]]+/).filter(Boolean).reduce(function (o, k) { return o == null ? undefined : o[k]; }, obj); }",
+                                    "pm.test(\"Status is 200\", function () { pm.expect(pm.response.code === 200).to.be.true; });",
+                                    "pm.test(\"Body does not contain problemType\", function () { pm.expect(pm.response.text()).to.not.include(\"problemType\"); });",
+                                    "pm.test(\"Body does not contain NullPointerException\", function () { pm.expect(pm.response.text()).to.not.include(\"NullPointerException\"); });",
+                                    "pm.test(\"Body does not contain ORA-\", function () { pm.expect(pm.response.text()).to.not.include(\"ORA-\"); });",
+                                    "pm.test(\"output.errorInformation.isInError = false\", function () { pm.expect(String(iwsPath(json, \"output.errorInformation.isInError\"))).to.eql(\"false\"); });",
+                                    "pm.test(\"JSON has output.personId\", function () { pm.expect(iwsPath(json, \"output.personId\")).to.not.equal(undefined); });",
+                                    "pm.test(\"JSON has output.personName\", function () { pm.expect(iwsPath(json, \"output.personName\")).to.not.equal(undefined); });",
+                                    "pm.test(\"JSON has output.alternateNumber\", function () { pm.expect(iwsPath(json, \"output.alternateNumber\")).to.not.equal(undefined); });",
+                                    "pm.test(\"JSON has output.email\", function () { pm.expect(iwsPath(json, \"output.email\")).to.not.equal(undefined); });",
+                                    "pm.test(\"Response time under 5000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(5001); });"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "ACD-04 Contact details - non-primary cell phone not used",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/rest/apis/cm/customers/accounts/acctContactDetails",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "rest",
+                                "apis",
+                                "cm",
+                                "customers",
+                                "accounts",
+                                "acctContactDetails"
+                            ]
+                        },
+                        "description": "T04. The CELLPHONE row is not primary, so mobileNumber stays blank; alternateNumber is the primary HOMEPHONE.\n\nIWS operation: AccountContactDetails",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"input\": {\n        \"accountId\": \"{{acdAcctCellNonPrimary}}\"\n    }\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "var json; try { json = pm.response.json(); } catch (e) { json = undefined; }",
+                                    "function iwsPath(obj, path) { return String(path).replace(/^\\$\\.?/, \"\").split(/[.\\[\\]]+/).filter(Boolean).reduce(function (o, k) { return o == null ? undefined : o[k]; }, obj); }",
+                                    "pm.test(\"Status is 200\", function () { pm.expect(pm.response.code === 200).to.be.true; });",
+                                    "pm.test(\"Body does not contain problemType\", function () { pm.expect(pm.response.text()).to.not.include(\"problemType\"); });",
+                                    "pm.test(\"Body does not contain NullPointerException\", function () { pm.expect(pm.response.text()).to.not.include(\"NullPointerException\"); });",
+                                    "pm.test(\"Body does not contain ORA-\", function () { pm.expect(pm.response.text()).to.not.include(\"ORA-\"); });",
+                                    "pm.test(\"output.errorInformation.isInError = false\", function () { pm.expect(String(iwsPath(json, \"output.errorInformation.isInError\"))).to.eql(\"false\"); });",
+                                    "pm.test(\"JSON has output.personId\", function () { pm.expect(iwsPath(json, \"output.personId\")).to.not.equal(undefined); });",
+                                    "pm.test(\"JSON has output.personName\", function () { pm.expect(iwsPath(json, \"output.personName\")).to.not.equal(undefined); });",
+                                    "pm.test(\"JSON has output.alternateNumber\", function () { pm.expect(iwsPath(json, \"output.alternateNumber\")).to.not.equal(undefined); });",
+                                    "pm.test(\"JSON has output.email\", function () { pm.expect(iwsPath(json, \"output.email\")).to.not.equal(undefined); });",
+                                    "pm.test(\"Response time under 5000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(5001); });"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "ACD-05 Contact details - primary work phone picked from several",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/rest/apis/cm/customers/accounts/acctContactDetails",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "rest",
+                                "apis",
+                                "cm",
+                                "customers",
+                                "accounts",
+                                "acctContactDetails"
+                            ]
+                        },
+                        "description": "T05. One primary and two other WORKPHONE rows: alternateNumber must be the primary one. mobileNumber and email are blank.\n\nIWS operation: AccountContactDetails",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"input\": {\n        \"accountId\": \"{{acdAcctSeveralWork}}\"\n    }\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "var json; try { json = pm.response.json(); } catch (e) { json = undefined; }",
+                                    "function iwsPath(obj, path) { return String(path).replace(/^\\$\\.?/, \"\").split(/[.\\[\\]]+/).filter(Boolean).reduce(function (o, k) { return o == null ? undefined : o[k]; }, obj); }",
+                                    "pm.test(\"Status is 200\", function () { pm.expect(pm.response.code === 200).to.be.true; });",
+                                    "pm.test(\"Body does not contain problemType\", function () { pm.expect(pm.response.text()).to.not.include(\"problemType\"); });",
+                                    "pm.test(\"Body does not contain NullPointerException\", function () { pm.expect(pm.response.text()).to.not.include(\"NullPointerException\"); });",
+                                    "pm.test(\"Body does not contain ORA-\", function () { pm.expect(pm.response.text()).to.not.include(\"ORA-\"); });",
+                                    "pm.test(\"output.errorInformation.isInError = false\", function () { pm.expect(String(iwsPath(json, \"output.errorInformation.isInError\"))).to.eql(\"false\"); });",
+                                    "pm.test(\"JSON has output.personId\", function () { pm.expect(iwsPath(json, \"output.personId\")).to.not.equal(undefined); });",
+                                    "pm.test(\"JSON has output.personName\", function () { pm.expect(iwsPath(json, \"output.personName\")).to.not.equal(undefined); });",
+                                    "pm.test(\"JSON has output.alternateNumber\", function () { pm.expect(iwsPath(json, \"output.alternateNumber\")).to.not.equal(undefined); });",
+                                    "pm.test(\"Response time under 5000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(5001); });"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "ACD-06 Contact details - inactive cell phone not used",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/rest/apis/cm/customers/accounts/acctContactDetails",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "rest",
+                                "apis",
+                                "cm",
+                                "customers",
+                                "accounts",
+                                "acctContactDetails"
+                            ]
+                        },
+                        "description": "T06. The only CELLPHONE row is inactive: mobileNumber is blank.\n\nIWS operation: AccountContactDetails",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"input\": {\n        \"accountId\": \"{{acdAcctCellInactive}}\"\n    }\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "var json; try { json = pm.response.json(); } catch (e) { json = undefined; }",
+                                    "function iwsPath(obj, path) { return String(path).replace(/^\\$\\.?/, \"\").split(/[.\\[\\]]+/).filter(Boolean).reduce(function (o, k) { return o == null ? undefined : o[k]; }, obj); }",
+                                    "pm.test(\"Status is 200\", function () { pm.expect(pm.response.code === 200).to.be.true; });",
+                                    "pm.test(\"Body does not contain problemType\", function () { pm.expect(pm.response.text()).to.not.include(\"problemType\"); });",
+                                    "pm.test(\"Body does not contain NullPointerException\", function () { pm.expect(pm.response.text()).to.not.include(\"NullPointerException\"); });",
+                                    "pm.test(\"Body does not contain ORA-\", function () { pm.expect(pm.response.text()).to.not.include(\"ORA-\"); });",
+                                    "pm.test(\"output.errorInformation.isInError = false\", function () { pm.expect(String(iwsPath(json, \"output.errorInformation.isInError\"))).to.eql(\"false\"); });",
+                                    "pm.test(\"JSON has output.personId\", function () { pm.expect(iwsPath(json, \"output.personId\")).to.not.equal(undefined); });",
+                                    "pm.test(\"JSON has output.personName\", function () { pm.expect(iwsPath(json, \"output.personName\")).to.not.equal(undefined); });",
+                                    "pm.test(\"JSON has output.alternateNumber\", function () { pm.expect(iwsPath(json, \"output.alternateNumber\")).to.not.equal(undefined); });",
+                                    "pm.test(\"JSON has output.email\", function () { pm.expect(iwsPath(json, \"output.email\")).to.not.equal(undefined); });",
+                                    "pm.test(\"Response time under 5000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(5001); });"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "ACD-07 Contact details - secondary email not in the email list",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/rest/apis/cm/customers/accounts/acctContactDetails",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "rest",
+                                "apis",
+                                "cm",
+                                "customers",
+                                "accounts",
+                                "acctContactDetails"
+                            ]
+                        },
+                        "description": "T07. Only a SECONDARYEMAIL: email is blank with the bundled lists. With SECONDARYEMAIL added as email row 20 (test T13), email is filled.\n\nIWS operation: AccountContactDetails",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"input\": {\n        \"accountId\": \"{{acdAcctSecondaryEmail}}\"\n    }\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "var json; try { json = pm.response.json(); } catch (e) { json = undefined; }",
+                                    "function iwsPath(obj, path) { return String(path).replace(/^\\$\\.?/, \"\").split(/[.\\[\\]]+/).filter(Boolean).reduce(function (o, k) { return o == null ? undefined : o[k]; }, obj); }",
+                                    "pm.test(\"Status is 200\", function () { pm.expect(pm.response.code === 200).to.be.true; });",
+                                    "pm.test(\"Body does not contain problemType\", function () { pm.expect(pm.response.text()).to.not.include(\"problemType\"); });",
+                                    "pm.test(\"Body does not contain NullPointerException\", function () { pm.expect(pm.response.text()).to.not.include(\"NullPointerException\"); });",
+                                    "pm.test(\"Body does not contain ORA-\", function () { pm.expect(pm.response.text()).to.not.include(\"ORA-\"); });",
+                                    "pm.test(\"output.errorInformation.isInError = false\", function () { pm.expect(String(iwsPath(json, \"output.errorInformation.isInError\"))).to.eql(\"false\"); });",
+                                    "pm.test(\"JSON has output.personId\", function () { pm.expect(iwsPath(json, \"output.personId\")).to.not.equal(undefined); });",
+                                    "pm.test(\"JSON has output.personName\", function () { pm.expect(iwsPath(json, \"output.personName\")).to.not.equal(undefined); });",
+                                    "pm.test(\"JSON has output.alternateNumber\", function () { pm.expect(iwsPath(json, \"output.alternateNumber\")).to.not.equal(undefined); });",
+                                    "pm.test(\"Response time under 5000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(5001); });"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "ACD-08 Contact details - only the main customer is read",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/rest/apis/cm/customers/accounts/acctContactDetails",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "rest",
+                                "apis",
+                                "cm",
+                                "customers",
+                                "accounts",
+                                "acctContactDetails"
+                            ]
+                        },
+                        "description": "T08. Another person on the account has a primary CELLPHONE; the main customer has none: mobileNumber is blank.\n\nIWS operation: AccountContactDetails",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"input\": {\n        \"accountId\": \"{{acdAcctOtherPersonCell}}\"\n    }\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "var json; try { json = pm.response.json(); } catch (e) { json = undefined; }",
+                                    "function iwsPath(obj, path) { return String(path).replace(/^\\$\\.?/, \"\").split(/[.\\[\\]]+/).filter(Boolean).reduce(function (o, k) { return o == null ? undefined : o[k]; }, obj); }",
+                                    "pm.test(\"Status is 200\", function () { pm.expect(pm.response.code === 200).to.be.true; });",
+                                    "pm.test(\"Body does not contain problemType\", function () { pm.expect(pm.response.text()).to.not.include(\"problemType\"); });",
+                                    "pm.test(\"Body does not contain NullPointerException\", function () { pm.expect(pm.response.text()).to.not.include(\"NullPointerException\"); });",
+                                    "pm.test(\"Body does not contain ORA-\", function () { pm.expect(pm.response.text()).to.not.include(\"ORA-\"); });",
+                                    "pm.test(\"output.errorInformation.isInError = false\", function () { pm.expect(String(iwsPath(json, \"output.errorInformation.isInError\"))).to.eql(\"false\"); });",
+                                    "pm.test(\"JSON has output.personId\", function () { pm.expect(iwsPath(json, \"output.personId\")).to.not.equal(undefined); });",
+                                    "pm.test(\"JSON has output.personName\", function () { pm.expect(iwsPath(json, \"output.personName\")).to.not.equal(undefined); });",
+                                    "pm.test(\"JSON has output.alternateNumber\", function () { pm.expect(iwsPath(json, \"output.alternateNumber\")).to.not.equal(undefined); });",
+                                    "pm.test(\"Response time under 5000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(5001); });"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "ACD-09 Contact details - no contact rows",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/rest/apis/cm/customers/accounts/acctContactDetails",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "rest",
+                                "apis",
+                                "cm",
+                                "customers",
+                                "accounts",
+                                "acctContactDetails"
+                            ]
+                        },
+                        "description": "T09. No contact rows: success with personId and personName, all three values blank.\n\nIWS operation: AccountContactDetails",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"input\": {\n        \"accountId\": \"{{acdAcctNoContacts}}\"\n    }\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "var json; try { json = pm.response.json(); } catch (e) { json = undefined; }",
+                                    "function iwsPath(obj, path) { return String(path).replace(/^\\$\\.?/, \"\").split(/[.\\[\\]]+/).filter(Boolean).reduce(function (o, k) { return o == null ? undefined : o[k]; }, obj); }",
+                                    "pm.test(\"Status is 200\", function () { pm.expect(pm.response.code === 200).to.be.true; });",
+                                    "pm.test(\"Body does not contain problemType\", function () { pm.expect(pm.response.text()).to.not.include(\"problemType\"); });",
+                                    "pm.test(\"Body does not contain NullPointerException\", function () { pm.expect(pm.response.text()).to.not.include(\"NullPointerException\"); });",
+                                    "pm.test(\"Body does not contain ORA-\", function () { pm.expect(pm.response.text()).to.not.include(\"ORA-\"); });",
+                                    "pm.test(\"output.errorInformation.isInError = false\", function () { pm.expect(String(iwsPath(json, \"output.errorInformation.isInError\"))).to.eql(\"false\"); });",
+                                    "pm.test(\"JSON has output.personId\", function () { pm.expect(iwsPath(json, \"output.personId\")).to.not.equal(undefined); });",
+                                    "pm.test(\"JSON has output.personName\", function () { pm.expect(iwsPath(json, \"output.personName\")).to.not.equal(undefined); });",
+                                    "pm.test(\"Response time under 5000 ms\", function () { pm.expect(pm.response.responseTime).to.be.below(5001); });"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "ACD-10 Contact details - blank accountId (negative)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/rest/apis/cm/customers/accounts/acctContactDetails",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "rest",
+                                "apis",
+                                "cm",
+                                "customers",
+                                "accounts",
+                                "acctContactDetails"
+                            ]
+                        },
+                        "description": "T10. ACCOUNT_ID_MISSING, 3/21301, from step 10.\n\nIWS operation: AccountContactDetails",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"input\": {\n        \"accountId\": \"\"\n    }\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "var json; try { json = pm.response.json(); } catch (e) { json = undefined; }",
+                                    "function iwsPath(obj, path) { return String(path).replace(/^\\$\\.?/, \"\").split(/[.\\[\\]]+/).filter(Boolean).reduce(function (o, k) { return o == null ? undefined : o[k]; }, obj); }",
+                                    "pm.test(\"Status is 200\", function () { pm.expect(pm.response.code === 200).to.be.true; });",
+                                    "pm.test(\"Body does not contain problemType\", function () { pm.expect(pm.response.text()).to.not.include(\"problemType\"); });",
+                                    "pm.test(\"Body does not contain NullPointerException\", function () { pm.expect(pm.response.text()).to.not.include(\"NullPointerException\"); });",
+                                    "pm.test(\"Body does not contain ORA-\", function () { pm.expect(pm.response.text()).to.not.include(\"ORA-\"); });",
+                                    "pm.test(\"output.errorInformation.isInError = true\", function () { pm.expect(String(iwsPath(json, \"output.errorInformation.isInError\"))).to.eql(\"true\"); });",
+                                    "pm.test(\"Body contains Account ID is missing.\", function () { pm.expect(pm.response.text()).to.include(\"Account ID is missing.\"); });"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "ACD-11 Contact details - account not on file (negative)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/rest/apis/cm/customers/accounts/acctContactDetails",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "rest",
+                                "apis",
+                                "cm",
+                                "customers",
+                                "accounts",
+                                "acctContactDetails"
+                            ]
+                        },
+                        "description": "T11. NO_MAIN_PERSON, 90100/1007, from step 20; the message names the account ID.\n\nIWS operation: AccountContactDetails",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"input\": {\n        \"accountId\": \"{{invalidAccountId}}\"\n    }\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "var json; try { json = pm.response.json(); } catch (e) { json = undefined; }",
+                                    "function iwsPath(obj, path) { return String(path).replace(/^\\$\\.?/, \"\").split(/[.\\[\\]]+/).filter(Boolean).reduce(function (o, k) { return o == null ? undefined : o[k]; }, obj); }",
+                                    "pm.test(\"Status is 200\", function () { pm.expect(pm.response.code === 200).to.be.true; });",
+                                    "pm.test(\"Body does not contain problemType\", function () { pm.expect(pm.response.text()).to.not.include(\"problemType\"); });",
+                                    "pm.test(\"Body does not contain NullPointerException\", function () { pm.expect(pm.response.text()).to.not.include(\"NullPointerException\"); });",
+                                    "pm.test(\"Body does not contain ORA-\", function () { pm.expect(pm.response.text()).to.not.include(\"ORA-\"); });",
+                                    "pm.test(\"output.errorInformation.isInError = true\", function () { pm.expect(String(iwsPath(json, \"output.errorInformation.isInError\"))).to.eql(\"true\"); });",
+                                    "pm.test(\"Body contains No Main Person\", function () { pm.expect(pm.response.text()).to.include(\"No Main Person\"); });"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "LAL-01 Retrieve CCS account - person legacy account and last name",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/rest/apis/cm/customers/accounts/retrieveCCSAccountId",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "rest",
+                                "apis",
+                                "cm",
+                                "customers",
+                                "accounts",
+                                "retrieveCCSAccountId"
+                            ]
+                        },
+                        "description": "CM_LegAccLk. CMLEGACY account characteristic and the main customer's last name (person): returns the CCS account ID.\n\nIWS operation: RetrieveCCSAccountId",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"input\": {\n        \"legacyAccountId\": \"{{legacyAccountId}}\",\n        \"lastNameBusinessName\": \"{{legacyLastName}}\"\n    }\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "var json; try { json = pm.response.json(); } catch (e) { json = undefined; }",
+                                    "function iwsPath(obj, path) { return String(path).replace(/^\\$\\.?/, \"\").split(/[.\\[\\]]+/).filter(Boolean).reduce(function (o, k) { return o == null ? undefined : o[k]; }, obj); }",
+                                    "pm.test(\"Status is 200\", function () { pm.expect(pm.response.code === 200).to.be.true; });",
+                                    "pm.test(\"Body does not contain problemType\", function () { pm.expect(pm.response.text()).to.not.include(\"problemType\"); });",
+                                    "pm.test(\"Body does not contain NullPointerException\", function () { pm.expect(pm.response.text()).to.not.include(\"NullPointerException\"); });",
+                                    "pm.test(\"Body does not contain ORA-\", function () { pm.expect(pm.response.text()).to.not.include(\"ORA-\"); });",
+                                    "pm.test(\"output.ccsAccountId = {{legacyCcsAccountId}}\", function () { pm.expect(String(iwsPath(json, \"output.ccsAccountId\"))).to.eql(pm.variables.replaceIn(\"{{legacyCcsAccountId}}\")); });"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "LAL-02 Retrieve CCS account - business legacy account and name",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/rest/apis/cm/customers/accounts/retrieveCCSAccountId",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "rest",
+                                "apis",
+                                "cm",
+                                "customers",
+                                "accounts",
+                                "retrieveCCSAccountId"
+                            ]
+                        },
+                        "description": "CM_LegAccLk. Business main customer: the whole business name must match (case does not matter).\n\nIWS operation: RetrieveCCSAccountId",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"input\": {\n        \"legacyAccountId\": \"{{legacyBusAccountId}}\",\n        \"lastNameBusinessName\": \"{{legacyBusinessName}}\"\n    }\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "var json; try { json = pm.response.json(); } catch (e) { json = undefined; }",
+                                    "function iwsPath(obj, path) { return String(path).replace(/^\\$\\.?/, \"\").split(/[.\\[\\]]+/).filter(Boolean).reduce(function (o, k) { return o == null ? undefined : o[k]; }, obj); }",
+                                    "pm.test(\"Status is 200\", function () { pm.expect(pm.response.code === 200).to.be.true; });",
+                                    "pm.test(\"Body does not contain problemType\", function () { pm.expect(pm.response.text()).to.not.include(\"problemType\"); });",
+                                    "pm.test(\"Body does not contain NullPointerException\", function () { pm.expect(pm.response.text()).to.not.include(\"NullPointerException\"); });",
+                                    "pm.test(\"Body does not contain ORA-\", function () { pm.expect(pm.response.text()).to.not.include(\"ORA-\"); });",
+                                    "pm.test(\"output.ccsAccountId = {{legacyBusCcsAccountId}}\", function () { pm.expect(String(iwsPath(json, \"output.ccsAccountId\"))).to.eql(pm.variables.replaceIn(\"{{legacyBusCcsAccountId}}\")); });"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "LAL-03 Retrieve CCS account - name does not match (negative)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/rest/apis/cm/customers/accounts/retrieveCCSAccountId",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "rest",
+                                "apis",
+                                "cm",
+                                "customers",
+                                "accounts",
+                                "retrieveCCSAccountId"
+                            ]
+                        },
+                        "description": "LEGACY_ACCOUNT_NOT_FOUND from HTH-CustomMessages (90100/101), raised with F1-RethrowError: an error response, not 200.\n\nIWS operation: RetrieveCCSAccountId",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"input\": {\n        \"legacyAccountId\": \"{{legacyAccountId}}\",\n        \"lastNameBusinessName\": \"NOMATCH-ZZZ\"\n    }\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"Status is 4xx,5xx\", function () { pm.expect(Math.floor(pm.response.code / 100) === 4 || Math.floor(pm.response.code / 100) === 5).to.be.true; });",
+                                    "pm.test(\"Body contains Legacy Account ID not found.\", function () { pm.expect(pm.response.text()).to.include(\"Legacy Account ID not found.\"); });",
+                                    "pm.test(\"Body does not contain NullPointerException\", function () { pm.expect(pm.response.text()).to.not.include(\"NullPointerException\"); });",
+                                    "pm.test(\"Body does not contain ORA-\", function () { pm.expect(pm.response.text()).to.not.include(\"ORA-\"); });"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "LAL-04 Retrieve CCS account - unknown legacy account (negative)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/rest/apis/cm/customers/accounts/retrieveCCSAccountId",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "rest",
+                                "apis",
+                                "cm",
+                                "customers",
+                                "accounts",
+                                "retrieveCCSAccountId"
+                            ]
+                        },
+                        "description": "No account has this CMLEGACY value: 90100/101.\n\nIWS operation: RetrieveCCSAccountId",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"input\": {\n        \"legacyAccountId\": \"{{invalidAccountId}}\",\n        \"lastNameBusinessName\": \"{{legacyLastName}}\"\n    }\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"Status is 4xx,5xx\", function () { pm.expect(Math.floor(pm.response.code / 100) === 4 || Math.floor(pm.response.code / 100) === 5).to.be.true; });",
+                                    "pm.test(\"Body contains Legacy Account ID not found.\", function () { pm.expect(pm.response.text()).to.include(\"Legacy Account ID not found.\"); });",
+                                    "pm.test(\"Body does not contain NullPointerException\", function () { pm.expect(pm.response.text()).to.not.include(\"NullPointerException\"); });",
+                                    "pm.test(\"Body does not contain ORA-\", function () { pm.expect(pm.response.text()).to.not.include(\"ORA-\"); });"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "LAL-05 Retrieve CCS account - blank input (negative)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/rest/apis/cm/customers/accounts/retrieveCCSAccountId",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "rest",
+                                "apis",
+                                "cm",
+                                "customers",
+                                "accounts",
+                                "retrieveCCSAccountId"
+                            ]
+                        },
+                        "description": "Blank legacy account and name find no account: 90100/101.\n\nIWS operation: RetrieveCCSAccountId",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"input\": {\n        \"legacyAccountId\": \"\",\n        \"lastNameBusinessName\": \"\"\n    }\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"Status is 4xx,5xx\", function () { pm.expect(Math.floor(pm.response.code / 100) === 4 || Math.floor(pm.response.code / 100) === 5).to.be.true; });",
+                                    "pm.test(\"Body contains Legacy Account ID not found.\", function () { pm.expect(pm.response.text()).to.include(\"Legacy Account ID not found.\"); });",
+                                    "pm.test(\"Body does not contain NullPointerException\", function () { pm.expect(pm.response.text()).to.not.include(\"NullPointerException\"); });",
+                                    "pm.test(\"Body does not contain ORA-\", function () { pm.expect(pm.response.text()).to.not.include(\"ORA-\"); });"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "SEC-01 Secondary person - invalid action (negative)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/rest/apis/cm/customers/accounts/secondaryPerson",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "rest",
+                                "apis",
+                                "cm",
+                                "customers",
+                                "accounts",
+                                "secondaryPerson"
+                            ]
+                        },
+                        "description": "Cm-SecPerson step 10, INVALID_ACTION 90100/904. Nothing is written.\n\nIWS operation: SecondaryUser",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"input\": {\n        \"action\": \"FOO\",\n        \"accountId\": \"{{secAccountId}}\"\n    }\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "var json; try { json = pm.response.json(); } catch (e) { json = undefined; }",
+                                    "function iwsPath(obj, path) { return String(path).replace(/^\\$\\.?/, \"\").split(/[.\\[\\]]+/).filter(Boolean).reduce(function (o, k) { return o == null ? undefined : o[k]; }, obj); }",
+                                    "pm.test(\"Status is 200\", function () { pm.expect(pm.response.code === 200).to.be.true; });",
+                                    "pm.test(\"Body does not contain problemType\", function () { pm.expect(pm.response.text()).to.not.include(\"problemType\"); });",
+                                    "pm.test(\"Body does not contain NullPointerException\", function () { pm.expect(pm.response.text()).to.not.include(\"NullPointerException\"); });",
+                                    "pm.test(\"Body does not contain ORA-\", function () { pm.expect(pm.response.text()).to.not.include(\"ORA-\"); });",
+                                    "pm.test(\"output.errorInformation.isInError = true\", function () { pm.expect(String(iwsPath(json, \"output.errorInformation.isInError\"))).to.eql(\"true\"); });",
+                                    "pm.test(\"Body contains Action FOO is not valid\", function () { pm.expect(pm.response.text()).to.include(\"Action FOO is not valid\"); });"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "SEC-02 Secondary person - blank action (negative)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/rest/apis/cm/customers/accounts/secondaryPerson",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "rest",
+                                "apis",
+                                "cm",
+                                "customers",
+                                "accounts",
+                                "secondaryPerson"
+                            ]
+                        },
+                        "description": "A blank action is rejected (v1 ran ADD). Nothing is written.\n\nIWS operation: SecondaryUser",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"input\": {\n        \"action\": \"\",\n        \"accountId\": \"{{secAccountId}}\"\n    }\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "var json; try { json = pm.response.json(); } catch (e) { json = undefined; }",
+                                    "function iwsPath(obj, path) { return String(path).replace(/^\\$\\.?/, \"\").split(/[.\\[\\]]+/).filter(Boolean).reduce(function (o, k) { return o == null ? undefined : o[k]; }, obj); }",
+                                    "pm.test(\"Status is 200\", function () { pm.expect(pm.response.code === 200).to.be.true; });",
+                                    "pm.test(\"Body does not contain problemType\", function () { pm.expect(pm.response.text()).to.not.include(\"problemType\"); });",
+                                    "pm.test(\"Body does not contain NullPointerException\", function () { pm.expect(pm.response.text()).to.not.include(\"NullPointerException\"); });",
+                                    "pm.test(\"Body does not contain ORA-\", function () { pm.expect(pm.response.text()).to.not.include(\"ORA-\"); });",
+                                    "pm.test(\"output.errorInformation.isInError = true\", function () { pm.expect(String(iwsPath(json, \"output.errorInformation.isInError\"))).to.eql(\"true\"); });",
+                                    "pm.test(\"Body contains is not valid. Use ADD, ACCEPTED, REJECTED, EXPIRED or DEACTIVATE.\", function () { pm.expect(pm.response.text()).to.include(\"is not valid. Use ADD, ACCEPTED, REJECTED, EXPIRED or DEACTIVATE.\"); });"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "SEC-03 Secondary person - ADD without accountId (negative)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/rest/apis/cm/customers/accounts/secondaryPerson",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "rest",
+                                "apis",
+                                "cm",
+                                "customers",
+                                "accounts",
+                                "secondaryPerson"
+                            ]
+                        },
+                        "description": "REQUIRED_INPUT_MISSING 11102/10423. Nothing is written.\n\nIWS operation: SecondaryUser",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"input\": {\n        \"action\": \"ADD\",\n        \"accountId\": \"\",\n        \"personData\": {\n            \"firstName\": \"{{secFirstName}}\",\n            \"lastName\": \"{{secLastName}}\",\n            \"email\": \"{{secEmail}}\"\n        }\n    }\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "var json; try { json = pm.response.json(); } catch (e) { json = undefined; }",
+                                    "function iwsPath(obj, path) { return String(path).replace(/^\\$\\.?/, \"\").split(/[.\\[\\]]+/).filter(Boolean).reduce(function (o, k) { return o == null ? undefined : o[k]; }, obj); }",
+                                    "pm.test(\"Status is 200\", function () { pm.expect(pm.response.code === 200).to.be.true; });",
+                                    "pm.test(\"Body does not contain problemType\", function () { pm.expect(pm.response.text()).to.not.include(\"problemType\"); });",
+                                    "pm.test(\"Body does not contain NullPointerException\", function () { pm.expect(pm.response.text()).to.not.include(\"NullPointerException\"); });",
+                                    "pm.test(\"Body does not contain ORA-\", function () { pm.expect(pm.response.text()).to.not.include(\"ORA-\"); });",
+                                    "pm.test(\"output.errorInformation.isInError = true\", function () { pm.expect(String(iwsPath(json, \"output.errorInformation.isInError\"))).to.eql(\"true\"); });",
+                                    "pm.test(\"Body contains accountId is required\", function () { pm.expect(pm.response.text()).to.include(\"accountId is required\"); });"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "SEC-04 Secondary person - ADD without email (negative)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/rest/apis/cm/customers/accounts/secondaryPerson",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "rest",
+                                "apis",
+                                "cm",
+                                "customers",
+                                "accounts",
+                                "secondaryPerson"
+                            ]
+                        },
+                        "description": "REQUIRED_INPUT_MISSING for personData/email. Nothing is written.\n\nIWS operation: SecondaryUser",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"input\": {\n        \"action\": \"ADD\",\n        \"accountId\": \"{{secAccountId}}\",\n        \"personData\": {\n            \"firstName\": \"{{secFirstName}}\",\n            \"lastName\": \"{{secLastName}}\",\n            \"email\": \"\"\n        }\n    }\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "var json; try { json = pm.response.json(); } catch (e) { json = undefined; }",
+                                    "function iwsPath(obj, path) { return String(path).replace(/^\\$\\.?/, \"\").split(/[.\\[\\]]+/).filter(Boolean).reduce(function (o, k) { return o == null ? undefined : o[k]; }, obj); }",
+                                    "pm.test(\"Status is 200\", function () { pm.expect(pm.response.code === 200).to.be.true; });",
+                                    "pm.test(\"Body does not contain problemType\", function () { pm.expect(pm.response.text()).to.not.include(\"problemType\"); });",
+                                    "pm.test(\"Body does not contain NullPointerException\", function () { pm.expect(pm.response.text()).to.not.include(\"NullPointerException\"); });",
+                                    "pm.test(\"Body does not contain ORA-\", function () { pm.expect(pm.response.text()).to.not.include(\"ORA-\"); });",
+                                    "pm.test(\"output.errorInformation.isInError = true\", function () { pm.expect(String(iwsPath(json, \"output.errorInformation.isInError\"))).to.eql(\"true\"); });",
+                                    "pm.test(\"Body contains personData\\/email is required\", function () { pm.expect(pm.response.text()).to.include(\"personData/email is required\"); });"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "SEC-05 Secondary person - ACCEPTED without personId (negative)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/rest/apis/cm/customers/accounts/secondaryPerson",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "rest",
+                                "apis",
+                                "cm",
+                                "customers",
+                                "accounts",
+                                "secondaryPerson"
+                            ]
+                        },
+                        "description": "Every action other than ADD needs personId. Nothing is written.\n\nIWS operation: SecondaryUser",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"input\": {\n        \"action\": \"ACCEPTED\",\n        \"accountId\": \"{{secAccountId}}\",\n        \"personId\": \"\"\n    }\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "var json; try { json = pm.response.json(); } catch (e) { json = undefined; }",
+                                    "function iwsPath(obj, path) { return String(path).replace(/^\\$\\.?/, \"\").split(/[.\\[\\]]+/).filter(Boolean).reduce(function (o, k) { return o == null ? undefined : o[k]; }, obj); }",
+                                    "pm.test(\"Status is 200\", function () { pm.expect(pm.response.code === 200).to.be.true; });",
+                                    "pm.test(\"Body does not contain problemType\", function () { pm.expect(pm.response.text()).to.not.include(\"problemType\"); });",
+                                    "pm.test(\"Body does not contain NullPointerException\", function () { pm.expect(pm.response.text()).to.not.include(\"NullPointerException\"); });",
+                                    "pm.test(\"Body does not contain ORA-\", function () { pm.expect(pm.response.text()).to.not.include(\"ORA-\"); });",
+                                    "pm.test(\"output.errorInformation.isInError = true\", function () { pm.expect(String(iwsPath(json, \"output.errorInformation.isInError\"))).to.eql(\"true\"); });",
+                                    "pm.test(\"Body contains personId is required\", function () { pm.expect(pm.response.text()).to.include(\"personId is required\"); });"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "SEC-06 Secondary person - selected account not linked (negative)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/rest/apis/cm/customers/accounts/secondaryPerson",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "rest",
+                                "apis",
+                                "cm",
+                                "customers",
+                                "accounts",
+                                "secondaryPerson"
+                            ]
+                        },
+                        "description": "ACCOUNT_NOT_LINKED 90100/906: every selected account must carry CMACPMNG = accountId. Nothing is written.\n\nIWS operation: SecondaryUser",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"input\": {\n        \"action\": \"ADD\",\n        \"accountId\": \"{{secAccountId}}\",\n        \"personData\": {\n            \"firstName\": \"{{secFirstName}}\",\n            \"lastName\": \"{{secLastName}}\",\n            \"email\": \"{{secEmail}}\"\n        },\n        \"selectedlinkedAccts\": [\n            {\n                \"acctId\": \"{{secNotLinkedAcctId}}\"\n            }\n        ]\n    }\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "var json; try { json = pm.response.json(); } catch (e) { json = undefined; }",
+                                    "function iwsPath(obj, path) { return String(path).replace(/^\\$\\.?/, \"\").split(/[.\\[\\]]+/).filter(Boolean).reduce(function (o, k) { return o == null ? undefined : o[k]; }, obj); }",
+                                    "pm.test(\"Status is 200\", function () { pm.expect(pm.response.code === 200).to.be.true; });",
+                                    "pm.test(\"Body does not contain problemType\", function () { pm.expect(pm.response.text()).to.not.include(\"problemType\"); });",
+                                    "pm.test(\"Body does not contain NullPointerException\", function () { pm.expect(pm.response.text()).to.not.include(\"NullPointerException\"); });",
+                                    "pm.test(\"Body does not contain ORA-\", function () { pm.expect(pm.response.text()).to.not.include(\"ORA-\"); });",
+                                    "pm.test(\"output.errorInformation.isInError = true\", function () { pm.expect(String(iwsPath(json, \"output.errorInformation.isInError\"))).to.eql(\"true\"); });",
+                                    "pm.test(\"Body contains is not linked to account\", function () { pm.expect(pm.response.text()).to.include(\"is not linked to account\"); });"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "SEC-07 Secondary person - ACCEPTED with no invitation (negative)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/rest/apis/cm/customers/accounts/secondaryPerson",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "rest",
+                                "apis",
+                                "cm",
+                                "customers",
+                                "accounts",
+                                "secondaryPerson"
+                            ]
+                        },
+                        "description": "INVITE_NOT_FOUND 90100/902: the person holds no slot on the account. Nothing is written.\n\nIWS operation: SecondaryUser",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"input\": {\n        \"action\": \"ACCEPTED\",\n        \"accountId\": \"{{secAccountId}}\",\n        \"personId\": \"{{invalidAccountId}}\"\n    }\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "var json; try { json = pm.response.json(); } catch (e) { json = undefined; }",
+                                    "function iwsPath(obj, path) { return String(path).replace(/^\\$\\.?/, \"\").split(/[.\\[\\]]+/).filter(Boolean).reduce(function (o, k) { return o == null ? undefined : o[k]; }, obj); }",
+                                    "pm.test(\"Status is 200\", function () { pm.expect(pm.response.code === 200).to.be.true; });",
+                                    "pm.test(\"Body does not contain problemType\", function () { pm.expect(pm.response.text()).to.not.include(\"problemType\"); });",
+                                    "pm.test(\"Body does not contain NullPointerException\", function () { pm.expect(pm.response.text()).to.not.include(\"NullPointerException\"); });",
+                                    "pm.test(\"Body does not contain ORA-\", function () { pm.expect(pm.response.text()).to.not.include(\"ORA-\"); });",
+                                    "pm.test(\"output.errorInformation.isInError = true\", function () { pm.expect(String(iwsPath(json, \"output.errorInformation.isInError\"))).to.eql(\"true\"); });",
+                                    "pm.test(\"Body contains No Activation Request Invite found.\", function () { pm.expect(pm.response.text()).to.include(\"No Activation Request Invite found.\"); });"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "SEC-08 Secondary person - ADD invites a new person [writes]",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/rest/apis/cm/customers/accounts/secondaryPerson",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "rest",
+                                "apis",
+                                "cm",
+                                "customers",
+                                "accounts",
+                                "secondaryPerson"
+                            ]
+                        },
+                        "description": "Writes: person (or the existing one with this email), account-person link, slot characteristics on the account and the selected linked account.\nCopy output.personId into the secPersonId variable for SEC-09 to SEC-12.\n\nIWS operation: SecondaryUser",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"input\": {\n        \"action\": \"ADD\",\n        \"accountId\": \"{{secAccountId}}\",\n        \"personData\": {\n            \"firstName\": \"{{secFirstName}}\",\n            \"lastName\": \"{{secLastName}}\",\n            \"phoneNumber\": \"{{secPhone}}\",\n            \"email\": \"{{secEmail}}\"\n        },\n        \"selectedlinkedAccts\": [\n            {\n                \"acctId\": \"{{secLinkedAcctId}}\"\n            }\n        ]\n    }\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "prerequest",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "if (pm.environment.get(\"isProduction\") === \"true\" && pm.environment.get(\"allowProductionWrites\") !== \"true\") {",
+                                    "    throw new Error(\"Blocked: this request writes data and the environment is production. Set allowProductionWrites=true to send it.\");",
+                                    "}"
+                                ]
+                            }
+                        },
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "var json; try { json = pm.response.json(); } catch (e) { json = undefined; }",
+                                    "function iwsPath(obj, path) { return String(path).replace(/^\\$\\.?/, \"\").split(/[.\\[\\]]+/).filter(Boolean).reduce(function (o, k) { return o == null ? undefined : o[k]; }, obj); }",
+                                    "pm.test(\"Status is 200\", function () { pm.expect(pm.response.code === 200).to.be.true; });",
+                                    "pm.test(\"Body does not contain problemType\", function () { pm.expect(pm.response.text()).to.not.include(\"problemType\"); });",
+                                    "pm.test(\"Body does not contain NullPointerException\", function () { pm.expect(pm.response.text()).to.not.include(\"NullPointerException\"); });",
+                                    "pm.test(\"Body does not contain ORA-\", function () { pm.expect(pm.response.text()).to.not.include(\"ORA-\"); });",
+                                    "pm.test(\"output.errorInformation.isInError = false\", function () { pm.expect(String(iwsPath(json, \"output.errorInformation.isInError\"))).to.eql(\"false\"); });",
+                                    "pm.test(\"JSON has output.personId\", function () { pm.expect(iwsPath(json, \"output.personId\")).to.not.equal(undefined); });"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "SEC-09 Secondary person - ADD the same person again (negative) [writes]",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/rest/apis/cm/customers/accounts/secondaryPerson",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "rest",
+                                "apis",
+                                "cm",
+                                "customers",
+                                "accounts",
+                                "secondaryPerson"
+                            ]
+                        },
+                        "description": "SECONDARY_ALREADY_INVITED 90100/907 after SEC-08. Run SEC-08 first.\n\nIWS operation: SecondaryUser",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"input\": {\n        \"action\": \"ADD\",\n        \"accountId\": \"{{secAccountId}}\",\n        \"personData\": {\n            \"firstName\": \"{{secFirstName}}\",\n            \"lastName\": \"{{secLastName}}\",\n            \"phoneNumber\": \"{{secPhone}}\",\n            \"email\": \"{{secEmail}}\"\n        }\n    }\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "prerequest",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "if (pm.environment.get(\"isProduction\") === \"true\" && pm.environment.get(\"allowProductionWrites\") !== \"true\") {",
+                                    "    throw new Error(\"Blocked: this request writes data and the environment is production. Set allowProductionWrites=true to send it.\");",
+                                    "}"
+                                ]
+                            }
+                        },
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "var json; try { json = pm.response.json(); } catch (e) { json = undefined; }",
+                                    "function iwsPath(obj, path) { return String(path).replace(/^\\$\\.?/, \"\").split(/[.\\[\\]]+/).filter(Boolean).reduce(function (o, k) { return o == null ? undefined : o[k]; }, obj); }",
+                                    "pm.test(\"Status is 200\", function () { pm.expect(pm.response.code === 200).to.be.true; });",
+                                    "pm.test(\"Body does not contain problemType\", function () { pm.expect(pm.response.text()).to.not.include(\"problemType\"); });",
+                                    "pm.test(\"Body does not contain NullPointerException\", function () { pm.expect(pm.response.text()).to.not.include(\"NullPointerException\"); });",
+                                    "pm.test(\"Body does not contain ORA-\", function () { pm.expect(pm.response.text()).to.not.include(\"ORA-\"); });",
+                                    "pm.test(\"output.errorInformation.isInError = true\", function () { pm.expect(String(iwsPath(json, \"output.errorInformation.isInError\"))).to.eql(\"true\"); });",
+                                    "pm.test(\"Body contains already has a pending or active portal invitation\", function () { pm.expect(pm.response.text()).to.include(\"already has a pending or active portal invitation\"); });"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "SEC-10 Secondary person - ACCEPTED [writes]",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/rest/apis/cm/customers/accounts/secondaryPerson",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "rest",
+                                "apis",
+                                "cm",
+                                "customers",
+                                "accounts",
+                                "secondaryPerson"
+                            ]
+                        },
+                        "description": "The invitation from SEC-08 becomes ACCEPTED with today as the activation date.\n\nIWS operation: SecondaryUser",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"input\": {\n        \"action\": \"ACCEPTED\",\n        \"accountId\": \"{{secAccountId}}\",\n        \"personId\": \"{{secPersonId}}\"\n    }\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "prerequest",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "if (pm.environment.get(\"isProduction\") === \"true\" && pm.environment.get(\"allowProductionWrites\") !== \"true\") {",
+                                    "    throw new Error(\"Blocked: this request writes data and the environment is production. Set allowProductionWrites=true to send it.\");",
+                                    "}"
+                                ]
+                            }
+                        },
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "var json; try { json = pm.response.json(); } catch (e) { json = undefined; }",
+                                    "function iwsPath(obj, path) { return String(path).replace(/^\\$\\.?/, \"\").split(/[.\\[\\]]+/).filter(Boolean).reduce(function (o, k) { return o == null ? undefined : o[k]; }, obj); }",
+                                    "pm.test(\"Status is 200\", function () { pm.expect(pm.response.code === 200).to.be.true; });",
+                                    "pm.test(\"Body does not contain problemType\", function () { pm.expect(pm.response.text()).to.not.include(\"problemType\"); });",
+                                    "pm.test(\"Body does not contain NullPointerException\", function () { pm.expect(pm.response.text()).to.not.include(\"NullPointerException\"); });",
+                                    "pm.test(\"Body does not contain ORA-\", function () { pm.expect(pm.response.text()).to.not.include(\"ORA-\"); });",
+                                    "pm.test(\"output.errorInformation.isInError = false\", function () { pm.expect(String(iwsPath(json, \"output.errorInformation.isInError\"))).to.eql(\"false\"); });"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "SEC-11 Secondary person - ACCEPTED twice (negative) [writes]",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/rest/apis/cm/customers/accounts/secondaryPerson",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "rest",
+                                "apis",
+                                "cm",
+                                "customers",
+                                "accounts",
+                                "secondaryPerson"
+                            ]
+                        },
+                        "description": "INVITE_STATE_INVALID 90100/905 after SEC-10.\n\nIWS operation: SecondaryUser",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"input\": {\n        \"action\": \"ACCEPTED\",\n        \"accountId\": \"{{secAccountId}}\",\n        \"personId\": \"{{secPersonId}}\"\n    }\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "prerequest",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "if (pm.environment.get(\"isProduction\") === \"true\" && pm.environment.get(\"allowProductionWrites\") !== \"true\") {",
+                                    "    throw new Error(\"Blocked: this request writes data and the environment is production. Set allowProductionWrites=true to send it.\");",
+                                    "}"
+                                ]
+                            }
+                        },
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "var json; try { json = pm.response.json(); } catch (e) { json = undefined; }",
+                                    "function iwsPath(obj, path) { return String(path).replace(/^\\$\\.?/, \"\").split(/[.\\[\\]]+/).filter(Boolean).reduce(function (o, k) { return o == null ? undefined : o[k]; }, obj); }",
+                                    "pm.test(\"Status is 200\", function () { pm.expect(pm.response.code === 200).to.be.true; });",
+                                    "pm.test(\"Body does not contain problemType\", function () { pm.expect(pm.response.text()).to.not.include(\"problemType\"); });",
+                                    "pm.test(\"Body does not contain NullPointerException\", function () { pm.expect(pm.response.text()).to.not.include(\"NullPointerException\"); });",
+                                    "pm.test(\"Body does not contain ORA-\", function () { pm.expect(pm.response.text()).to.not.include(\"ORA-\"); });",
+                                    "pm.test(\"output.errorInformation.isInError = true\", function () { pm.expect(String(iwsPath(json, \"output.errorInformation.isInError\"))).to.eql(\"true\"); });",
+                                    "pm.test(\"Body contains cannot be changed to ACCEPTED\", function () { pm.expect(pm.response.text()).to.include(\"cannot be changed to ACCEPTED\"); });"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "SEC-12 Secondary person - DEACTIVATE [writes]",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{baseUrl}}/rest/apis/cm/customers/accounts/secondaryPerson",
+                            "host": [
+                                "{{baseUrl}}"
+                            ],
+                            "path": [
+                                "rest",
+                                "apis",
+                                "cm",
+                                "customers",
+                                "accounts",
+                                "secondaryPerson"
+                            ]
+                        },
+                        "description": "Ends the accepted invitation from SEC-10 and frees the slot. Run last.\n\nIWS operation: SecondaryUser",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"input\": {\n        \"action\": \"DEACTIVATE\",\n        \"accountId\": \"{{secAccountId}}\",\n        \"personId\": \"{{secPersonId}}\"\n    }\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "prerequest",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "if (pm.environment.get(\"isProduction\") === \"true\" && pm.environment.get(\"allowProductionWrites\") !== \"true\") {",
+                                    "    throw new Error(\"Blocked: this request writes data and the environment is production. Set allowProductionWrites=true to send it.\");",
+                                    "}"
+                                ]
+                            }
+                        },
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "var json; try { json = pm.response.json(); } catch (e) { json = undefined; }",
+                                    "function iwsPath(obj, path) { return String(path).replace(/^\\$\\.?/, \"\").split(/[.\\[\\]]+/).filter(Boolean).reduce(function (o, k) { return o == null ? undefined : o[k]; }, obj); }",
+                                    "pm.test(\"Status is 200\", function () { pm.expect(pm.response.code === 200).to.be.true; });",
+                                    "pm.test(\"Body does not contain problemType\", function () { pm.expect(pm.response.text()).to.not.include(\"problemType\"); });",
+                                    "pm.test(\"Body does not contain NullPointerException\", function () { pm.expect(pm.response.text()).to.not.include(\"NullPointerException\"); });",
+                                    "pm.test(\"Body does not contain ORA-\", function () { pm.expect(pm.response.text()).to.not.include(\"ORA-\"); });",
+                                    "pm.test(\"output.errorInformation.isInError = false\", function () { pm.expect(String(iwsPath(json, \"output.errorInformation.isInError\"))).to.eql(\"false\"); });"
+                                ]
+                            }
+                        }
+                    ]
                 }
             ]
         },

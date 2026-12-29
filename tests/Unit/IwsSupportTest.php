@@ -6,6 +6,7 @@ use App\Support\Iws\IwsAssertionEvaluator;
 use App\Support\Iws\IwsRequestBuilder;
 use App\Support\Iws\OpenApiImporter;
 use App\Support\Iws\PostmanExporter;
+use App\Support\Iws\PostmanImporter;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -173,5 +174,25 @@ class IwsSupportTest extends TestCase
         $this->assertSame('https://h/ouaf', $values['baseUrl']);
         $this->assertSame('', $values['password']);
         $this->assertSame('1', $values['personId']);
+    }
+
+    public function test_postman_importer_reads_back_every_assertion_type(): void
+    {
+        $assertions = [
+            ['type' => 'status', 'expected' => '200,4xx'],
+            ['type' => 'duration_max', 'expected' => '5000'],
+            ['type' => 'body_contains', 'expected' => 'Say "hi" {{name}}'],
+            ['type' => 'body_not_contains', 'expected' => 'ORA-'],
+            ['type' => 'json_path_exists', 'target' => 'output.list[0].id'],
+            ['type' => 'json_path_equals', 'target' => 'output.accountId', 'expected' => '{{accountId}}'],
+            ['type' => 'json_path_not_equals', 'target' => 'errorInformation.isInError', 'expected' => 'true'],
+            ['type' => 'header_exists', 'target' => 'Content-Type'],
+            ['type' => 'xml_contains', 'target' => 'accountId', 'expected' => '42'],
+            ['type' => 'xml_contains', 'target' => 'personId'],
+        ];
+
+        $back = array_values(array_filter(array_map([PostmanImporter::class, 'assertion'], PostmanExporter::testScript($assertions))));
+
+        $this->assertSame($assertions, $back);
     }
 }
