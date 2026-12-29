@@ -1,0 +1,2110 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta
+            name="viewport"
+            content="width=device-width, initial-scale=1, viewport-fit=cover"
+        />
+        <meta name="claude:viewport-fit-sides" content="cover" />
+        <meta name="robots" content="noindex, nofollow" />
+        <title>acctContactDetails test plan</title>
+        <meta
+            name="description"
+            content="Test plan for acctContactDetails with CmLkdAccConD v2: the contact pattern behind each test account, 18 scenarios with steps and expected responses, a response checker, run order, clean-up and the queries that find TEST accounts."
+        />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+            href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
+            rel="stylesheet"
+        />
+        <style>
+            /* VOICE work: a tester's sheet for the Carmel CCS team: which account, what to send, what must come back
+   IDEA a test matrix: each row is an account's contact pattern, each column a contact type, and the right side the three values the API must return
+   PICTURE the matrix: K / N / I marks per contact type, then mobile, alternate and email as filled or blank; a row opens its test
+   COLOUR white ground, near-black ink, teal for primary rows and filled values, amber for non-primary, grey for inactive, red only for errors
+   TYPE IBM Plex Sans + IBM Plex Mono
+   LAYOUT title and figures; the matrix full width; scenario list beside its detail; response checker; run order; queries; method */
+            :root {
+                --bg: #fff;
+                --ink: #16181b;
+                --soft: #5b6168;
+                --rule: #dfe2e6;
+                --tint: #f4f6f8;
+                --cm: #0b6e69;
+                --cm-tint: #dcefed;
+                --key: #9a5b00;
+                --key-tint: #fbecd2;
+                --bad: #b3261e;
+                --bad-tint: #fbe4e2;
+                --sans:
+                    'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI',
+                    sans-serif;
+                --mono:
+                    'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
+            }
+            @media (prefers-color-scheme: dark) {
+                :root:not([data-theme='light']) {
+                    --bg: #121416;
+                    --ink: #e8eaed;
+                    --soft: #9aa1a9;
+                    --rule: #2c3035;
+                    --tint: #1a1d20;
+                    --cm: #5cc2b9;
+                    --cm-tint: #13302e;
+                    --key: #e0a24a;
+                    --key-tint: #33260f;
+                    --bad: #f08b83;
+                    --bad-tint: #3a1a18;
+                }
+            }
+            :root[data-theme='dark'] {
+                --bg: #121416;
+                --ink: #e8eaed;
+                --soft: #9aa1a9;
+                --rule: #2c3035;
+                --tint: #1a1d20;
+                --cm: #5cc2b9;
+                --cm-tint: #13302e;
+                --key: #e0a24a;
+                --key-tint: #33260f;
+                --bad: #f08b83;
+                --bad-tint: #3a1a18;
+            }
+            * {
+                box-sizing: border-box;
+            }
+            html,
+            body {
+                background: var(--bg);
+                color: var(--ink);
+            }
+            body {
+                margin: 0;
+                font: 16px/1.55 var(--sans);
+            }
+            .wrap {
+                max-width: 1240px;
+                margin: 0 auto;
+                padding-block: 2.5rem 4rem;
+                padding-left: max(5vw, 16px, env(safe-area-inset-left, 0px));
+                padding-right: max(5vw, 16px, env(safe-area-inset-right, 0px));
+            }
+            code,
+            .mono {
+                font-family: var(--mono);
+                font-size: 0.9em;
+            }
+            code {
+                background: var(--tint);
+                padding: 0.05em 0.3em;
+                border-radius: 3px;
+                overflow-wrap: anywhere;
+            }
+            a {
+                color: var(--cm);
+            }
+            .eyebrow {
+                font: 500 13px/1.3 var(--mono);
+                color: var(--soft);
+                margin: 0 0 0.6rem;
+            }
+            .crumbs {
+                font-size: 14px;
+                margin: 0 0 0.8rem;
+            }
+            .crumbs a {
+                text-decoration: none;
+            }
+            h1 {
+                font-size: clamp(32px, 4.4vw, 46px);
+                line-height: 1.05;
+                letter-spacing: -0.02em;
+                margin: 0 0 1rem;
+                font-weight: 700;
+                max-width: 22ch;
+            }
+            h2 {
+                font-size: 26px;
+                line-height: 1.15;
+                letter-spacing: -0.01em;
+                margin: 3rem 0 0.4rem;
+            }
+            h2 small {
+                display: block;
+                font: 500 13px var(--mono);
+                color: var(--soft);
+                letter-spacing: 0;
+                margin-bottom: 0.3rem;
+            }
+            h3 {
+                font-size: 16px;
+                margin: 0 0 0.4rem;
+                line-height: 1.3;
+            }
+            p {
+                margin: 0 0 0.8rem;
+            }
+            .lede {
+                font-size: 17px;
+                max-width: 70ch;
+            }
+            .sub {
+                color: var(--soft);
+                max-width: 74ch;
+                margin-bottom: 1.1rem;
+            }
+            .figs {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(11em, 1fr));
+                gap: 1rem;
+                margin-top: 1.4rem;
+            }
+            .fig {
+                border-top: 2px solid var(--ink);
+                padding-top: 0.5rem;
+                min-width: 0;
+            }
+            .fig b {
+                display: block;
+                font-size: 28px;
+                line-height: 1.1;
+                white-space: nowrap;
+            }
+            .fig span {
+                font-size: 13px;
+                color: var(--soft);
+            }
+            .fig.key {
+                border-color: var(--key);
+            }
+            .fig.key b {
+                color: var(--key);
+            }
+            .fig.ok {
+                border-color: var(--cm);
+            }
+            .fig.ok b {
+                color: var(--cm);
+            }
+            .fig.bad {
+                border-color: var(--bad);
+            }
+            .fig.bad b {
+                color: var(--bad);
+            }
+            .panel {
+                border: 1px solid var(--rule);
+                border-radius: 6px;
+                padding: 1rem 1.1rem;
+                background: var(--bg);
+                min-width: 0;
+            }
+            button {
+                font: 500 13px var(--sans);
+                color: var(--ink);
+                background: var(--bg);
+                border: 1px solid var(--rule);
+                border-radius: 4px;
+                padding: 0.3rem 0.6rem;
+                cursor: pointer;
+            }
+            button:hover {
+                border-color: var(--cm);
+            }
+            button:focus-visible {
+                outline: 2px solid var(--cm);
+                outline-offset: 2px;
+            }
+            button[aria-pressed='true'] {
+                background: var(--cm);
+                border-color: var(--cm);
+                color: var(--bg);
+            }
+            .btns {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 0.4rem;
+                align-items: center;
+            }
+            .btns .lbl {
+                font-size: 13px;
+                color: var(--soft);
+                margin-right: 0.2rem;
+            }
+            .ct {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) auto;
+                gap: 0.3rem 0.5rem;
+                align-items: center;
+                font-size: 13.5px;
+            }
+            .ct code {
+                background: none;
+                padding: 0;
+            }
+            .ct .v {
+                grid-column: 1/-1;
+                font: 12px var(--mono);
+                color: var(--soft);
+                margin: -0.25rem 0 0.2rem;
+            }
+            .ct .src {
+                display: block;
+                font-size: 12px;
+                color: var(--soft);
+            }
+            h3.ct-h {
+                font-size: 18px;
+                margin: 1.6rem 0 0.3rem;
+            }
+            .st {
+                min-width: 6.6em;
+                text-align: center;
+            }
+            .st[data-s='prim'] {
+                background: var(--cm-tint);
+                border-color: var(--cm);
+                color: var(--cm);
+            }
+            .st[data-s='sec'] {
+                background: var(--key-tint);
+                border-color: var(--key);
+                color: var(--key);
+            }
+            .st[data-s='none'] {
+                color: var(--soft);
+            }
+            .cols {
+                display: grid;
+                gap: 0.9rem;
+            }
+            .ord h3 {
+                display: flex;
+                justify-content: space-between;
+                gap: 0.5rem;
+                align-items: baseline;
+            }
+            .ord h3 small {
+                font: 500 12px var(--mono);
+                color: var(--soft);
+            }
+            .ord ol {
+                list-style: none;
+                margin: 0;
+                padding: 0;
+                display: grid;
+                gap: 0.25rem;
+            }
+            .ord li {
+                display: grid;
+                grid-template-columns:
+                    1.4rem minmax(0, 1fr)
+                    auto auto auto auto;
+                gap: 0.3rem;
+                align-items: center;
+                font-size: 13px;
+                padding: 0.15rem 0.3rem;
+                border-radius: 4px;
+            }
+            .ord li .n {
+                font: 600 12px var(--mono);
+                color: var(--cm);
+            }
+            .ord li.off {
+                opacity: 0.45;
+            }
+            .ord li.off .n {
+                color: var(--soft);
+            }
+            .ord li.hit {
+                background: var(--cm-tint);
+            }
+            .ord li code {
+                background: none;
+                padding: 0;
+                overflow-wrap: anywhere;
+            }
+            .ord li button {
+                padding: 0.05rem 0.4rem;
+                font-size: 12px;
+                line-height: 1.3;
+            }
+            .ans {
+                display: grid;
+                gap: 0.7rem;
+            }
+            .an {
+                border: 1px solid var(--rule);
+                border-radius: 6px;
+                padding: 0.6rem 0.7rem;
+            }
+            /* tables and code */
+            .tblwrap {
+                overflow-x: auto;
+                margin-top: 0.4rem;
+            }
+            table.t {
+                border-collapse: collapse;
+                width: 100%;
+                font-size: 14px;
+            }
+            table.t th {
+                text-align: left;
+                font-weight: 600;
+                font-size: 13px;
+                color: var(--soft);
+                border-bottom: 1px solid var(--ink);
+                padding: 0.4rem 0.8rem 0.4rem 0;
+            }
+            table.t td {
+                border-bottom: 1px solid var(--rule);
+                padding: 0.45rem 0.8rem 0.45rem 0;
+                vertical-align: top;
+            }
+            td.num {
+                text-align: right;
+                font-family: var(--mono);
+                white-space: nowrap;
+                font-variant-numeric: tabular-nums;
+            }
+            .tag {
+                font: 500 11.5px var(--mono);
+                padding: 0.1em 0.45em;
+                border-radius: 3px;
+                white-space: nowrap;
+            }
+            .t-high {
+                background: var(--bad-tint);
+                color: var(--bad);
+            }
+            .t-med {
+                background: var(--key-tint);
+                color: var(--key);
+            }
+            .t-low {
+                background: var(--tint);
+                color: var(--soft);
+            }
+            .t-ok {
+                background: var(--cm-tint);
+                color: var(--cm);
+            }
+            pre {
+                margin: 0.3rem 0 0;
+                padding: 0.8rem;
+                background: var(--tint);
+                border-radius: 4px;
+                overflow-x: auto;
+                font: 13px/1.5 var(--mono);
+            }
+            .tabs {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 0.4rem;
+                margin: 0.6rem 0 0.2rem;
+            }
+            .tabs [role='tab'][aria-selected='true'] {
+                background: var(--ink);
+                color: var(--bg);
+                border-color: var(--ink);
+            }
+            .ba {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 1rem;
+            }
+            .ba > * {
+                min-width: 0;
+            }
+            .ba .label {
+                font: 500 12px var(--mono);
+                color: var(--soft);
+                margin: 0.4rem 0 0;
+            }
+            .finds {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 1rem;
+            }
+            .finds > * {
+                min-width: 0;
+            }
+            .find {
+                border: 1px solid var(--rule);
+                border-left: 3px solid var(--rule);
+                border-radius: 6px;
+                padding: 0.9rem 1rem;
+            }
+            .find.bad {
+                border-left-color: var(--bad);
+            }
+            .find.key {
+                border-left-color: var(--key);
+            }
+            .find.ok {
+                border-left-color: var(--cm);
+            }
+            .find p:last-child {
+                margin-bottom: 0;
+            }
+            .steps {
+                counter-reset: s;
+                list-style: none;
+                padding: 0;
+                margin: 0.6rem 0 0;
+                display: grid;
+                gap: 0.7rem;
+            }
+            .steps > li {
+                counter-increment: s;
+                display: grid;
+                grid-template-columns: 2rem minmax(0, 1fr);
+                gap: 0.5rem;
+            }
+            .steps > li::before {
+                content: counter(s);
+                font: 600 13px var(--mono);
+                color: var(--bg);
+                background: var(--cm);
+                border-radius: 50%;
+                width: 1.6rem;
+                height: 1.6rem;
+                display: grid;
+                place-items: center;
+            }
+            ul.m {
+                margin: 0.3rem 0 0;
+                padding-left: 1.2rem;
+            }
+            ul.m li {
+                margin-bottom: 0.3rem;
+            }
+            .mx td,
+            .mx th {
+                text-align: center;
+            }
+            .mx td:first-child,
+            .mx th:first-child,
+            .mx td.d,
+            .mx th.d {
+                text-align: left;
+            }
+            .mx th.out {
+                border-bottom-color: var(--cm);
+            }
+            .mx tr.row {
+                cursor: pointer;
+            }
+            .mx tr.row:hover td {
+                background: var(--tint);
+            }
+            .mx tr.row[aria-selected='true'] td {
+                background: var(--cm-tint);
+            }
+            .mx td.sep,
+            .mx th.sep {
+                border-left: 2px solid var(--ink);
+            }
+            .mx td.sep,
+            .mx th.sep {
+                padding-left: 0.8rem;
+            }
+            .mx td,
+            .mx th {
+                padding-right: 0.6rem;
+            }
+            .mx code {
+                white-space: nowrap;
+            }
+            .mx td.d {
+                min-width: 14em;
+            }
+            .mk {
+                display: inline-block;
+                min-width: 1.6em;
+                font: 600 12px var(--mono);
+                padding: 0.1em 0.35em;
+                border-radius: 3px;
+            }
+            .mk.K {
+                background: var(--cm);
+                color: var(--bg);
+            }
+            .mk.N {
+                background: var(--key-tint);
+                color: var(--key);
+                box-shadow: inset 0 0 0 1px var(--key);
+            }
+            .mk.I {
+                background: var(--tint);
+                color: var(--soft);
+                box-shadow: inset 0 0 0 1px var(--rule);
+            }
+            .mk.KN {
+                background: var(--cm);
+                color: var(--bg);
+                box-shadow: 0 0 0 2px var(--key);
+            }
+            .val {
+                font: 500 12.5px var(--mono);
+                white-space: nowrap;
+            }
+            .val.f {
+                color: var(--cm);
+            }
+            .val.f::before {
+                content: '● ';
+            }
+            .val.b {
+                color: var(--soft);
+            }
+            .val.b::before {
+                content: '○ ';
+            }
+            .keyline {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 0.4rem 1.2rem;
+                font-size: 13px;
+                color: var(--soft);
+                margin: 0.6rem 0 0;
+            }
+            .sc {
+                display: grid;
+                grid-template-columns: minmax(0, 19rem) minmax(0, 1fr);
+                gap: 1.2rem;
+                align-items: start;
+                margin-top: 0.8rem;
+            }
+            .list {
+                display: grid;
+                gap: 0.35rem;
+                position: sticky;
+                top: calc(env(safe-area-inset-top, 0px) + 1rem);
+            }
+            .list button {
+                display: grid;
+                grid-template-columns: 2.6rem minmax(0, 1fr);
+                gap: 0.4rem;
+                text-align: left;
+                padding: 0.45rem 0.6rem;
+                align-items: baseline;
+            }
+            .list button .i {
+                font: 600 12px var(--mono);
+                color: var(--soft);
+            }
+            .list button[aria-pressed='true'] .i {
+                color: var(--bg);
+            }
+            .list button[hidden] {
+                display: none;
+            }
+            .det h3 {
+                font-size: 20px;
+                margin-bottom: 0.2rem;
+            }
+            .det .meta {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 0.4rem;
+                margin: 0.2rem 0 0.8rem;
+            }
+            .det h4 {
+                font: 600 13px var(--sans);
+                color: var(--soft);
+                margin: 1rem 0 0.3rem;
+            }
+            .det ol {
+                margin: 0;
+                padding-left: 1.3rem;
+            }
+            .det ol li {
+                margin-bottom: 0.3rem;
+            }
+            .exp {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(9.5em, 1fr));
+                gap: 0.5rem;
+            }
+            .exp div {
+                border: 1px solid var(--rule);
+                border-radius: 4px;
+                padding: 0.4rem 0.55rem;
+                min-width: 0;
+            }
+            .exp b {
+                display: block;
+                font: 500 12px var(--mono);
+                color: var(--soft);
+            }
+            .exp span {
+                font-size: 14px;
+                overflow-wrap: anywhere;
+            }
+            .chk {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+                gap: 1rem;
+                margin-top: 0.8rem;
+            }
+            .chk > * {
+                min-width: 0;
+            }
+            textarea {
+                width: 100%;
+                min-height: 15rem;
+                font: 13px/1.5 var(--mono);
+                color: var(--ink);
+                background: var(--tint);
+                border: 1px solid var(--rule);
+                border-radius: 4px;
+                padding: 0.7rem;
+            }
+            select {
+                font: 14px var(--sans);
+                color: var(--ink);
+                background: var(--bg);
+                border: 1px solid var(--rule);
+                border-radius: 4px;
+                padding: 0.3rem 0.4rem;
+                max-width: 100%;
+            }
+            .res {
+                list-style: none;
+                margin: 0.5rem 0 0;
+                padding: 0;
+                display: grid;
+                gap: 0.35rem;
+            }
+            .res li {
+                display: grid;
+                grid-template-columns: 4.2em minmax(0, 1fr);
+                gap: 0.5rem;
+                font-size: 14px;
+                align-items: baseline;
+            }
+            .res .p {
+                font: 600 12px var(--mono);
+                border-radius: 3px;
+                padding: 0.1em 0.3em;
+                text-align: center;
+            }
+            .res .ok {
+                background: var(--cm-tint);
+                color: var(--cm);
+            }
+            .res .no {
+                background: var(--bad-tint);
+                color: var(--bad);
+            }
+            .res .na {
+                background: var(--tint);
+                color: var(--soft);
+            }
+            .sum {
+                font-weight: 600;
+                margin-top: 0.6rem;
+            }
+            .copy {
+                float: right;
+                margin: -0.2rem 0 0.3rem 0.5rem;
+            }
+            @media (max-width: 680px) {
+                .det .ba {
+                    grid-template-columns: minmax(0, 1fr);
+                }
+            }
+            @media (max-width: 600px) {
+                .mx .d {
+                    display: none;
+                }
+                .mx th {
+                    font-size: 11.5px;
+                }
+            }
+            @media (max-width: 860px) {
+                .sc,
+                .chk {
+                    grid-template-columns: minmax(0, 1fr);
+                }
+                .list {
+                    position: static;
+                    grid-template-columns: repeat(
+                        auto-fill,
+                        minmax(14rem, 1fr)
+                    );
+                }
+            }
+            @media print {
+                .list,
+                .chk,
+                .copy {
+                    display: none;
+                }
+                .sc {
+                    grid-template-columns: minmax(0, 1fr);
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <div class="wrap">
+            <p class="eyebrow">
+                CM-MyAccounts · AccountContactDetails · CmLkdAccConD v2 · Carmel
+                TEST
+            </p>
+            <nav class="crumbs">
+                <a href="/docs/cm-myaccounts-acct-contact-details"
+                    >← acctContactDetails IWS</a
+                >
+                ·
+                <a href="/docs/cm-myaccounts-acct-contact-details/tuning"
+                    >Configuration and tuning</a
+                >
+                ·
+                <a href="/docs/cm-myaccounts-acct-contact-details/bundle"
+                    >v2 bundle</a
+                >
+            </nav>
+            <h1>
+                Eighteen tests for acctContactDetails v2, each with its account,
+                steps and expected response
+            </h1>
+            <p class="lede">
+                Each data test uses an account whose main customer has one
+                contact pattern, from a primary cell phone to no contact rows at
+                all. Account and person IDs on this page are samples; the query
+                in <a href="#queries">05</a> returns a real TEST account for
+                every pattern. The same query feeds the matrix below.
+            </p>
+            <div class="figs">
+                <div class="fig ok">
+                    <b>18 tests</b
+                    ><span
+                        >9 contact patterns, 2 errors, 4 configuration and 3
+                        regression checks</span
+                    >
+                </div>
+                <div class="fig">
+                    <b>10 accounts</b
+                    ><span
+                        >one TEST account per contact pattern, found by one
+                        query</span
+                    >
+                </div>
+                <div class="fig ok">
+                    <b>0 differences</b
+                    ><span
+                        >between v1 and v2 values for the ten accounts with the
+                        bundled lists</span
+                    >
+                </div>
+                <div class="fig key">
+                    <b>1 primary phone</b
+                    ><span
+                        >per person on TEST: with Primary Only on, mobile or
+                        alternate is filled, never both</span
+                    >
+                </div>
+            </div>
+
+            <h2>
+                <small>01 · Test accounts</small>The contact rows behind each
+                test
+            </h2>
+            <p class="sub">
+                The main customer's contact rows for each test account, and the
+                three values the API returns with the bundled lists (CELLPHONE;
+                HOMEPHONE then WORKPHONE; PRIMARYEMAIL, all Primary Only). Pick
+                a row to open its test.
+            </p>
+            <div class="tblwrap">
+                <table class="t mx" id="matrix">
+                    <thead>
+                        <tr>
+                            <th>Test</th>
+                            <th class="d">Pattern</th>
+                            <th>CELL</th>
+                            <th>HOME</th>
+                            <th>WORK</th>
+                            <th>PRIM EMAIL</th>
+                            <th>SEC EMAIL</th>
+                            <th class="sep out">mobile</th>
+                            <th class="out">alternate</th>
+                            <th class="out">email</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+            <div class="keyline">
+                <span><span class="mk K">K</span> active primary</span
+                ><span><span class="mk N">N</span> active, not primary</span
+                ><span><span class="mk I">I</span> inactive</span
+                ><span
+                    ><span class="mk KN">K+N</span> one primary and others</span
+                ><span><span class="val f">filled</span></span
+                ><span><span class="val b">blank</span></span>
+            </div>
+
+            <h2>
+                <small>02 · Scenarios</small>What to send and what must come
+                back
+            </h2>
+            <p class="sub">
+                Every call is
+                <code
+                    >POST
+                    {{baseUrl}}/rest/apis/cm/customers/accounts/acctContactDetails</code
+                >
+                with <code>{"input":{"accountId":"…"}}</code>. Filter by kind,
+                then pick a test.
+            </p>
+            <div class="btns" id="grpBtns"><span class="lbl">Kind</span></div>
+            <div class="sc">
+                <div class="list" id="scList"></div>
+                <div class="panel det" id="scDet"></div>
+            </div>
+
+            <h2>
+                <small>03 · Response checker</small>Paste a response and check
+                it against the test
+            </h2>
+            <p class="sub">
+                Pick the test, paste the JSON the API returned and choose Check.
+                The checker compares which fields are filled or blank,
+                <code>isInError</code> and the error text; compare the values
+                themselves with the contact rows query in 05.
+            </p>
+            <div class="chk">
+                <div>
+                    <p>
+                        <label for="ckTest">Test</label>
+                        <select id="ckTest"></select>
+                    </p>
+                    <textarea
+                        id="ckIn"
+                        spellcheck="false"
+                        aria-label="Response JSON"
+                    ></textarea>
+                    <div class="btns" style="margin-top: 0.5rem">
+                        <button id="ckRun" type="button">Check</button
+                        ><button id="ckEx" type="button">
+                            Load sample response
+                        </button>
+                    </div>
+                </div>
+                <div class="panel" aria-live="polite">
+                    <h3 id="ckHead">Result</h3>
+                    <ul class="res" id="ckOut"></ul>
+                    <p class="sum" id="ckSum"></p>
+                </div>
+            </div>
+
+            <h2>
+                <small>04 · Run order</small>Order, configuration changes and
+                clean-up
+            </h2>
+            <p class="sub">
+                Configuration tests change <code>HTH-SCMLkdAcc</code> on TEST
+                for every caller of the API. Make one change at a time and put
+                the value back before the next test. Run the rollback test last.
+            </p>
+            <div class="tblwrap">
+                <table class="t">
+                    <thead>
+                        <tr>
+                            <th>Order</th>
+                            <th>Tests</th>
+                            <th>Before</th>
+                            <th>After</th>
+                        </tr>
+                    </thead>
+                    <tbody id="orderRows"></tbody>
+                </table>
+            </div>
+
+            <h2 id="queries">
+                <small>05 · Queries</small>Find the accounts and the values to
+                expect
+            </h2>
+            <p class="sub">
+                Read-only queries for TEST. Run the finder first, use its
+                <code>ACCT_ID</code> for each test, then the contact rows query
+                to see the values the API must return for that account.
+            </p>
+            <div class="tabs" role="tablist" id="qTabs"></div>
+            <div id="qPanel" role="tabpanel"></div>
+
+            <h2><small>Method</small>Where the expected values come from</h2>
+            <ul class="m">
+                <li>
+                    Contact patterns are counted from
+                    <code>C1_PER_CONTDET</code> for the main customer (<code
+                        >CI_ACCT_PER.MAIN_CUST_SW = 'Y'</code
+                    >) with a primary name, on TEST, 2026-12-29.
+                </li>
+                <li>
+                    Expected values for the ten accounts come from the v1 zone
+                    SQL (<code>CM-GETPERCD</code>) and the v2 zone SQL
+                    (<code>CM-GETPERCD2</code>) run with the bundled lists; both
+                    give the same mobile number, alternate number and email for
+                    all ten.
+                </li>
+                <li>
+                    Tests T12 and T13 use the v2 SQL with the configuration
+                    change of the test: the alternate number becomes the
+                    non-primary home phone, and the email becomes the secondary
+                    email.
+                </li>
+                <li>
+                    No person on TEST has more than one primary phone across
+                    CELLPHONE, HOMEPHONE and WORKPHONE, so with Primary Only on
+                    a response fills the mobile number or the alternate number.
+                    That is how v1 behaves too.
+                </li>
+                <li>
+                    Messages: <code>ACCOUNT_ID_MISSING</code> 3 / 21301,
+                    <code>NO_MAIN_PERSON</code> 90100 / 1007,
+                    <code>CONFIG_VALUE_MISSING</code> 90100 / 908, from the
+                    <code>CmLkdAccConD</code> row of
+                    <code>HTH-CustomMessages</code>.
+                </li>
+            </ul>
+        </div>
+        <script>
+            (function () {
+                var D = {
+                    tests: [
+                        {
+                            id: 'T01',
+                            group: 'data',
+                            finder: 'T01',
+                            title: 'Mobile number from the primary cell phone',
+                            pattern: 'Primary cell phone and email',
+                            rows: { CELLPHONE: 'K', PRIMARYEMAIL: 'K' },
+                            expect: {
+                                personId: 'filled',
+                                personName: 'filled',
+                                mobileNumber: 'filled',
+                                alternateNumber: 'blank',
+                                email: 'filled',
+                                isInError: 'false',
+                            },
+                            why: 'The main customer has an active primary `CELLPHONE` and `PRIMARYEMAIL` and no home or work phone. `mobileNumber` comes from `mainPerMobileTypes` row 10.',
+                            steps: [
+                                'Send `POST {{baseUrl}}/rest/apis/cm/customers/accounts/acctContactDetails` with body `{"input":{"accountId":"1000000201"}}`.',
+                                'Check `mobileNumber` is the CELLPHONE value and `email` the PRIMARYEMAIL value.',
+                                'Run the contact rows query (05) for the account: the values must match the rows marked K for each type.',
+                            ],
+                            checks: [
+                                '`alternateNumber` is blank: the person has no home or work phone.',
+                                '`personName` is the primary name of the main customer.',
+                            ],
+                            req: { input: { accountId: '1000000201' } },
+                            res: {
+                                input: { accountId: '1000000201' },
+                                output: {
+                                    personId: '5000000201',
+                                    personName: 'Sample,Alex',
+                                    mobileNumber: '(317) 555-0101',
+                                    alternateNumber: '',
+                                    email: 'alex.sample@example.com',
+                                    errorInformation: { isInError: 'false' },
+                                },
+                            },
+                        },
+                        {
+                            id: 'T02',
+                            group: 'data',
+                            finder: 'T02',
+                            title: 'Alternate number from the primary home phone',
+                            pattern: 'Primary home phone and email',
+                            rows: { HOMEPHONE: 'K', PRIMARYEMAIL: 'K' },
+                            expect: {
+                                personId: 'filled',
+                                personName: 'filled',
+                                mobileNumber: 'blank',
+                                alternateNumber: 'filled',
+                                email: 'filled',
+                                isInError: 'false',
+                            },
+                            why: 'The most common pattern on TEST. `alternateNumber` comes from `mainPerAltPhoneTypes` row 10 (HOMEPHONE).',
+                            steps: [
+                                'Send `POST {{baseUrl}}/rest/apis/cm/customers/accounts/acctContactDetails` with body `{"input":{"accountId":"1000000202"}}`.',
+                                'Check `alternateNumber` is the HOMEPHONE value and `email` the PRIMARYEMAIL value.',
+                                'Run the contact rows query (05) for the account: the values must match the rows marked K for each type.',
+                            ],
+                            checks: [
+                                '`mobileNumber` is blank: the person has no cell phone.',
+                            ],
+                            req: { input: { accountId: '1000000202' } },
+                            res: {
+                                input: { accountId: '1000000202' },
+                                output: {
+                                    personId: '5000000202',
+                                    personName: 'Sample,Blair',
+                                    mobileNumber: '',
+                                    alternateNumber: '(317) 555-0102',
+                                    email: 'blair.sample@example.com',
+                                    errorInformation: { isInError: 'false' },
+                                },
+                            },
+                        },
+                        {
+                            id: 'T03',
+                            group: 'data',
+                            finder: 'T03',
+                            title: 'Work phone when there is no home phone',
+                            pattern: 'Primary work phone, no home phone',
+                            rows: { WORKPHONE: 'K', PRIMARYEMAIL: 'K' },
+                            expect: {
+                                personId: 'filled',
+                                personName: 'filled',
+                                mobileNumber: 'blank',
+                                alternateNumber: 'filled',
+                                email: 'filled',
+                                isInError: 'false',
+                            },
+                            why: 'No HOMEPHONE row, so `mainPerAltPhoneTypes` row 20 (WORKPHONE) fills `alternateNumber`.',
+                            steps: [
+                                'Send `POST {{baseUrl}}/rest/apis/cm/customers/accounts/acctContactDetails` with body `{"input":{"accountId":"1000000203"}}`.',
+                                'Check `alternateNumber` is the WORKPHONE value.',
+                                'Run the contact rows query (05) for the account: the values must match the rows marked K for each type.',
+                            ],
+                            req: { input: { accountId: '1000000203' } },
+                            res: {
+                                input: { accountId: '1000000203' },
+                                output: {
+                                    personId: '5000000203',
+                                    personName: 'Sample,Casey',
+                                    mobileNumber: '',
+                                    alternateNumber: '(317) 555-0103',
+                                    email: 'casey.sample@example.com',
+                                    errorInformation: { isInError: 'false' },
+                                },
+                            },
+                        },
+                        {
+                            id: 'T04',
+                            group: 'data',
+                            finder: 'T04',
+                            title: 'A non-primary cell phone is not used',
+                            pattern:
+                                'Non-primary cell phone, primary home phone',
+                            rows: {
+                                CELLPHONE: 'N',
+                                HOMEPHONE: 'K',
+                                PRIMARYEMAIL: 'K',
+                            },
+                            expect: {
+                                personId: 'filled',
+                                personName: 'filled',
+                                mobileNumber: 'blank',
+                                alternateNumber: 'filled',
+                                email: 'filled',
+                                isInError: 'false',
+                            },
+                            why: 'The CELLPHONE row is active but not primary. With Primary Only on, it is skipped; the primary home phone fills `alternateNumber`.',
+                            steps: [
+                                'Send `POST {{baseUrl}}/rest/apis/cm/customers/accounts/acctContactDetails` with body `{"input":{"accountId":"1000000204"}}`.',
+                                'Check `mobileNumber` is blank and `alternateNumber` is the HOMEPHONE value.',
+                                'Run the contact rows query (05) for the account: the values must match the rows marked K for each type.',
+                            ],
+                            req: { input: { accountId: '1000000204' } },
+                            res: {
+                                input: { accountId: '1000000204' },
+                                output: {
+                                    personId: '5000000204',
+                                    personName: 'Sample,Drew',
+                                    mobileNumber: '',
+                                    alternateNumber: '(317) 555-0104',
+                                    email: 'drew.sample@example.com',
+                                    errorInformation: { isInError: 'false' },
+                                },
+                            },
+                        },
+                        {
+                            id: 'T05',
+                            group: 'data',
+                            finder: 'T05',
+                            title: 'The primary work phone is picked from several',
+                            pattern: 'One primary and two other work phones',
+                            rows: { CELLPHONE: 'N', WORKPHONE: 'K+N' },
+                            expect: {
+                                personId: 'filled',
+                                personName: 'filled',
+                                mobileNumber: 'blank',
+                                alternateNumber: 'filled',
+                                email: 'blank',
+                                isInError: 'false',
+                            },
+                            why: 'Three active WORKPHONE rows, one of them primary, and a non-primary CELLPHONE. Only the primary work phone may be returned.',
+                            steps: [
+                                'Send `POST {{baseUrl}}/rest/apis/cm/customers/accounts/acctContactDetails` with body `{"input":{"accountId":"1000000205"}}`.',
+                                'Check `alternateNumber` is the WORKPHONE row whose primary flag is `C1YS`, not one of the others.',
+                                'Run the contact rows query (05) for the account: the values must match the rows marked K for each type.',
+                            ],
+                            checks: ['`mobileNumber` and `email` are blank.'],
+                            req: { input: { accountId: '1000000205' } },
+                            res: {
+                                input: { accountId: '1000000205' },
+                                output: {
+                                    personId: '5000000205',
+                                    personName: 'Sample,Emery',
+                                    mobileNumber: '',
+                                    alternateNumber: '(317) 555-0105',
+                                    email: '',
+                                    errorInformation: { isInError: 'false' },
+                                },
+                            },
+                        },
+                        {
+                            id: 'T06',
+                            group: 'data',
+                            finder: 'T06',
+                            title: 'An inactive cell phone is not used',
+                            pattern: 'Inactive cell phone, primary home phone',
+                            rows: {
+                                CELLPHONE: 'I',
+                                HOMEPHONE: 'K',
+                                PRIMARYEMAIL: 'K',
+                            },
+                            expect: {
+                                personId: 'filled',
+                                personName: 'filled',
+                                mobileNumber: 'blank',
+                                alternateNumber: 'filled',
+                                email: 'filled',
+                                isInError: 'false',
+                            },
+                            why: 'The only CELLPHONE row is inactive (`CND_ACTINACT_FLG` is not `C1AC`), so `mobileNumber` stays blank.',
+                            steps: [
+                                'Send `POST {{baseUrl}}/rest/apis/cm/customers/accounts/acctContactDetails` with body `{"input":{"accountId":"1000000206"}}`.',
+                                'Check `mobileNumber` is blank and `alternateNumber` is the HOMEPHONE value.',
+                                'Run the contact rows query (05) for the account: the values must match the rows marked K for each type.',
+                            ],
+                            req: { input: { accountId: '1000000206' } },
+                            res: {
+                                input: { accountId: '1000000206' },
+                                output: {
+                                    personId: '5000000206',
+                                    personName: 'Sample,Finley',
+                                    mobileNumber: '',
+                                    alternateNumber: '(317) 555-0106',
+                                    email: 'finley.sample@example.com',
+                                    errorInformation: { isInError: 'false' },
+                                },
+                            },
+                        },
+                        {
+                            id: 'T07',
+                            group: 'data',
+                            finder: 'T07',
+                            title: 'A secondary email is not in the email list',
+                            pattern: 'Secondary email, no primary email',
+                            rows: { HOMEPHONE: 'K', SECONDARYEMAIL: 'K' },
+                            expect: {
+                                personId: 'filled',
+                                personName: 'filled',
+                                mobileNumber: 'blank',
+                                alternateNumber: 'filled',
+                                email: 'blank',
+                                isInError: 'false',
+                            },
+                            why: '`mainPerEmailTypes` holds only PRIMARYEMAIL, so a person with only a SECONDARYEMAIL gets a blank `email`. T13 adds SECONDARYEMAIL to the list for the same account.',
+                            steps: [
+                                'Send `POST {{baseUrl}}/rest/apis/cm/customers/accounts/acctContactDetails` with body `{"input":{"accountId":"1000000207"}}`.',
+                                'Check `email` is blank and `alternateNumber` is the HOMEPHONE value.',
+                            ],
+                            checks: [
+                                'The account has a second person: `personId` is the main customer.',
+                            ],
+                            req: { input: { accountId: '1000000207' } },
+                            res: {
+                                input: { accountId: '1000000207' },
+                                output: {
+                                    personId: '5000000207',
+                                    personName: 'Sample,Gray',
+                                    mobileNumber: '',
+                                    alternateNumber: '(317) 555-0107',
+                                    email: '',
+                                    errorInformation: { isInError: 'false' },
+                                },
+                            },
+                        },
+                        {
+                            id: 'T08',
+                            group: 'data',
+                            finder: 'T08',
+                            title: "Only the main customer's contacts are returned",
+                            pattern:
+                                'Cell phone on another person of the account',
+                            rows: { HOMEPHONE: 'K' },
+                            expect: {
+                                personId: 'filled',
+                                personName: 'filled',
+                                mobileNumber: 'blank',
+                                alternateNumber: 'filled',
+                                email: 'blank',
+                                isInError: 'false',
+                            },
+                            why: 'Another person on the account has a primary CELLPHONE; the main customer has none. The API reads the main customer only, so `mobileNumber` stays blank.',
+                            steps: [
+                                'Send `POST {{baseUrl}}/rest/apis/cm/customers/accounts/acctContactDetails` with body `{"input":{"accountId":"1000000208"}}`.',
+                                "Check `personId` is the person with `MAIN_CUST_SW = 'Y'` and `mobileNumber` is blank.",
+                            ],
+                            checks: [
+                                "The other person's cell phone does not appear anywhere in the response.",
+                            ],
+                            req: { input: { accountId: '1000000208' } },
+                            res: {
+                                input: { accountId: '1000000208' },
+                                output: {
+                                    personId: '5000000208',
+                                    personName: 'Sample,Harper',
+                                    mobileNumber: '',
+                                    alternateNumber: '(317) 555-0108',
+                                    email: '',
+                                    errorInformation: { isInError: 'false' },
+                                },
+                            },
+                        },
+                        {
+                            id: 'T09',
+                            group: 'data',
+                            finder: 'T09',
+                            title: 'No contact rows',
+                            pattern: 'No contact rows',
+                            rows: {},
+                            expect: {
+                                personId: 'filled',
+                                personName: 'filled',
+                                mobileNumber: 'blank',
+                                alternateNumber: 'blank',
+                                email: 'blank',
+                                isInError: 'false',
+                            },
+                            why: 'The main customer has no contact rows at all. The call succeeds with the name and three blank values; it is not an error.',
+                            steps: [
+                                'Send `POST {{baseUrl}}/rest/apis/cm/customers/accounts/acctContactDetails` with body `{"input":{"accountId":"1000000209"}}`.',
+                                'Check `personId` and `personName` are filled, the three values blank and `isInError` is `false`.',
+                            ],
+                            req: { input: { accountId: '1000000209' } },
+                            res: {
+                                input: { accountId: '1000000209' },
+                                output: {
+                                    personId: '5000000209',
+                                    personName: 'Sample,Indy',
+                                    mobileNumber: '',
+                                    alternateNumber: '',
+                                    email: '',
+                                    errorInformation: { isInError: 'false' },
+                                },
+                            },
+                        },
+                        {
+                            id: 'T10',
+                            group: 'error',
+                            title: 'Blank account ID',
+                            expect: {
+                                isInError: 'true',
+                                errorMessage: 'contains “Account ID”',
+                            },
+                            contains: 'Account ID',
+                            why: 'Step 10 stops when `accountId` is blank and returns `ACCOUNT_ID_MISSING` (3 / 21301).',
+                            steps: [
+                                'Send the request with `{"input":{"accountId":""}}`.',
+                                'Send it again with `{"input":{}}`.',
+                                'Check both return `isInError` `true` with the 3 / 21301 text.',
+                            ],
+                            checks: ['No contact fields are returned.'],
+                            req: { input: { accountId: '' } },
+                            res: {
+                                input: { accountId: '' },
+                                output: {
+                                    errorInformation: {
+                                        isInError: 'true',
+                                        errorMessage: 'Account ID is missing.',
+                                    },
+                                },
+                            },
+                        },
+                        {
+                            id: 'T11',
+                            group: 'error',
+                            title: 'Account ID not on file',
+                            expect: {
+                                isInError: 'true',
+                                errorMessage: 'contains “No Main Person”',
+                            },
+                            contains: 'No Main Person',
+                            why: 'An account ID that does not exist has no main customer: `CM-GetPerCDtl2` returns no row and step 20 returns `NO_MAIN_PERSON` (90100 / 1007) with the account ID.',
+                            setup: [
+                                'Pick an ID that is not in `CI_ACCT` (check with `SELECT COUNT(*) FROM CI_ACCT WHERE ACCT_ID = :ACCT_ID`).',
+                            ],
+                            steps: [
+                                'Send `POST {{baseUrl}}/rest/apis/cm/customers/accounts/acctContactDetails` with body `{"input":{"accountId":"1000000299"}}`.',
+                                'Check the message names the account ID that was sent.',
+                            ],
+                            req: { input: { accountId: '1000000299' } },
+                            res: {
+                                input: { accountId: '1000000299' },
+                                output: {
+                                    errorInformation: {
+                                        isInError: 'true',
+                                        errorMessage:
+                                            'No Main Person 1000000299.',
+                                    },
+                                },
+                            },
+                        },
+                        {
+                            id: 'T12',
+                            group: 'config',
+                            finder: 'T12',
+                            title: 'Primary Only off for the alternate number',
+                            pattern:
+                                'Primary cell phone, non-primary home phone',
+                            rows: {
+                                CELLPHONE: 'K',
+                                HOMEPHONE: 'N',
+                                PRIMARYEMAIL: 'K',
+                            },
+                            base: {
+                                personId: 'filled',
+                                personName: 'filled',
+                                mobileNumber: 'filled',
+                                alternateNumber: 'blank',
+                                email: 'filled',
+                                isInError: 'false',
+                            },
+                            expect: {
+                                personId: 'filled',
+                                personName: 'filled',
+                                mobileNumber: 'filled',
+                                alternateNumber: 'filled',
+                                email: 'filled',
+                                isInError: 'false',
+                            },
+                            why: 'With the bundled lists this account returns the cell phone and no alternate number. Turning Primary Only off on `mainPerAltPhoneTypes` lets the non-primary home phone fill `alternateNumber`.',
+                            setup: [
+                                'Call the API for the account and note the response: `alternateNumber` is blank.',
+                                'Open master configuration `HTH-SCMLkdAcc`, Edit, Person Contact Types.',
+                                'In Main Person Alternate Number Contact Types, clear Primary Only on rows 10 and 20. Save.',
+                            ],
+                            steps: [
+                                'Send `POST {{baseUrl}}/rest/apis/cm/customers/accounts/acctContactDetails` with body `{"input":{"accountId":"1000000212"}}`.',
+                                'Check `alternateNumber` is now the non-primary HOMEPHONE value and `mobileNumber` is unchanged.',
+                            ],
+                            after: [
+                                'Set Primary Only back on for rows 10 and 20 and save.',
+                                'Call again: `alternateNumber` is blank.',
+                            ],
+                            req: { input: { accountId: '1000000212' } },
+                            res: {
+                                input: { accountId: '1000000212' },
+                                output: {
+                                    personId: '5000000212',
+                                    personName: 'Sample,Jordan',
+                                    mobileNumber: '(317) 555-0112',
+                                    alternateNumber: '(317) 555-0113',
+                                    email: 'jordan.sample@example.com',
+                                    errorInformation: { isInError: 'false' },
+                                },
+                            },
+                        },
+                        {
+                            id: 'T13',
+                            group: 'config',
+                            finder: 'T07',
+                            title: 'A second email type in the email list',
+                            expect: {
+                                personId: 'filled',
+                                personName: 'filled',
+                                mobileNumber: 'blank',
+                                alternateNumber: 'filled',
+                                email: 'filled',
+                                isInError: 'false',
+                            },
+                            why: 'Adding SECONDARYEMAIL as row 20 of `mainPerEmailTypes` fills `email` for the T07 account, and leaves accounts with a PRIMARYEMAIL unchanged because row 10 comes first.',
+                            setup: [
+                                'In `HTH-SCMLkdAcc`, Person Contact Types, Main Person Email Contact Types, add a row: Sequence 20, Contact Type SECONDARYEMAIL, Primary Only on. Save.',
+                            ],
+                            steps: [
+                                'Send `POST {{baseUrl}}/rest/apis/cm/customers/accounts/acctContactDetails` with body `{"input":{"accountId":"1000000207"}}`. (the T07 account)',
+                                'Check `email` is now the SECONDARYEMAIL value.',
+                                'Call the T02 account: `email` is still its PRIMARYEMAIL value.',
+                            ],
+                            after: [
+                                'Remove the SECONDARYEMAIL row and save.',
+                                'Call the T07 account again: `email` is blank.',
+                            ],
+                            req: { input: { accountId: '1000000207' } },
+                            res: {
+                                input: { accountId: '1000000207' },
+                                output: {
+                                    personId: '5000000207',
+                                    personName: 'Sample,Gray',
+                                    mobileNumber: '',
+                                    alternateNumber: '(317) 555-0107',
+                                    email: 'gray.sample@example.com',
+                                    errorInformation: { isInError: 'false' },
+                                },
+                            },
+                        },
+                        {
+                            id: 'T14',
+                            group: 'config',
+                            title: 'A contact type list without rows',
+                            expect: {
+                                isInError: 'true',
+                                errorMessage: 'contains “mainPerEmailTypes”',
+                            },
+                            contains: 'mainPerEmailTypes',
+                            why: 'Step 10 checks that each of the three lists has a row with a contact type. An empty list returns `CONFIG_VALUE_MISSING` (90100 / 908) naming the list.',
+                            setup: [
+                                'Run this test when no one else is calling the API on TEST: every account returns the error while the list is empty.',
+                                'In `HTH-SCMLkdAcc`, remove the PRIMARYEMAIL row from Main Person Email Contact Types. Save.',
+                            ],
+                            steps: [
+                                'Send `POST {{baseUrl}}/rest/apis/cm/customers/accounts/acctContactDetails` with body `{"input":{"accountId":"1000000202"}}`. (the T02 account)',
+                                'Check `isInError` is `true` and the message names `mainPerEmailTypes` and `HTH-SCMLkdAcc`.',
+                            ],
+                            after: [
+                                'Add the row back: Sequence 10, Contact Type PRIMARYEMAIL, Primary Only on. Save.',
+                                'Call the T02 account: the normal response is back.',
+                                'Run the configuration check query (05): no rows.',
+                            ],
+                            req: { input: { accountId: '1000000202' } },
+                            res: {
+                                input: { accountId: '1000000202' },
+                                output: {
+                                    errorInformation: {
+                                        isInError: 'true',
+                                        errorMessage:
+                                            'mainPerEmailTypes is not set in master configuration HTH-SCMLkdAcc.',
+                                    },
+                                },
+                            },
+                        },
+                        {
+                            id: 'T15',
+                            group: 'config',
+                            title: "The dropdowns offer only types with the list's routing",
+                            expect: {},
+                            why: "Each list's Contact Type dropdown calls `CM-RETCNTTYP` with the routing of the list, so a phone list cannot take an email type.",
+                            steps: [
+                                'Open `HTH-SCMLkdAcc`, Edit, Person Contact Types.',
+                                'Open the Contact Type dropdown in Main Person Mobile Number Contact Types and in Main Person Alternate Number Contact Types: CELLPHONE, HOMEPHONE and WORKPHONE only.',
+                                'Open it in Main Person Email Contact Types: PRIMARYEMAIL and SECONDARYEMAIL only.',
+                                'Close without saving. Run the configuration check query (05): no rows.',
+                            ],
+                        },
+                        {
+                            id: 'T16',
+                            group: 'regr',
+                            title: 'Same values as v1 for every data test',
+                            expect: {},
+                            why: 'v1 (`CM-GetPerContDtl`, zone `CM-GETPERCD`) stays on TEST for its other callers. For each data test account, its SQL must give the same three values as the v2 response.',
+                            steps: [
+                                'For each account of T01 to T09, run the v1 values query (05) with the account ID.',
+                                'Call the API for the same account.',
+                                'Check `mobileNumber`, `alternateNumber` and `email` equal `CELL_PHONE`, `ALTERNATE_PHONE` and `EMAIL`, and `personId` and `personName` equal `PER_ID` and `ENTITY_NAME`.',
+                            ],
+                            checks: [
+                                'v2 adds `errorInformation` with `isInError` `false` to a successful response; v1 had no `errorInformation`.',
+                            ],
+                        },
+                        {
+                            id: 'T17',
+                            group: 'regr',
+                            title: 'The v1 zone and business service are unchanged',
+                            expect: {},
+                            why: 'v2 adds `CM-GETPERCD2` and `CM-GetPerCDtl2` beside v1 and changes nothing of `CM-GETPERCD` or `CM-GetPerContDtl`.',
+                            steps: [
+                                'Run the zones query (05).',
+                                'Check `CM-GETPERCD` still has its contact types in the SQL and `CM-GETPERCD2` reads `HTH-SCMLkdAcc`.',
+                                'Open business service `CM-GetPerContDtl`: zone `CM-GETPERCD`, output with `primaryPhoneType`.',
+                            ],
+                        },
+                        {
+                            id: 'T18',
+                            group: 'regr',
+                            title: 'Rollback returns v1 responses',
+                            expect: { personId: 'filled', isInError: 'absent' },
+                            why: 'The rollback bundle restores the script, `HTH-CustomMessages`, `HTH-SCMLkdAcc` data and its business object as they were. The response is v1 again.',
+                            setup: [
+                                'Run all other tests first.',
+                                'Import `CmLkdAccConD-rollback.bundle.xml` (see the v2 bundle page).',
+                            ],
+                            steps: [
+                                'Send `POST {{baseUrl}}/rest/apis/cm/customers/accounts/acctContactDetails` with body `{"input":{"accountId":"1000000202"}}`. (the T02 account)',
+                                'Check the response has the five contact fields and no `errorInformation`.',
+                                'Check `HTH-SCMLkdAcc` has no contact type lists and `HTH-CustomMessages` has no `CmLkdAccConD` row.',
+                            ],
+                            after: [
+                                'Import `CmLkdAccConD-v2.bundle.xml` again to return to v2.',
+                            ],
+                            req: { input: { accountId: '1000000202' } },
+                            res: {
+                                input: { accountId: '1000000202' },
+                                output: {
+                                    personId: '5000000202',
+                                    personName: 'Sample,Blair',
+                                    mobileNumber: '',
+                                    alternateNumber: '(317) 555-0102',
+                                    email: 'blair.sample@example.com',
+                                },
+                            },
+                        },
+                    ],
+                    order: [
+                        [
+                            'T15, T17',
+                            'v2 bundle imported; configuration check query returns no rows',
+                            'Nothing to restore',
+                        ],
+                        [
+                            'T01 to T09, T16',
+                            'Run the finder query (05) and note an account per test',
+                            'Nothing to restore',
+                        ],
+                        [
+                            'T10, T11',
+                            'Pick an account ID that is not on file for T11',
+                            'Nothing to restore',
+                        ],
+                        [
+                            'T12',
+                            'Note the response of the T12 account',
+                            'Primary Only back on for alternate rows 10 and 20',
+                        ],
+                        [
+                            'T13',
+                            'T07 account returns a blank `email`',
+                            'SECONDARYEMAIL row removed',
+                        ],
+                        [
+                            'T14',
+                            'No one else calling the API on TEST',
+                            'PRIMARYEMAIL row 10 back; check query returns no rows',
+                        ],
+                        [
+                            'T18',
+                            'Every other test run',
+                            'v2 bundle imported again',
+                        ],
+                    ],
+                    queries: [
+                        {
+                            name: 'Find test accounts',
+                            note: 'One account per test, with the number of accounts that fit. Use `ACCT_ID` in the matching test.',
+                            sql: "-- acctContactDetails (CmLkdAccConD v2): one account per test scenario, read-only.\n-- K = active primary, N = active non-primary, I = inactive. Main customer only.\nWITH F AS (\n  SELECT C.PER_ID,\n    SUM(CASE WHEN TRIM(C.COMM_RTE_TYPE_CD) = 'CELLPHONE'      AND C.CND_ACTINACT_FLG = 'C1AC' AND C.CND_PRIMARY_FLG = 'C1YS' THEN 1 ELSE 0 END) CK,\n    SUM(CASE WHEN TRIM(C.COMM_RTE_TYPE_CD) = 'CELLPHONE'      AND C.CND_ACTINACT_FLG = 'C1AC' AND C.CND_PRIMARY_FLG \u003c> 'C1YS' THEN 1 ELSE 0 END) CN,\n    SUM(CASE WHEN TRIM(C.COMM_RTE_TYPE_CD) = 'CELLPHONE'      AND C.CND_ACTINACT_FLG \u003c> 'C1AC' THEN 1 ELSE 0 END) CI,\n    SUM(CASE WHEN TRIM(C.COMM_RTE_TYPE_CD) = 'HOMEPHONE'      AND C.CND_ACTINACT_FLG = 'C1AC' AND C.CND_PRIMARY_FLG = 'C1YS' THEN 1 ELSE 0 END) HK,\n    SUM(CASE WHEN TRIM(C.COMM_RTE_TYPE_CD) = 'HOMEPHONE'      AND C.CND_ACTINACT_FLG = 'C1AC' AND C.CND_PRIMARY_FLG \u003c> 'C1YS' THEN 1 ELSE 0 END) HN,\n    SUM(CASE WHEN TRIM(C.COMM_RTE_TYPE_CD) = 'WORKPHONE'      AND C.CND_ACTINACT_FLG = 'C1AC' AND C.CND_PRIMARY_FLG = 'C1YS' THEN 1 ELSE 0 END) WK,\n    SUM(CASE WHEN TRIM(C.COMM_RTE_TYPE_CD) = 'WORKPHONE'      AND C.CND_ACTINACT_FLG = 'C1AC' AND C.CND_PRIMARY_FLG \u003c> 'C1YS' THEN 1 ELSE 0 END) WN,\n    SUM(CASE WHEN TRIM(C.COMM_RTE_TYPE_CD) = 'PRIMARYEMAIL'   AND C.CND_ACTINACT_FLG = 'C1AC' AND C.CND_PRIMARY_FLG = 'C1YS' THEN 1 ELSE 0 END) EK,\n    SUM(CASE WHEN TRIM(C.COMM_RTE_TYPE_CD) = 'PRIMARYEMAIL'   AND C.CND_ACTINACT_FLG = 'C1AC' AND C.CND_PRIMARY_FLG \u003c> 'C1YS' THEN 1 ELSE 0 END) EN,\n    SUM(CASE WHEN TRIM(C.COMM_RTE_TYPE_CD) = 'SECONDARYEMAIL' AND C.CND_ACTINACT_FLG = 'C1AC' AND C.CND_PRIMARY_FLG = 'C1YS' THEN 1 ELSE 0 END) SK,\n    COUNT(*) N\n  FROM C1_PER_CONTDET C\n  GROUP BY C.PER_ID),\nA AS (\n  SELECT AP.ACCT_ID,\n    NVL(F.CK,0) CK, NVL(F.CN,0) CN, NVL(F.CI,0) CI, NVL(F.HK,0) HK, NVL(F.HN,0) HN, NVL(F.WK,0) WK, NVL(F.WN,0) WN,\n    NVL(F.EK,0) EK, NVL(F.EN,0) EN, NVL(F.SK,0) SK, NVL(F.N,0) N,\n    (SELECT COUNT(*) FROM CI_ACCT_PER X WHERE X.ACCT_ID = AP.ACCT_ID) NPER,\n    (SELECT COUNT(*) FROM CI_ACCT_PER O JOIN C1_PER_CONTDET C ON C.PER_ID = O.PER_ID\n      WHERE O.ACCT_ID = AP.ACCT_ID AND O.MAIN_CUST_SW \u003c> 'Y' AND TRIM(C.COMM_RTE_TYPE_CD) = 'CELLPHONE'\n        AND C.CND_ACTINACT_FLG = 'C1AC' AND C.CND_PRIMARY_FLG = 'C1YS') OTHER_CK\n  FROM CI_ACCT_PER AP\n  LEFT JOIN F ON F.PER_ID = AP.PER_ID\n  WHERE AP.MAIN_CUST_SW = 'Y'\n    AND EXISTS (SELECT 1 FROM CI_PER_NAME PN WHERE PN.PER_ID = AP.PER_ID AND PN.PRIM_NAME_SW = 'Y'))\nSELECT 'T01' TEST, 'Primary cell phone and email' DATA, COUNT(*) ACCOUNTS, MIN(ACCT_ID) ACCT_ID FROM A\n WHERE CK = 1 AND CN = 0 AND HK + HN + WK + WN = 0 AND EK = 1 AND NPER = 1\nUNION ALL SELECT 'T02', 'Primary home phone and email', COUNT(*), MIN(ACCT_ID) FROM A\n WHERE HK = 1 AND HN = 0 AND CK + CN + WK + WN = 0 AND EK = 1 AND NPER = 1\nUNION ALL SELECT 'T03', 'Primary work phone, no home phone', COUNT(*), MIN(ACCT_ID) FROM A\n WHERE WK = 1 AND WN = 0 AND HK + HN + CK + CN = 0 AND EK = 1 AND NPER = 1\nUNION ALL SELECT 'T04', 'Non-primary cell phone, primary home phone', COUNT(*), MIN(ACCT_ID) FROM A\n WHERE CK = 0 AND CN >= 1 AND HK = 1 AND EK = 1 AND NPER = 1\nUNION ALL SELECT 'T05', 'Several work phones, one primary', COUNT(*), MIN(ACCT_ID) FROM A\n WHERE WK = 1 AND WN >= 1 AND HK + HN = 0 AND CK = 0\nUNION ALL SELECT 'T06', 'Inactive cell phone only', COUNT(*), MIN(ACCT_ID) FROM A\n WHERE CI >= 1 AND CK + CN = 0\nUNION ALL SELECT 'T07', 'Secondary email, no primary email', COUNT(*), MIN(ACCT_ID) FROM A\n WHERE SK >= 1 AND EK + EN = 0\nUNION ALL SELECT 'T08', 'Cell phone on another person of the account', COUNT(*), MIN(ACCT_ID) FROM A\n WHERE CK + CN = 0 AND OTHER_CK >= 1\nUNION ALL SELECT 'T09', 'No contact rows', COUNT(*), MIN(ACCT_ID) FROM A\n WHERE N = 0\nUNION ALL SELECT 'T12', 'Primary cell phone, non-primary home phone', COUNT(*), MIN(ACCT_ID) FROM A\n WHERE CK = 1 AND HK = 0 AND HN >= 1 AND EK = 1",
+                        },
+                        {
+                            name: 'Contact rows',
+                            note: "The main customer's contact rows for one account. The API returns, per list, the first active row of the listed types, primary first.",
+                            sql: "SELECT TRIM(C.COMM_RTE_TYPE_CD) AS CONTACT_TYPE, C.CONTACT_VALUE,\n       C.CND_PRIMARY_FLG, C.CND_ACTINACT_FLG, C.C1_CONTACT_ID, AP.PER_ID\n  FROM CI_ACCT_PER AP\n  JOIN C1_PER_CONTDET C ON C.PER_ID = AP.PER_ID\n WHERE AP.MAIN_CUST_SW = 'Y'\n   AND AP.ACCT_ID = :ACCT_ID\n ORDER BY 1, 4, 3 DESC, 5",
+                        },
+                        {
+                            name: 'v1 values',
+                            note: 'The v1 zone SQL (`CM-GETPERCD`) for one account, for T16.',
+                            sql: "SELECT\n    AP.ACCT_ID,\n    PN.PER_ID,\n    PN.ENTITY_NAME,\n    NVL(IPP.CONTACT_VALUE,\n        NVL(WTGCP.CONTACT_VALUE,\n            NVL(A.CONTACT_VALUE,\n                NVL(X.CONTACT_VALUE,\n                    PC.CONTACT_VALUE)))) AS CELL_PHONE,\n    NVL(WTGHP.CONTACT_VALUE,\n        NVL(PH.CONTACT_VALUE,\n            NVL(WTGWP.CONTACT_VALUE,\n                PA.CONTACT_VALUE))) AS ALTERNATE_PHONE,\n    NVL(IPE.CONTACT_VALUE,\n        NVL(WTGPE.CONTACT_VALUE,\n            NVL(PE.CONTACT_VALUE,\n                NVL(WTGSE.CONTACT_VALUE,\n                    NVL(PB.CONTACT_VALUE,\n                        PW.CONTACT_VALUE))))) AS EMAIL,\n    NVL(A.COMM_RTE_TYPE_CD,\n        NVL(X.COMM_RTE_TYPE_CD,\n            NVL(PC.COMM_RTE_TYPE_CD,\n                NVL(WTGCP.COMM_RTE_TYPE_CD,\n                  NVL(PH.COMM_RTE_TYPE_CD,\n                      NVL(WTGHP.COMM_RTE_TYPE_CD,\n                          NVL(PA.COMM_RTE_TYPE_CD,\n                              NVL(WTGWP.COMM_RTE_TYPE_CD,\n                                IPP.COMM_RTE_TYPE_CD)))))))) AS PRIM_PHONE_TYPE\nFROM CI_ACCT_PER AP\nJOIN CI_PER_NAME PN ON PN.PER_ID = AP.PER_ID\nLEFT JOIN C1_PER_CONTDET A ON A.PER_ID = PN.PER_ID AND A.COMM_RTE_TYPE_CD = 'PRIMARYPHONE' AND A.CND_PRIMARY_FLG = 'C1YS' AND A.CND_ACTINACT_FLG = 'C1AC'\nLEFT JOIN C1_PER_CONTDET X ON X.PER_ID = PN.PER_ID AND X.COMM_RTE_TYPE_CD = 'PORTALPHONE' AND X.CND_PRIMARY_FLG = 'C1YS' AND X.CND_ACTINACT_FLG = 'C1AC'\nLEFT JOIN C1_PER_CONTDET PC ON PC.PER_ID = PN.PER_ID AND PC.COMM_RTE_TYPE_CD = 'CELLPHONE' AND PC.CND_PRIMARY_FLG = 'C1YS' AND PC.CND_ACTINACT_FLG = 'C1AC'\nLEFT JOIN C1_PER_CONTDET WTGCP ON WTGCP.PER_ID = PN.PER_ID AND WTGCP.COMM_RTE_TYPE_CD = 'WTGCELLPHONE' AND WTGCP.CND_PRIMARY_FLG = 'C1YS' AND WTGCP.CND_ACTINACT_FLG = 'C1AC'\nLEFT JOIN C1_PER_CONTDET PH ON PH.PER_ID = PN.PER_ID AND PH.COMM_RTE_TYPE_CD = 'HOMEPHONE' AND PH.CND_PRIMARY_FLG = 'C1YS' AND PH.CND_ACTINACT_FLG = 'C1AC'\nLEFT JOIN C1_PER_CONTDET WTGHP ON WTGHP.PER_ID = PN.PER_ID AND WTGHP.COMM_RTE_TYPE_CD = 'WTGHOMEPHONE' AND WTGHP.CND_PRIMARY_FLG = 'C1YS' AND WTGHP.CND_ACTINACT_FLG = 'C1AC'\nLEFT JOIN C1_PER_CONTDET PA ON PA.PER_ID = PN.PER_ID AND PA.COMM_RTE_TYPE_CD = 'WORKPHONE' AND PA.CND_PRIMARY_FLG = 'C1YS' AND PA.CND_ACTINACT_FLG = 'C1AC'\nLEFT JOIN C1_PER_CONTDET WTGWP ON WTGWP.PER_ID = PN.PER_ID AND WTGWP.COMM_RTE_TYPE_CD = 'WTGWORKPHONE' AND WTGWP.CND_PRIMARY_FLG = 'C1YS' AND WTGWP.CND_ACTINACT_FLG = 'C1AC'\nLEFT JOIN C1_PER_CONTDET PE ON PE.PER_ID = PN.PER_ID AND PE.COMM_RTE_TYPE_CD = 'PRIMARYEMAIL' AND PE.CND_PRIMARY_FLG = 'C1YS' AND PE.CND_ACTINACT_FLG = 'C1AC'\nLEFT JOIN C1_PER_CONTDET WTGPE ON WTGPE.PER_ID = PN.PER_ID AND WTGPE.COMM_RTE_TYPE_CD = 'WTGPRIMEMAIL' AND WTGPE.CND_PRIMARY_FLG = 'C1YS' AND WTGPE.CND_ACTINACT_FLG = 'C1AC'\nLEFT JOIN C1_PER_CONTDET WTGSE ON WTGSE.PER_ID = PN.PER_ID AND WTGSE.COMM_RTE_TYPE_CD = 'WTGSECEMAIL' AND WTGSE.CND_PRIMARY_FLG = 'C1YS' AND WTGSE.CND_ACTINACT_FLG = 'C1AC'\nLEFT JOIN C1_PER_CONTDET PB ON PB.PER_ID = PN.PER_ID AND PB.COMM_RTE_TYPE_CD = 'PERSONAL EMAIL' AND PB.CND_PRIMARY_FLG = 'C1YS' AND PB.CND_ACTINACT_FLG = 'C1AC'\nLEFT JOIN C1_PER_CONTDET PW ON PW.PER_ID = PN.PER_ID AND PW.COMM_RTE_TYPE_CD = 'WORK EMAIL' AND PW.CND_PRIMARY_FLG = 'C1YS' AND PW.CND_ACTINACT_FLG = 'C1AC'\nLEFT JOIN C1_PER_CONTDET IPP ON IPP.PER_ID = PN.PER_ID AND IPP.COMM_RTE_TYPE_CD = 'IPUPRIMPHONE' AND IPP.CND_PRIMARY_FLG = 'C1YS' AND IPP.CND_ACTINACT_FLG = 'C1AC'\nLEFT JOIN C1_PER_CONTDET IPE ON IPE.PER_ID = PN.PER_ID AND IPE.COMM_RTE_TYPE_CD = 'IPUPRIMEMAIL' AND IPE.CND_PRIMARY_FLG = 'C1YS' AND IPE.CND_ACTINACT_FLG = 'C1AC'\nWHERE AP.MAIN_CUST_SW = 'Y'\n  AND AP.ACCT_ID = :ACCT_ID",
+                        },
+                        {
+                            name: 'Configuration check',
+                            note: 'Rows of the three lists that the zone will not use. No rows back means every row is in use.',
+                            sql: "-- Read-only. Lists the HTH-SCMLkdAcc personContactTypes rows the zone will not use:\n-- a contact type that is not configured, or one whose routing does not fit the list\n-- (PHONE for mainPerMobileTypes / mainPerAltPhoneTypes, EMAIL for mainPerEmailTypes).\n-- No rows back means every row is in use.\nSELECT X.LST, X.SEQ, X.CTYPE,\n       CASE WHEN T.COMM_RTE_TYPE_CD IS NULL THEN 'Not a configured contact type'\n            ELSE 'Routing is ' || TRIM(T.COMM_RTE_METH_FLG) || ', list needs '\n                 || CASE X.LST WHEN 'mainPerEmailTypes' THEN 'EMAIL' ELSE 'PHONE' END END AS PROBLEM\n  FROM F1_MST_CONFIG M,\n       XMLTABLE('/r/personContactTypes/*[self::mainPerMobileTypes or self::mainPerAltPhoneTypes or self::mainPerEmailTypes]'\n                PASSING XMLTYPE('\u003cr>' || M.MST_CONFIG_DATA || '\u003c/r>')\n                COLUMNS LST   VARCHAR2(30) PATH 'local-name()',\n                        SEQ   NUMBER       PATH 'sequence',\n                        CTYPE VARCHAR2(30) PATH 'normalize-space(contactType)') X\n  LEFT JOIN C1_COMM_RTE_TYPE T ON TRIM(T.COMM_RTE_TYPE_CD) = X.CTYPE\n WHERE TRIM(M.BUS_OBJ_CD) = 'HTH-SCMLkdAcc'\n   AND (T.COMM_RTE_TYPE_CD IS NULL\n        OR TRIM(T.COMM_RTE_METH_FLG) \u003c> CASE X.LST WHEN 'mainPerEmailTypes' THEN 'EMAIL' ELSE 'PHONE' END)\n ORDER BY X.LST, X.SEQ",
+                        },
+                        {
+                            name: 'Zones',
+                            note: 'Which SQL each zone runs, for T17.',
+                            sql: "SELECT TRIM(Z.ZONE_CD) AS ZONE_CD,\n       CASE WHEN DBMS_LOB.INSTR(Z.ZONE_PARM_VAL, 'F1_MST_CONFIG') > 0\n            THEN 'reads HTH-SCMLkdAcc' ELSE 'contact types in the SQL' END AS SOURCE\n  FROM CI_ZONE_PRM Z\n WHERE TRIM(Z.ZONE_CD) IN ('CM-GETPERCD', 'CM-GETPERCD2')\n   AND TRIM(Z.ZONE_HDL_PRM_NAME) = 'ASQL'",
+                        },
+                    ],
+                };
+                function el(t, a, x) {
+                    var e = document.createElement(t);
+                    if (a)
+                        Object.keys(a).forEach(function (k) {
+                            e.setAttribute(k, a[k]);
+                        });
+                    if (x != null) e.textContent = x;
+                    return e;
+                }
+                function rich(t, s) {
+                    var e = el(t);
+                    String(s)
+                        .split('`')
+                        .forEach(function (p, i) {
+                            e.appendChild(
+                                i % 2
+                                    ? el('code', null, p)
+                                    : document.createTextNode(p),
+                            );
+                        });
+                    return e;
+                }
+                var GRP = {
+                    all: 'All',
+                    data: 'Contact data',
+                    error: 'Errors',
+                    config: 'Configuration',
+                    regr: 'Regression',
+                };
+                var TAG = {
+                    data: 't-ok',
+                    error: 't-high',
+                    config: 't-med',
+                    regr: 't-low',
+                };
+                var state = { g: 'all', i: 0 };
+                var byId = {};
+                D.tests.forEach(function (t, i) {
+                    byId[t.id] = i;
+                });
+                var TYPES = [
+                    'CELLPHONE',
+                    'HOMEPHONE',
+                    'WORKPHONE',
+                    'PRIMARYEMAIL',
+                    'SECONDARYEMAIL',
+                ];
+                var FIELD = {
+                    mobileNumber: 'mobileNumber',
+                    alternateNumber: 'alternateNumber',
+                    email: 'email',
+                };
+
+                // 01 matrix
+                var mb = document.querySelector('#matrix tbody');
+                D.tests
+                    .filter(function (t) {
+                        return t.rows;
+                    })
+                    .forEach(function (t) {
+                        var tr = el('tr', {
+                            class: 'row',
+                            tabindex: '0',
+                            'data-id': t.id,
+                            'aria-selected': 'false',
+                        });
+                        var c = el('td');
+                        c.appendChild(el('code', null, t.id));
+                        tr.appendChild(c);
+                        tr.appendChild(el('td', { class: 'd' }, t.pattern));
+                        TYPES.forEach(function (k) {
+                            var td = el('td');
+                            var v = t.rows[k];
+                            if (v)
+                                td.appendChild(
+                                    el(
+                                        'span',
+                                        { class: 'mk ' + v.replace('+', '') },
+                                        v,
+                                    ),
+                                );
+                            tr.appendChild(td);
+                        });
+                        ['mobileNumber', 'alternateNumber', 'email'].forEach(
+                            function (f, j) {
+                                var td = el('td', j ? null : { class: 'sep' });
+                                var v = (t.base || t.expect)[f];
+                                td.appendChild(
+                                    el(
+                                        'span',
+                                        {
+                                            class:
+                                                'val ' +
+                                                (v === 'filled' ? 'f' : 'b'),
+                                        },
+                                        v,
+                                    ),
+                                );
+                                tr.appendChild(td);
+                            },
+                        );
+                        function go() {
+                            state.g = 'all';
+                            groupBtns();
+                            pick(byId[t.id]);
+                            document
+                                .getElementById('scDet')
+                                .scrollIntoView({ block: 'start' });
+                        }
+                        tr.addEventListener('click', go);
+                        tr.addEventListener('keydown', function (e) {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                go();
+                            }
+                        });
+                        mb.appendChild(tr);
+                    });
+
+                // 02 scenarios
+                var gb = document.getElementById('grpBtns');
+                Object.keys(GRP).forEach(function (k) {
+                    var b = el(
+                        'button',
+                        {
+                            type: 'button',
+                            'data-k': k,
+                            'aria-pressed': 'false',
+                        },
+                        GRP[k] +
+                            (k === 'all'
+                                ? ' · ' + D.tests.length
+                                : ' · ' +
+                                  D.tests.filter(function (t) {
+                                      return t.group === k;
+                                  }).length),
+                    );
+                    b.addEventListener('click', function () {
+                        state.g = k;
+                        groupBtns();
+                        var f = D.tests.findIndex(function (t) {
+                            return k === 'all' || t.group === k;
+                        });
+                        pick(f);
+                    });
+                    gb.appendChild(b);
+                });
+                function groupBtns() {
+                    gb.querySelectorAll('button').forEach(function (b) {
+                        b.setAttribute(
+                            'aria-pressed',
+                            String(b.getAttribute('data-k') === state.g),
+                        );
+                    });
+                    document
+                        .querySelectorAll('#scList button')
+                        .forEach(function (b, i) {
+                            b.hidden = !(
+                                state.g === 'all' ||
+                                D.tests[i].group === state.g
+                            );
+                        });
+                }
+                var sl = document.getElementById('scList');
+                D.tests.forEach(function (t, i) {
+                    var b = el('button', {
+                        type: 'button',
+                        'aria-pressed': 'false',
+                    });
+                    b.appendChild(el('span', { class: 'i' }, t.id));
+                    b.appendChild(el('span', null, t.title));
+                    b.addEventListener('click', function () {
+                        pick(i);
+                    });
+                    sl.appendChild(b);
+                });
+                function expLabel(v) {
+                    return v === 'filled'
+                        ? 'filled'
+                        : v === 'blank'
+                          ? 'blank or absent'
+                          : v === 'absent'
+                            ? 'not in the response'
+                            : v;
+                }
+                function pick(i) {
+                    state.i = i;
+                    var t = D.tests[i],
+                        box = document.getElementById('scDet');
+                    box.textContent = '';
+                    sl.querySelectorAll('button').forEach(function (b, j) {
+                        b.setAttribute('aria-pressed', String(j === i));
+                    });
+                    mb.querySelectorAll('tr').forEach(function (r) {
+                        r.setAttribute(
+                            'aria-selected',
+                            String(r.getAttribute('data-id') === t.id),
+                        );
+                    });
+                    var h = el('h3');
+                    h.appendChild(el('code', null, t.id));
+                    h.appendChild(document.createTextNode(' ' + t.title));
+                    box.appendChild(h);
+                    var m = el('div', { class: 'meta' });
+                    m.appendChild(
+                        el(
+                            'span',
+                            { class: 'tag ' + TAG[t.group] },
+                            GRP[t.group],
+                        ),
+                    );
+                    if (t.finder)
+                        m.appendChild(
+                            el(
+                                'span',
+                                { class: 'tag t-low' },
+                                'account: finder row ' + t.finder,
+                            ),
+                        );
+                    box.appendChild(m);
+                    box.appendChild(rich('p', t.why));
+                    if (t.setup && t.setup.length) {
+                        box.appendChild(el('h4', null, 'Before the call'));
+                        var o0 = el('ol');
+                        t.setup.forEach(function (s) {
+                            o0.appendChild(rich('li', s));
+                        });
+                        box.appendChild(o0);
+                    }
+                    box.appendChild(el('h4', null, 'Steps'));
+                    var o = el('ol');
+                    t.steps.forEach(function (s) {
+                        o.appendChild(rich('li', s));
+                    });
+                    box.appendChild(o);
+                    if (Object.keys(t.expect).length)
+                        box.appendChild(el('h4', null, 'Expected'));
+                    var ex = el('div', { class: 'exp' });
+                    Object.keys(t.expect).forEach(function (k) {
+                        var d = el('div');
+                        d.appendChild(el('b', null, k));
+                        d.appendChild(el('span', null, expLabel(t.expect[k])));
+                        ex.appendChild(d);
+                    });
+                    box.appendChild(ex);
+                    if (t.checks && t.checks.length) {
+                        box.appendChild(el('h4', null, 'Also check'));
+                        var u = el('ul', { class: 'm' });
+                        t.checks.forEach(function (s) {
+                            u.appendChild(rich('li', s));
+                        });
+                        box.appendChild(u);
+                    }
+                    if (t.after && t.after.length) {
+                        box.appendChild(el('h4', null, 'Clean-up'));
+                        var o2 = el('ol');
+                        t.after.forEach(function (s) {
+                            o2.appendChild(rich('li', s));
+                        });
+                        box.appendChild(o2);
+                    }
+                    if (t.req) {
+                        var g = el('div', { class: 'ba' });
+                        [
+                            ['Request (sample)', t.req],
+                            ['Response (sample)', t.res],
+                        ].forEach(function (p) {
+                            var d = el('div');
+                            d.appendChild(el('p', { class: 'label' }, p[0]));
+                            d.appendChild(
+                                el('pre', null, JSON.stringify(p[1], null, 2)),
+                            );
+                            g.appendChild(d);
+                        });
+                        box.appendChild(g);
+                    }
+                    var sel = document.getElementById('ckTest');
+                    if (Object.keys(t.expect).length) sel.value = t.id;
+                }
+                groupBtns();
+                pick(0);
+
+                // 03 checker
+                var sel = document.getElementById('ckTest');
+                D.tests.forEach(function (t) {
+                    if (Object.keys(t.expect).length)
+                        sel.appendChild(
+                            el(
+                                'option',
+                                { value: t.id },
+                                t.id + ' · ' + t.title,
+                            ),
+                        );
+                });
+                function findOut(o, d) {
+                    if (!o || typeof o !== 'object' || d > 6) return null;
+                    if (o.output && typeof o.output === 'object')
+                        return o.output;
+                    if ('errorInformation' in o || 'personId' in o) return o;
+                    for (var k in o) {
+                        var r = findOut(o[k], d + 1);
+                        if (r) return r;
+                    }
+                    return null;
+                }
+                function blank(v) {
+                    return v == null || String(v).trim() === '';
+                }
+                function check() {
+                    var t = D.tests[byId[sel.value]],
+                        out = document.getElementById('ckOut'),
+                        sum = document.getElementById('ckSum');
+                    out.textContent = '';
+                    sum.textContent = '';
+                    document.getElementById('ckHead').textContent =
+                        'Result · ' + t.id;
+                    var o;
+                    try {
+                        o = JSON.parse(document.getElementById('ckIn').value);
+                    } catch (e) {
+                        sum.textContent =
+                            'The text is not valid JSON: ' + e.message;
+                        return;
+                    }
+                    var r = findOut(o, 0);
+                    if (!r) {
+                        sum.textContent =
+                            'No output object found in the response.';
+                        return;
+                    }
+                    var ei = r.errorInformation || {},
+                        pass = 0,
+                        n = 0;
+                    Object.keys(t.expect).forEach(function (k) {
+                        var want = t.expect[k],
+                            got,
+                            ok;
+                        if (k === 'isInError') got = ei.isInError;
+                        else if (k === 'errorMessage') got = ei.errorMessage;
+                        else got = r[k];
+                        if (want === 'filled') ok = !blank(got);
+                        else if (want === 'blank') ok = blank(got);
+                        else if (want === 'absent')
+                            ok =
+                                got === undefined ||
+                                (k === 'isInError' &&
+                                    !('errorInformation' in r));
+                        else if (k === 'errorMessage')
+                            ok =
+                                !blank(got) &&
+                                String(got).indexOf(t.contains || want) >= 0;
+                        else ok = String(got) === String(want);
+                        n++;
+                        if (ok) pass++;
+                        var li = el('li');
+                        li.appendChild(
+                            el(
+                                'span',
+                                { class: 'p ' + (ok ? 'ok' : 'no') },
+                                ok ? 'pass' : 'fail',
+                            ),
+                        );
+                        li.appendChild(
+                            rich(
+                                'span',
+                                '`' +
+                                    k +
+                                    '` expected ' +
+                                    expLabel(want) +
+                                    ', got ' +
+                                    (got === undefined
+                                        ? 'nothing'
+                                        : blank(got)
+                                          ? 'blank'
+                                          : '“' + String(got) + '”'),
+                            ),
+                        );
+                        out.appendChild(li);
+                    });
+                    sum.textContent =
+                        pass + ' of ' + n + ' fields match ' + t.id + '.';
+                }
+                document
+                    .getElementById('ckRun')
+                    .addEventListener('click', check);
+                document
+                    .getElementById('ckEx')
+                    .addEventListener('click', function () {
+                        var t = D.tests[byId[sel.value]];
+                        document.getElementById('ckIn').value = JSON.stringify(
+                            t.res || {},
+                            null,
+                            2,
+                        );
+                        check();
+                    });
+                sel.addEventListener('change', function () {
+                    document.getElementById('ckOut').textContent = '';
+                    document.getElementById('ckSum').textContent = '';
+                });
+                document.getElementById('ckIn').value = JSON.stringify(
+                    D.tests[0].res,
+                    null,
+                    2,
+                );
+                check();
+
+                // 04 order
+                D.order.forEach(function (r, i) {
+                    var tr = el('tr');
+                    tr.appendChild(el('td', { class: 'num' }, String(i + 1)));
+                    tr.appendChild(rich('td', r[0]));
+                    tr.appendChild(rich('td', r[1]));
+                    tr.appendChild(rich('td', r[2]));
+                    document.getElementById('orderRows').appendChild(tr);
+                });
+
+                // 05 queries
+                var qt = document.getElementById('qTabs'),
+                    qp = document.getElementById('qPanel');
+                function showQ(i) {
+                    qt.querySelectorAll('[role=tab]').forEach(function (b, j) {
+                        b.setAttribute('aria-selected', String(i === j));
+                        b.tabIndex = i === j ? 0 : -1;
+                    });
+                    var q = D.queries[i];
+                    qp.textContent = '';
+                    var c = el(
+                        'button',
+                        { type: 'button', class: 'copy' },
+                        'Copy',
+                    );
+                    c.addEventListener('click', function () {
+                        try {
+                            navigator.clipboard.writeText(q.sql).then(
+                                function () {
+                                    c.textContent = 'Copied';
+                                },
+                                function () {
+                                    c.textContent = 'Select and copy';
+                                },
+                            );
+                        } catch (e) {
+                            c.textContent = 'Select and copy';
+                        }
+                    });
+                    qp.appendChild(c);
+                    qp.appendChild(rich('p', q.note));
+                    qp.appendChild(el('pre', null, q.sql));
+                }
+                D.queries.forEach(function (q, i) {
+                    var b = el(
+                        'button',
+                        {
+                            role: 'tab',
+                            type: 'button',
+                            'aria-selected': 'false',
+                        },
+                        q.name,
+                    );
+                    b.addEventListener('click', function () {
+                        showQ(i);
+                    });
+                    b.addEventListener('keydown', function (e) {
+                        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+                            var n =
+                                (i +
+                                    (e.key === 'ArrowRight'
+                                        ? 1
+                                        : D.queries.length - 1)) %
+                                D.queries.length;
+                            showQ(n);
+                            qt.children[n].focus();
+                        }
+                    });
+                    qt.appendChild(b);
+                });
+                showQ(0);
+            })();
+        </script>
+    </body>
+</html>

@@ -98,6 +98,10 @@ return [
                     'title' => 'acctContactDetails v2 bundle',
                     'summary' => 'The CmLkdAccConD v2 bundle and its rollback: each entity in processing order with what it changes, the script steps with their change markers, the configuration, zone and business service, import, checks and rollback.',
                 ],
+                'testing' => [
+                    'title' => 'acctContactDetails test plan',
+                    'summary' => 'Test plan for acctContactDetails with CmLkdAccConD v2: the contact pattern behind each test account, 18 scenarios with steps and expected responses, a response checker, run order, clean-up and the queries that find TEST accounts.',
+                ],
             ],
         ],
     ],
@@ -132,6 +136,7 @@ return [
                 ['label' => 'acctContactDetails IWS', 'note' => 'Details and code flow', 'url' => '/docs/cm-myaccounts-acct-contact-details'],
                 ['label' => 'Configuration and tuning', 'note' => 'Contact type lists, query review', 'url' => '/docs/cm-myaccounts-acct-contact-details/tuning'],
                 ['label' => 'v2 bundle', 'note' => 'Entities, steps, rollback', 'url' => '/docs/cm-myaccounts-acct-contact-details/bundle'],
+                ['label' => 'Test plan', 'note' => 'Accounts, scenarios, checker', 'url' => '/docs/cm-myaccounts-acct-contact-details/testing'],
             ],
         ],
     ],
