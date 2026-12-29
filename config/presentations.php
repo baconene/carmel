@@ -83,6 +83,12 @@ return [
                 ],
             ],
         ],
+        'cm-myaccounts-acct-contact-details' => [
+            'title' => 'acctContactDetails IWS',
+            'ticket' => null,
+            'summary' => 'How the CM-MyAccounts acctContactDetails operation returns the main customer\'s name, phones and email: IWS details, request and response, the CmLkdAccConD code flow, the zone SQL and how each contact value is chosen.',
+            'public' => true,
+        ],
     ],
 
     /*

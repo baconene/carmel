@@ -65,7 +65,7 @@ class PresentationLibraryTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('presentations/Index')
-                ->has('presentations', 9)
+                ->has('presentations', 10)
                 ->where('presentations.0.slug', self::SLUG)
                 ->where('presentations.0.ticket', 'ACAR-1410')
                 ->where('presentations.0.public', false)
@@ -454,6 +454,25 @@ class PresentationLibraryTest extends TestCase
                 ->where('presentations.8.pages.0.url', url('/docs/hth-secondary-person-review/refactor'))
                 ->where('presentations.8.pages.1.pdf', url('/docs/hth-secondary-person-review/testing/document.pdf'))
                 ->where('presentations.0.pages', []));
+    }
+
+    public function test_acct_contact_details_page_is_served_with_example_data_only(): void
+    {
+        $this->get('/docs/cm-myaccounts-acct-contact-details')
+            ->assertOk()
+            ->assertSee('/acctContactDetails', false)
+            ->assertSee('CmLkdAccConD', false)
+            ->assertSee('CM-GETPERCD', false);
+
+        $html = (string) file_get_contents(resource_path('presentations/cm-myaccounts-acct-contact-details.html'));
+
+        preg_match_all('/(?<!\d)\d{9,}(?!\d)/', $html, $ids);
+        $this->assertNotEmpty($ids[0]);
+        foreach ($ids[0] as $id) {
+            $this->assertMatchesRegularExpression('/^[1-7]000000\d{3}$/', $id);
+        }
+        $this->assertStringNotContainsString('oracleindustry.com', $html);
+        $this->assertStringNotContainsString('oraclecloud.com', $html);
     }
 
     private function assertOnlyExampleData(string $content): void

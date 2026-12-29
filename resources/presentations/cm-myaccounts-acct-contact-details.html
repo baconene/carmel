@@ -1,0 +1,1071 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta
+            name="viewport"
+            content="width=device-width, initial-scale=1, viewport-fit=cover"
+        />
+        <meta name="claude:viewport-fit-sides" content="cover" />
+        <meta name="robots" content="noindex, nofollow" />
+        <title>acctContactDetails IWS</title>
+        <meta
+            name="description"
+            content="How the CM-MyAccounts acctContactDetails operation works: IWS details, request and response, the CmLkdAccConD code flow, the zone SQL, how each contact value is chosen, and behaviour notes."
+        />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+            href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
+            rel="stylesheet"
+        />
+        <style>
+            /* VOICE work: an IWS reference for Carmel CCS developers and testers
+   IDEA a call trace: the request travels from the portal through each CCS object and comes back as the response
+   PICTURE the path of one request drawn as a vertical line of stations, each station the real object name, with the field that passes between them
+   COLOUR white ground, near-black ink, teal for the request path, amber for contact type precedence, red for the notes that can give a wrong answer
+   TYPE IBM Plex Sans + IBM Plex Mono
+   LAYOUT title, summary and figures beside the call trace; then IWS details, request/response, code flow, contact precedence in three columns, notes */
+            :root {
+                --bg: #fff;
+                --ink: #16181b;
+                --soft: #5b6168;
+                --rule: #dfe2e6;
+                --tint: #f4f6f8;
+                --cm: #0b6e69;
+                --cm-tint: #dcefed;
+                --key: #9a5b00;
+                --key-tint: #fbecd2;
+                --bad: #b3261e;
+                --bad-tint: #fbe4e2;
+                --sans:
+                    'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI',
+                    sans-serif;
+                --mono:
+                    'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
+            }
+            @media (prefers-color-scheme: dark) {
+                :root:not([data-theme='light']) {
+                    --bg: #121416;
+                    --ink: #e8eaed;
+                    --soft: #9aa1a9;
+                    --rule: #2c3035;
+                    --tint: #1a1d20;
+                    --cm: #5cc2b9;
+                    --cm-tint: #13302e;
+                    --key: #e0a24a;
+                    --key-tint: #33260f;
+                    --bad: #f08b83;
+                    --bad-tint: #3a1a18;
+                }
+            }
+            :root[data-theme='dark'] {
+                --bg: #121416;
+                --ink: #e8eaed;
+                --soft: #9aa1a9;
+                --rule: #2c3035;
+                --tint: #1a1d20;
+                --cm: #5cc2b9;
+                --cm-tint: #13302e;
+                --key: #e0a24a;
+                --key-tint: #33260f;
+                --bad: #f08b83;
+                --bad-tint: #3a1a18;
+            }
+            * {
+                box-sizing: border-box;
+            }
+            html,
+            body {
+                background: var(--bg);
+                color: var(--ink);
+            }
+            body {
+                margin: 0;
+                font: 16px/1.55 var(--sans);
+            }
+            .wrap {
+                max-width: 1240px;
+                margin: 0 auto;
+                padding-block: 2.5rem 4rem;
+                padding-left: max(5vw, 16px, env(safe-area-inset-left, 0px));
+                padding-right: max(5vw, 16px, env(safe-area-inset-right, 0px));
+            }
+            code,
+            .mono {
+                font-family: var(--mono);
+                font-size: 0.9em;
+            }
+            code {
+                background: var(--tint);
+                padding: 0.05em 0.3em;
+                border-radius: 3px;
+                overflow-wrap: anywhere;
+            }
+            a {
+                color: var(--cm);
+            }
+            .eyebrow {
+                font: 500 13px/1.3 var(--mono);
+                color: var(--soft);
+                margin: 0 0 0.6rem;
+            }
+            h1 {
+                font-size: clamp(32px, 4.4vw, 46px);
+                line-height: 1.05;
+                letter-spacing: -0.02em;
+                margin: 0 0 1rem;
+                font-weight: 700;
+            }
+            h2 {
+                font-size: 26px;
+                line-height: 1.15;
+                letter-spacing: -0.01em;
+                margin: 3rem 0 0.4rem;
+            }
+            h2 small {
+                display: block;
+                font: 500 13px var(--mono);
+                color: var(--soft);
+                letter-spacing: 0;
+                margin-bottom: 0.3rem;
+            }
+            h3 {
+                font-size: 17px;
+                margin: 0 0 0.35rem;
+                line-height: 1.3;
+            }
+            p {
+                margin: 0 0 0.8rem;
+            }
+            .lede {
+                font-size: 17px;
+                max-width: 62ch;
+            }
+            .sub {
+                color: var(--soft);
+                max-width: 72ch;
+                margin-bottom: 1.2rem;
+            }
+            .top {
+                display: grid;
+                grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+                gap: 2.5rem;
+                align-items: start;
+            }
+            .top > * {
+                min-width: 0;
+            }
+            .figs {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(7.5em, 1fr));
+                gap: 1rem;
+                margin-top: 1.4rem;
+            }
+            .fig {
+                border-top: 2px solid var(--ink);
+                padding-top: 0.5rem;
+            }
+            .fig b {
+                display: block;
+                font-size: 28px;
+                line-height: 1.1;
+                white-space: nowrap;
+            }
+            .fig span {
+                font-size: 13px;
+                color: var(--soft);
+            }
+            .fig.key {
+                border-color: var(--key);
+            }
+            .fig.key b {
+                color: var(--key);
+            }
+            .fig.bad {
+                border-color: var(--bad);
+            }
+            .fig.bad b {
+                color: var(--bad);
+            }
+            .panel {
+                border: 1px solid var(--rule);
+                border-radius: 6px;
+                padding: 1.2rem 1.2rem 1rem;
+                background: var(--bg);
+            }
+            .panel h3 {
+                font-size: 16px;
+            }
+            /* call trace */
+            .trace {
+                list-style: none;
+                margin: 0.9rem 0 0;
+                padding: 0;
+                position: relative;
+            }
+            .trace::before {
+                content: '';
+                position: absolute;
+                left: 13px;
+                top: 14px;
+                bottom: 14px;
+                width: 2px;
+                background: var(--cm);
+            }
+            .trace li {
+                display: grid;
+                grid-template-columns: 28px minmax(0, 1fr);
+                gap: 0.8rem;
+                padding: 0 0 0.9rem;
+                position: relative;
+            }
+            .trace li:last-child {
+                padding-bottom: 0;
+            }
+            .trace i {
+                width: 28px;
+                height: 28px;
+                border-radius: 50%;
+                background: var(--cm);
+                color: var(--bg);
+                display: grid;
+                place-items: center;
+                font: 600 12px var(--mono);
+                font-style: normal;
+                position: relative;
+                z-index: 1;
+            }
+            .trace li.ret i {
+                background: var(--bg);
+                color: var(--cm);
+                border: 2px solid var(--cm);
+            }
+            .trace b {
+                display: block;
+                font: 500 14px var(--mono);
+                overflow-wrap: anywhere;
+            }
+            .trace span {
+                display: block;
+                font-size: 13.5px;
+                color: var(--soft);
+            }
+            .trace em {
+                font-style: normal;
+                font: 500 12px var(--mono);
+                color: var(--cm);
+                background: var(--cm-tint);
+                padding: 0.05em 0.4em;
+                border-radius: 3px;
+                margin-top: 0.2rem;
+                display: inline-block;
+                overflow-wrap: anywhere;
+            }
+            .two {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 1rem;
+            }
+            .two > * {
+                min-width: 0;
+            }
+            .three {
+                display: grid;
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                gap: 1rem;
+            }
+            .three > * {
+                min-width: 0;
+            }
+            pre {
+                margin: 0.3rem 0 0;
+                padding: 0.8rem;
+                background: var(--tint);
+                border-radius: 4px;
+                overflow-x: auto;
+                font: 13px/1.5 var(--mono);
+            }
+            .label {
+                font: 500 12px var(--mono);
+                color: var(--soft);
+                margin: 0 0 0.2rem;
+            }
+            .tblwrap {
+                overflow-x: auto;
+                margin-top: 0.4rem;
+            }
+            table.t {
+                border-collapse: collapse;
+                width: 100%;
+                font-size: 14px;
+            }
+            table.t th {
+                text-align: left;
+                font-weight: 600;
+                font-size: 13px;
+                color: var(--soft);
+                border-bottom: 1px solid var(--ink);
+                padding: 0.4rem 0.8rem 0.4rem 0;
+            }
+            table.t td {
+                border-bottom: 1px solid var(--rule);
+                padding: 0.45rem 0.8rem 0.45rem 0;
+                vertical-align: top;
+            }
+            table.t td:first-child {
+                white-space: nowrap;
+            }
+            .steps {
+                counter-reset: s;
+                list-style: none;
+                padding: 0;
+                margin: 0.6rem 0 0;
+                display: grid;
+                gap: 1.4rem;
+            }
+            .steps > li {
+                counter-increment: s;
+                display: grid;
+                grid-template-columns: 2.2rem minmax(0, 1fr);
+                gap: 0.6rem;
+            }
+            .steps > li::before {
+                content: counter(s);
+                font: 600 14px var(--mono);
+                color: var(--bg);
+                background: var(--cm);
+                border-radius: 50%;
+                width: 1.8rem;
+                height: 1.8rem;
+                display: grid;
+                place-items: center;
+            }
+            .steps > li > div {
+                min-width: 0;
+            }
+            .prec {
+                list-style: none;
+                counter-reset: p;
+                padding: 0;
+                margin: 0.5rem 0 0;
+                display: grid;
+                gap: 0.35rem;
+            }
+            .prec li {
+                counter-increment: p;
+                display: grid;
+                grid-template-columns: 1.6rem minmax(0, 1fr) auto;
+                gap: 0.5rem;
+                align-items: baseline;
+                font-size: 14px;
+            }
+            .prec li::before {
+                content: counter(p);
+                font: 600 12px var(--mono);
+                color: var(--key);
+            }
+            .prec code {
+                background: none;
+                padding: 0;
+            }
+            .tag {
+                font: 500 11.5px var(--mono);
+                padding: 0.1em 0.45em;
+                border-radius: 3px;
+                white-space: nowrap;
+            }
+            .t-on {
+                background: var(--cm-tint);
+                color: var(--cm);
+            }
+            .t-off {
+                background: var(--tint);
+                color: var(--soft);
+            }
+            .t-bad {
+                background: var(--bad-tint);
+                color: var(--bad);
+            }
+            .notes {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 1rem;
+            }
+            .notes > * {
+                min-width: 0;
+            }
+            .note {
+                border: 1px solid var(--rule);
+                border-left: 3px solid var(--rule);
+                border-radius: 6px;
+                padding: 0.9rem 1rem;
+            }
+            .note.bad {
+                border-left-color: var(--bad);
+            }
+            .note.key {
+                border-left-color: var(--key);
+            }
+            .note p:last-child {
+                margin-bottom: 0;
+            }
+            details {
+                margin-top: 0.6rem;
+            }
+            summary {
+                cursor: pointer;
+                font-weight: 600;
+                color: var(--cm);
+            }
+            ul.m {
+                margin: 0.3rem 0 0;
+                padding-left: 1.2rem;
+            }
+            ul.m li {
+                margin-bottom: 0.3rem;
+            }
+            @media (max-width: 900px) {
+                .top {
+                    grid-template-columns: minmax(0, 1fr);
+                    gap: 1.6rem;
+                }
+                .three {
+                    grid-template-columns: minmax(0, 1fr);
+                }
+            }
+            @media (max-width: 640px) {
+                .two,
+                .notes {
+                    grid-template-columns: minmax(0, 1fr);
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <div class="wrap">
+            <p class="eyebrow">
+                CM-MyAccounts · AccountContactDetails · Carmel TEST
+            </p>
+            <div class="top">
+                <div>
+                    <h1>
+                        acctContactDetails: the main customer's name, phones and
+                        email
+                    </h1>
+                    <p class="lede">
+                        The portal sends an account id to
+                        <code>POST …/acctContactDetails</code> and gets back the
+                        account's main customer with one mobile number, one
+                        alternate number and one email. Service script
+                        <code>CmLkdAccConD</code> does nothing but call business
+                        service <code>CM-GetPerContDtl</code>, a data-explorer
+                        zone whose SQL picks each value from a fixed order of
+                        contact types.
+                    </p>
+                    <div class="figs">
+                        <div class="fig">
+                            <b>1 step</b><span>in script CmLkdAccConD</span>
+                        </div>
+                        <div class="fig">
+                            <b>1 query</b
+                            ><span>zone CM-GETPERCD, 16 joins</span>
+                        </div>
+                        <div class="fig key">
+                            <b>15 types</b
+                            ><span>contact types tried; 4 exist on TEST</span>
+                        </div>
+                        <div class="fig bad">
+                            <b>68</b
+                            ><span
+                                >TEST accounts whose main customer has 2
+                                names</span
+                            >
+                        </div>
+                    </div>
+                </div>
+                <div class="panel" aria-label="Path of one request">
+                    <h3>Path of one request</h3>
+                    <ol class="trace">
+                        <li>
+                            <i>1</i>
+                            <div>
+                                <b>Portal</b
+                                ><span
+                                    >POST
+                                    /rest/apis/cm/customers/accounts/acctContactDetails</span
+                                ><em>input/accountId</em>
+                            </div>
+                        </li>
+                        <li>
+                            <i>2</i>
+                            <div>
+                                <b>IWS CM-MyAccounts</b
+                                ><span
+                                    >operation AccountContactDetails, schema
+                                    type service script</span
+                                >
+                            </div>
+                        </li>
+                        <li>
+                            <i>3</i>
+                            <div>
+                                <b>Script CmLkdAccConD</b
+                                ><span
+                                    >step 1 moves the account id and invokes the
+                                    business service</span
+                                ><em>CM-GetPerContDtl/accountId</em>
+                            </div>
+                        </li>
+                        <li>
+                            <i>4</i>
+                            <div>
+                                <b>Business service CM-GetPerContDtl</b
+                                ><span
+                                    >maps the zone's columns to named
+                                    fields</span
+                                >
+                            </div>
+                        </li>
+                        <li>
+                            <i>5</i>
+                            <div>
+                                <b>Zone CM-GETPERCD</b
+                                ><span
+                                    >F1-DE-SINGLE; SQL on CI_ACCT_PER,
+                                    CI_PER_NAME, C1_PER_CONTDET</span
+                                ><em>:F1 = account id</em>
+                            </div>
+                        </li>
+                        <li class="ret">
+                            <i>6</i>
+                            <div>
+                                <b>Response</b
+                                ><span
+                                    >first result row copied to the output</span
+                                ><em>results[1]/* → output/*</em>
+                            </div>
+                        </li>
+                    </ol>
+                </div>
+            </div>
+
+            <h2><small>01</small>IWS details</h2>
+            <p class="sub">
+                From <code>F1_IWS_SVC</code> and <code>F1_IWS_SVC_OPER</code> on
+                TEST. No other inbound web service uses
+                <code>CmLkdAccConD</code>, and no HTH web service has a
+                contact-details operation.
+            </p>
+            <div class="two">
+                <div class="tblwrap">
+                    <table class="t">
+                        <thead>
+                            <tr>
+                                <th>Web service</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Name</td>
+                                <td>
+                                    <code>CM-MyAccounts</code>, "Account Related
+                                    Transactions"
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Owner</td>
+                                <td>CM (customer modification)</td>
+                            </tr>
+                            <tr>
+                                <td>Active</td>
+                                <td>Yes</td>
+                            </tr>
+                            <tr>
+                                <td>REST version</td>
+                                <td>F120</td>
+                            </tr>
+                            <tr>
+                                <td>Resource category</td>
+                                <td>
+                                    <code>C1-CUSTOMER</code>
+                                    (<code>/customers</code>)
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>URI component</td>
+                                <td><code>/accounts</code></td>
+                            </tr>
+                            <tr>
+                                <td>Trace / debug</td>
+                                <td>trace on, debug off</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="tblwrap">
+                    <table class="t">
+                        <thead>
+                            <tr>
+                                <th>Operation</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Name</td>
+                                <td>
+                                    <code>AccountContactDetails</code>, "Account
+                                    Contact Details"
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Method</td>
+                                <td>POST</td>
+                            </tr>
+                            <tr>
+                                <td>Resource URI</td>
+                                <td><code>/acctContactDetails</code></td>
+                            </tr>
+                            <tr>
+                                <td>Full path</td>
+                                <td>
+                                    <code
+                                        >{{baseUrl}}/rest/apis/cm/customers/accounts/acctContactDetails</code
+                                    >
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Schema</td>
+                                <td>
+                                    <code>CmLkdAccConD</code>, service script
+                                    (F1SC)
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Owner</td>
+                                <td>CM</td>
+                            </tr>
+                            <tr>
+                                <td>Script</td>
+                                <td>
+                                    <code>CmLkdAccConD</code>, "HTH - Get Linked
+                                    account contact details", service script,
+                                    engine F130
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <h2><small>02</small>Request and response</h2>
+            <p class="sub">
+                The script's schema is the contract: one input, five outputs.
+                Values below are samples.
+            </p>
+            <div class="two">
+                <div>
+                    <p class="label">Request</p>
+                    <pre>
+POST {{baseUrl}}/rest/apis/cm/customers/accounts/acctContactDetails
+Content-Type: application/json
+
+{
+  "input": {
+    "accountId": "1000000101"
+  }
+}</pre>
+                </div>
+                <div>
+                    <p class="label">Response</p>
+                    <pre>
+{
+  "input": {
+    "accountId": "1000000101"
+  },
+  "output": {
+    "personId": "4000000101",
+    "personName": "SAMPLE,ALEX",
+    "mobileNumber": "(317) 555-0100",
+    "alternateNumber": "(317) 555-0101",
+    "email": "alex.sample@example.com"
+  }
+}</pre>
+                </div>
+            </div>
+            <details>
+                <summary>Schema of CmLkdAccConD</summary>
+                <pre>
+&lt;schema&gt;
+    &lt;input type="group"&gt;
+        &lt;accountId dataType="string"/&gt;
+    &lt;/input&gt;
+    &lt;output type="group"&gt;
+        &lt;personId/&gt;
+        &lt;personName/&gt;
+        &lt;mobileNumber/&gt;
+        &lt;alternateNumber/&gt;
+        &lt;email/&gt;
+    &lt;/output&gt;
+&lt;/schema&gt;</pre>
+            </details>
+
+            <h2><small>03</small>Code flow</h2>
+            <p class="sub">
+                Three objects, all owned by CM. Everything that decides the
+                answer is in the zone SQL.
+            </p>
+            <ol class="steps">
+                <li>
+                    <div>
+                        <h3>
+                            Script <code>CmLkdAccConD</code>, step 1: "Get
+                            Linked account Main Person Contact Details"
+                        </h3>
+                        <p>
+                            Edit-data step. It copies the account id into the
+                            business service, invokes it and copies the first
+                            result row into the output. Data areas:
+                            <code>parm</code> (its own schema) and
+                            <code>CM-GetPerContDtl</code>.
+                        </p>
+                        <pre>
+move "parm/input/accountId" to "CM-GetPerContDtl/accountId";
+invokeBS 'CM-GetPerContDtl' using "CM-GetPerContDtl";
+
+move "CM-GetPerContDtl/results[1]/*" to "parm/output/*";</pre>
+                    </div>
+                </li>
+                <li>
+                    <div>
+                        <h3>
+                            Business service <code>CM-GetPerContDtl</code>:
+                            "Retrieve Account's Main person's contact details"
+                        </h3>
+                        <p>
+                            Runs zone <code>CM-GETPERCD</code> with the account
+                            id as filter <code>F1</code> and maps the zone's
+                            columns to named fields by position.
+                        </p>
+                        <div class="tblwrap">
+                            <table class="t">
+                                <thead>
+                                    <tr>
+                                        <th>SQL column</th>
+                                        <th>Business service field</th>
+                                        <th>IWS output</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>1 <code>ACCT_ID</code></td>
+                                        <td><code>results/accountId</code></td>
+                                        <td>
+                                            not in output (input already has it)
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>2 <code>PER_ID</code></td>
+                                        <td><code>results/personId</code></td>
+                                        <td><code>output/personId</code></td>
+                                    </tr>
+                                    <tr>
+                                        <td>3 <code>ENTITY_NAME</code></td>
+                                        <td><code>results/personName</code></td>
+                                        <td><code>output/personName</code></td>
+                                    </tr>
+                                    <tr>
+                                        <td>4 <code>CELL_PHONE</code></td>
+                                        <td>
+                                            <code>results/mobileNumber</code>
+                                        </td>
+                                        <td>
+                                            <code>output/mobileNumber</code>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>5 <code>ALTERNATE_PHONE</code></td>
+                                        <td>
+                                            <code>results/alternateNumber</code>
+                                        </td>
+                                        <td>
+                                            <code>output/alternateNumber</code>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>6 <code>EMAIL</code></td>
+                                        <td><code>results/email</code></td>
+                                        <td><code>output/email</code></td>
+                                    </tr>
+                                    <tr>
+                                        <td>7 <code>PRIM_PHONE_TYPE</code></td>
+                                        <td>
+                                            <code
+                                                >results/primaryPhoneType</code
+                                            >
+                                        </td>
+                                        <td>
+                                            not returned: the script's output
+                                            has no field for it
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </li>
+                <li>
+                    <div>
+                        <h3>
+                            Zone <code>CM-GETPERCD</code>: "Get Account's Main
+                            Person's Contact Details"
+                        </h3>
+                        <p>
+                            Handler <code>F1-DE-SINGLE</code> (single query data
+                            explorer). Filter <code>F1</code> is
+                            <code>ACCT_ID</code> and is required (<code
+                                >ASQLCOND = F1</code
+                            >). The query starts at the account's main customer,
+                            takes that person's name, and left-joins one row of
+                            <code>C1_PER_CONTDET</code> per contact type,
+                            keeping only contacts that are
+                            <b>active</b> (<code>C1AC</code>) and
+                            <b>primary</b> (<code>C1YS</code>).
+                            <code>NVL</code> chains then pick the first value
+                            found.
+                        </p>
+                        <details open>
+                            <summary>Zone SQL</summary>
+                            <pre>
+SELECT
+    AP.ACCT_ID,
+    PN.PER_ID,
+    PN.ENTITY_NAME,
+    NVL(IPP.CONTACT_VALUE,
+        NVL(WTGCP.CONTACT_VALUE,
+            NVL(A.CONTACT_VALUE,
+                NVL(X.CONTACT_VALUE,
+                    PC.CONTACT_VALUE)))) AS CELL_PHONE,
+    NVL(WTGHP.CONTACT_VALUE,
+        NVL(PH.CONTACT_VALUE,
+            NVL(WTGWP.CONTACT_VALUE,
+                PA.CONTACT_VALUE))) AS ALTERNATE_PHONE,
+    NVL(IPE.CONTACT_VALUE,
+        NVL(WTGPE.CONTACT_VALUE,
+            NVL(PE.CONTACT_VALUE,
+                NVL(WTGSE.CONTACT_VALUE,
+                    NVL(PB.CONTACT_VALUE,
+                        PW.CONTACT_VALUE))))) AS EMAIL,
+    NVL(A.COMM_RTE_TYPE_CD,
+        NVL(X.COMM_RTE_TYPE_CD,
+            NVL(PC.COMM_RTE_TYPE_CD,
+                NVL(WTGCP.COMM_RTE_TYPE_CD,
+                    NVL(PH.COMM_RTE_TYPE_CD,
+                        NVL(WTGHP.COMM_RTE_TYPE_CD,
+                            NVL(PA.COMM_RTE_TYPE_CD,
+                                NVL(WTGWP.COMM_RTE_TYPE_CD,
+                                    IPP.COMM_RTE_TYPE_CD)))))))) AS PRIM_PHONE_TYPE
+FROM CI_ACCT_PER AP
+JOIN CI_PER_NAME PN ON PN.PER_ID = AP.PER_ID
+LEFT JOIN C1_PER_CONTDET A     ON A.PER_ID = PN.PER_ID     AND A.COMM_RTE_TYPE_CD = 'PRIMARYPHONE'   AND A.CND_PRIMARY_FLG = 'C1YS'     AND A.CND_ACTINACT_FLG = 'C1AC'
+LEFT JOIN C1_PER_CONTDET X     ON X.PER_ID = PN.PER_ID     AND X.COMM_RTE_TYPE_CD = 'PORTALPHONE'    AND X.CND_PRIMARY_FLG = 'C1YS'     AND X.CND_ACTINACT_FLG = 'C1AC'
+LEFT JOIN C1_PER_CONTDET PC    ON PC.PER_ID = PN.PER_ID    AND PC.COMM_RTE_TYPE_CD = 'CELLPHONE'     AND PC.CND_PRIMARY_FLG = 'C1YS'    AND PC.CND_ACTINACT_FLG = 'C1AC'
+LEFT JOIN C1_PER_CONTDET WTGCP ON WTGCP.PER_ID = PN.PER_ID AND WTGCP.COMM_RTE_TYPE_CD = 'WTGCELLPHONE' AND WTGCP.CND_PRIMARY_FLG = 'C1YS' AND WTGCP.CND_ACTINACT_FLG = 'C1AC'
+LEFT JOIN C1_PER_CONTDET PH    ON PH.PER_ID = PN.PER_ID    AND PH.COMM_RTE_TYPE_CD = 'HOMEPHONE'     AND PH.CND_PRIMARY_FLG = 'C1YS'    AND PH.CND_ACTINACT_FLG = 'C1AC'
+LEFT JOIN C1_PER_CONTDET WTGHP ON WTGHP.PER_ID = PN.PER_ID AND WTGHP.COMM_RTE_TYPE_CD = 'WTGHOMEPHONE' AND WTGHP.CND_PRIMARY_FLG = 'C1YS' AND WTGHP.CND_ACTINACT_FLG = 'C1AC'
+LEFT JOIN C1_PER_CONTDET PA    ON PA.PER_ID = PN.PER_ID    AND PA.COMM_RTE_TYPE_CD = 'WORKPHONE'     AND PA.CND_PRIMARY_FLG = 'C1YS'    AND PA.CND_ACTINACT_FLG = 'C1AC'
+LEFT JOIN C1_PER_CONTDET WTGWP ON WTGWP.PER_ID = PN.PER_ID AND WTGWP.COMM_RTE_TYPE_CD = 'WTGWORKPHONE' AND WTGWP.CND_PRIMARY_FLG = 'C1YS' AND WTGWP.CND_ACTINACT_FLG = 'C1AC'
+LEFT JOIN C1_PER_CONTDET PE    ON PE.PER_ID = PN.PER_ID    AND PE.COMM_RTE_TYPE_CD = 'PRIMARYEMAIL'  AND PE.CND_PRIMARY_FLG = 'C1YS'    AND PE.CND_ACTINACT_FLG = 'C1AC'
+LEFT JOIN C1_PER_CONTDET WTGPE ON WTGPE.PER_ID = PN.PER_ID AND WTGPE.COMM_RTE_TYPE_CD = 'WTGPRIMEMAIL' AND WTGPE.CND_PRIMARY_FLG = 'C1YS' AND WTGPE.CND_ACTINACT_FLG = 'C1AC'
+LEFT JOIN C1_PER_CONTDET WTGSE ON WTGSE.PER_ID = PN.PER_ID AND WTGSE.COMM_RTE_TYPE_CD = 'WTGSECEMAIL'  AND WTGSE.CND_PRIMARY_FLG = 'C1YS' AND WTGSE.CND_ACTINACT_FLG = 'C1AC'
+LEFT JOIN C1_PER_CONTDET PB    ON PB.PER_ID = PN.PER_ID    AND PB.COMM_RTE_TYPE_CD = 'PERSONAL EMAIL' AND PB.CND_PRIMARY_FLG = 'C1YS'   AND PB.CND_ACTINACT_FLG = 'C1AC'
+LEFT JOIN C1_PER_CONTDET PW    ON PW.PER_ID = PN.PER_ID    AND PW.COMM_RTE_TYPE_CD = 'WORK EMAIL'    AND PW.CND_PRIMARY_FLG = 'C1YS'    AND PW.CND_ACTINACT_FLG = 'C1AC'
+LEFT JOIN C1_PER_CONTDET IPP   ON IPP.PER_ID = PN.PER_ID   AND IPP.COMM_RTE_TYPE_CD = 'IPUPRIMPHONE' AND IPP.CND_PRIMARY_FLG = 'C1YS'   AND IPP.CND_ACTINACT_FLG = 'C1AC'
+LEFT JOIN C1_PER_CONTDET IPE   ON IPE.PER_ID = PN.PER_ID   AND IPE.COMM_RTE_TYPE_CD = 'IPUPRIMEMAIL' AND IPE.CND_PRIMARY_FLG = 'C1YS'   AND IPE.CND_ACTINACT_FLG = 'C1AC'
+WHERE AP.MAIN_CUST_SW = 'Y'
+  AND AP.ACCT_ID = :F1</pre>
+                        </details>
+                    </div>
+                </li>
+            </ol>
+
+            <h2><small>04</small>How each contact value is chosen</h2>
+            <p class="sub">
+                Each output takes the first contact type in its list for which
+                the main customer has an active, primary contact. Only four of
+                the fifteen types are defined on TEST, so on TEST a value can
+                only come from those four; the others are kept for other sources
+                (WTG, IPU, portal) and match nothing until those types exist.
+            </p>
+            <div class="three">
+                <div class="panel">
+                    <h3><code>mobileNumber</code></h3>
+                    <ol class="prec">
+                        <li>
+                            <code>IPUPRIMPHONE</code
+                            ><span class="tag t-off">not on TEST</span>
+                        </li>
+                        <li>
+                            <code>WTGCELLPHONE</code
+                            ><span class="tag t-off">not on TEST</span>
+                        </li>
+                        <li>
+                            <code>PRIMARYPHONE</code
+                            ><span class="tag t-off">not on TEST</span>
+                        </li>
+                        <li>
+                            <code>PORTALPHONE</code
+                            ><span class="tag t-off">not on TEST</span>
+                        </li>
+                        <li>
+                            <code>CELLPHONE</code> Cell Phone<span
+                                class="tag t-on"
+                                >on TEST</span
+                            >
+                        </li>
+                    </ol>
+                </div>
+                <div class="panel">
+                    <h3><code>alternateNumber</code></h3>
+                    <ol class="prec">
+                        <li>
+                            <code>WTGHOMEPHONE</code
+                            ><span class="tag t-off">not on TEST</span>
+                        </li>
+                        <li>
+                            <code>HOMEPHONE</code> Home Phone<span
+                                class="tag t-on"
+                                >on TEST</span
+                            >
+                        </li>
+                        <li>
+                            <code>WTGWORKPHONE</code
+                            ><span class="tag t-off">not on TEST</span>
+                        </li>
+                        <li>
+                            <code>WORKPHONE</code> Business/Work Phone<span
+                                class="tag t-on"
+                                >on TEST</span
+                            >
+                        </li>
+                    </ol>
+                </div>
+                <div class="panel">
+                    <h3><code>email</code></h3>
+                    <ol class="prec">
+                        <li>
+                            <code>IPUPRIMEMAIL</code
+                            ><span class="tag t-off">not on TEST</span>
+                        </li>
+                        <li>
+                            <code>WTGPRIMEMAIL</code
+                            ><span class="tag t-off">not on TEST</span>
+                        </li>
+                        <li>
+                            <code>PRIMARYEMAIL</code> Primary Email<span
+                                class="tag t-on"
+                                >on TEST</span
+                            >
+                        </li>
+                        <li>
+                            <code>WTGSECEMAIL</code
+                            ><span class="tag t-off">not on TEST</span>
+                        </li>
+                        <li>
+                            <code>PERSONAL EMAIL</code
+                            ><span class="tag t-off">not on TEST</span>
+                        </li>
+                        <li>
+                            <code>WORK EMAIL</code
+                            ><span class="tag t-off">not on TEST</span>
+                        </li>
+                    </ol>
+                </div>
+            </div>
+            <p class="sub" style="margin-top: 1rem">
+                So on TEST: mobile is the primary cell phone; alternate is the
+                primary home phone, or the primary work phone when there is no
+                home phone; email is the primary email. A person with no active
+                primary contact of those types gets a blank value, not an error.
+            </p>
+
+            <h2><small>05</small>Behaviour notes</h2>
+            <div class="notes">
+                <div class="note bad">
+                    <h3>A second name can change the answer</h3>
+                    <p>
+                        <code>CI_PER_NAME</code> is joined without
+                        <code>PRIM_NAME_SW = 'Y'</code>, so a main customer with
+                        an alias name produces two rows. The script keeps
+                        <code>results[1]</code>, and the order of the rows is
+                        not fixed, so <code>personName</code> can be the alias.
+                        On TEST this affects 68 accounts.
+                    </p>
+                    <p>
+                        Correction: add
+                        <code>AND PN.PRIM_NAME_SW = 'Y'</code> to the join.
+                    </p>
+                    <pre>
+JOIN CI_PER_NAME PN ON PN.PER_ID = AP.PER_ID AND PN.PRIM_NAME_SW = 'Y'</pre>
+                </div>
+                <div class="note key">
+                    <h3>No main customer, no output</h3>
+                    <p>
+                        The query starts from <code>CI_ACCT_PER</code> with
+                        <code>MAIN_CUST_SW = 'Y'</code>. An unknown account id,
+                        or an account without a main customer, returns no row,
+                        so the script copies nothing into the output and the
+                        contact fields come back empty. The script raises no
+                        message of its own, which is why it has no entry in
+                        <code>HTH-CustomMessages</code>.
+                    </p>
+                </div>
+                <div class="note">
+                    <h3>Only primary, active contacts count</h3>
+                    <p>
+                        A contact that is active but not marked primary is
+                        ignored even when it is the person's only phone or
+                        email. If a person had two active primary contacts of
+                        the same type, that join would add a row; TEST has no
+                        such person, so these joins add no rows there.
+                    </p>
+                </div>
+                <div class="note">
+                    <h3><code>primaryPhoneType</code> stays inside CCS</h3>
+                    <p>
+                        The zone works out which phone type was used
+                        (<code>PRIM_PHONE_TYPE</code>) and the business service
+                        returns it, but the script's output has no such field,
+                        so the portal never receives it. Its
+                        <code>NVL</code> order also differs from the
+                        <code>mobileNumber</code> order (it checks
+                        <code>IPUPRIMPHONE</code> last), so it would not always
+                        name the type of the number returned.
+                    </p>
+                </div>
+            </div>
+
+            <h2><small>Method</small>How this was pulled</h2>
+            <ul class="m">
+                <li>
+                    Read-only SELECTs against the Carmel TEST tenant on
+                    2026-12-29 through the ORDS REST-Enabled SQL endpoint:
+                    <code>F1_IWS_SVC</code>, <code>F1_IWS_SVC_OPER</code>,
+                    <code>CI_SCR</code>, <code>CI_SCR_STEP</code>,
+                    <code>CI_SCR_DA</code>, <code>F1_SCHEMA</code>,
+                    <code>F1_BUS_SVC</code>, <code>CI_ZONE</code>,
+                    <code>CI_ZONE_PRM</code>, <code>C1_COMM_RTE_TYPE</code>.
+                </li>
+                <li>
+                    Counts (68 accounts with a second name; no duplicate primary
+                    contacts) are TEST counts and can differ in production.
+                </li>
+                <li>
+                    Request and response values on this page are samples; the
+                    tenant address is shown as <code>{{baseUrl}}</code>.
+                </li>
+            </ul>
+        </div>
+    </body>
+</html>
