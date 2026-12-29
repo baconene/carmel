@@ -1,0 +1,1461 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta
+            name="viewport"
+            content="width=device-width, initial-scale=1, viewport-fit=cover"
+        />
+        <meta name="claude:viewport-fit-sides" content="cover" />
+        <meta name="robots" content="noindex, nofollow" />
+        <title>acctContactDetails v2 bundle</title>
+        <meta
+            name="description"
+            content="The CmLkdAccConD v2 bundle and its rollback: each entity in processing order with what it changes, the three script steps with the change markers, the configuration, zone and business service, import, checks and rollback."
+        />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+            href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
+            rel="stylesheet"
+        />
+        <style>
+            /* VOICE work: an import sheet for the Carmel CCS team: what goes in, in what order, and how to put it back
+   IDEA a bundle is a train of entities that arrive in order: business object first, script last; the rollback runs the other way
+   PICTURE the train: six numbered cars for v2, four for the rollback; picking a car opens what it changes, before beside after
+   COLOUR white ground, near-black ink, teal for added code and v2, amber for removed or restored, red only for errors
+   TYPE IBM Plex Sans + IBM Plex Mono
+   LAYOUT title and figures; the train full width with its detail below; script steps; configuration; zone and service; import, checks, rollback */
+            :root {
+                --bg: #fff;
+                --ink: #16181b;
+                --soft: #5b6168;
+                --rule: #dfe2e6;
+                --tint: #f4f6f8;
+                --cm: #0b6e69;
+                --cm-tint: #dcefed;
+                --key: #9a5b00;
+                --key-tint: #fbecd2;
+                --bad: #b3261e;
+                --bad-tint: #fbe4e2;
+                --sans:
+                    'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI',
+                    sans-serif;
+                --mono:
+                    'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
+            }
+            @media (prefers-color-scheme: dark) {
+                :root:not([data-theme='light']) {
+                    --bg: #121416;
+                    --ink: #e8eaed;
+                    --soft: #9aa1a9;
+                    --rule: #2c3035;
+                    --tint: #1a1d20;
+                    --cm: #5cc2b9;
+                    --cm-tint: #13302e;
+                    --key: #e0a24a;
+                    --key-tint: #33260f;
+                    --bad: #f08b83;
+                    --bad-tint: #3a1a18;
+                }
+            }
+            :root[data-theme='dark'] {
+                --bg: #121416;
+                --ink: #e8eaed;
+                --soft: #9aa1a9;
+                --rule: #2c3035;
+                --tint: #1a1d20;
+                --cm: #5cc2b9;
+                --cm-tint: #13302e;
+                --key: #e0a24a;
+                --key-tint: #33260f;
+                --bad: #f08b83;
+                --bad-tint: #3a1a18;
+            }
+            * {
+                box-sizing: border-box;
+            }
+            html,
+            body {
+                background: var(--bg);
+                color: var(--ink);
+            }
+            body {
+                margin: 0;
+                font: 16px/1.55 var(--sans);
+            }
+            .wrap {
+                max-width: 1240px;
+                margin: 0 auto;
+                padding-block: 2.5rem 4rem;
+                padding-left: max(5vw, 16px, env(safe-area-inset-left, 0px));
+                padding-right: max(5vw, 16px, env(safe-area-inset-right, 0px));
+            }
+            code,
+            .mono {
+                font-family: var(--mono);
+                font-size: 0.9em;
+            }
+            code {
+                background: var(--tint);
+                padding: 0.05em 0.3em;
+                border-radius: 3px;
+                overflow-wrap: anywhere;
+            }
+            a {
+                color: var(--cm);
+            }
+            .eyebrow {
+                font: 500 13px/1.3 var(--mono);
+                color: var(--soft);
+                margin: 0 0 0.6rem;
+            }
+            .crumbs {
+                font-size: 14px;
+                margin: 0 0 0.8rem;
+            }
+            .crumbs a {
+                text-decoration: none;
+            }
+            h1 {
+                font-size: clamp(32px, 4.4vw, 46px);
+                line-height: 1.05;
+                letter-spacing: -0.02em;
+                margin: 0 0 1rem;
+                font-weight: 700;
+                max-width: 22ch;
+            }
+            h2 {
+                font-size: 26px;
+                line-height: 1.15;
+                letter-spacing: -0.01em;
+                margin: 3rem 0 0.4rem;
+            }
+            h2 small {
+                display: block;
+                font: 500 13px var(--mono);
+                color: var(--soft);
+                letter-spacing: 0;
+                margin-bottom: 0.3rem;
+            }
+            h3 {
+                font-size: 16px;
+                margin: 0 0 0.4rem;
+                line-height: 1.3;
+            }
+            p {
+                margin: 0 0 0.8rem;
+            }
+            .lede {
+                font-size: 17px;
+                max-width: 70ch;
+            }
+            .sub {
+                color: var(--soft);
+                max-width: 74ch;
+                margin-bottom: 1.1rem;
+            }
+            .figs {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(11em, 1fr));
+                gap: 1rem;
+                margin-top: 1.4rem;
+            }
+            .fig {
+                border-top: 2px solid var(--ink);
+                padding-top: 0.5rem;
+                min-width: 0;
+            }
+            .fig b {
+                display: block;
+                font-size: 28px;
+                line-height: 1.1;
+                white-space: nowrap;
+            }
+            .fig span {
+                font-size: 13px;
+                color: var(--soft);
+            }
+            .fig.key {
+                border-color: var(--key);
+            }
+            .fig.key b {
+                color: var(--key);
+            }
+            .fig.ok {
+                border-color: var(--cm);
+            }
+            .fig.ok b {
+                color: var(--cm);
+            }
+            .fig.bad {
+                border-color: var(--bad);
+            }
+            .fig.bad b {
+                color: var(--bad);
+            }
+            .panel {
+                border: 1px solid var(--rule);
+                border-radius: 6px;
+                padding: 1rem 1.1rem;
+                background: var(--bg);
+                min-width: 0;
+            }
+            button {
+                font: 500 13px var(--sans);
+                color: var(--ink);
+                background: var(--bg);
+                border: 1px solid var(--rule);
+                border-radius: 4px;
+                padding: 0.3rem 0.6rem;
+                cursor: pointer;
+            }
+            button:hover {
+                border-color: var(--cm);
+            }
+            button:focus-visible {
+                outline: 2px solid var(--cm);
+                outline-offset: 2px;
+            }
+            button[aria-pressed='true'] {
+                background: var(--cm);
+                border-color: var(--cm);
+                color: var(--bg);
+            }
+            .btns {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 0.4rem;
+                align-items: center;
+            }
+            .btns .lbl {
+                font-size: 13px;
+                color: var(--soft);
+                margin-right: 0.2rem;
+            }
+            .ct {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) auto;
+                gap: 0.3rem 0.5rem;
+                align-items: center;
+                font-size: 13.5px;
+            }
+            .ct code {
+                background: none;
+                padding: 0;
+            }
+            .ct .v {
+                grid-column: 1/-1;
+                font: 12px var(--mono);
+                color: var(--soft);
+                margin: -0.25rem 0 0.2rem;
+            }
+            .ct .src {
+                display: block;
+                font-size: 12px;
+                color: var(--soft);
+            }
+            h3.ct-h {
+                font-size: 18px;
+                margin: 1.6rem 0 0.3rem;
+            }
+            .st {
+                min-width: 6.6em;
+                text-align: center;
+            }
+            .st[data-s='prim'] {
+                background: var(--cm-tint);
+                border-color: var(--cm);
+                color: var(--cm);
+            }
+            .st[data-s='sec'] {
+                background: var(--key-tint);
+                border-color: var(--key);
+                color: var(--key);
+            }
+            .st[data-s='none'] {
+                color: var(--soft);
+            }
+            .cols {
+                display: grid;
+                gap: 0.9rem;
+            }
+            .ord h3 {
+                display: flex;
+                justify-content: space-between;
+                gap: 0.5rem;
+                align-items: baseline;
+            }
+            .ord h3 small {
+                font: 500 12px var(--mono);
+                color: var(--soft);
+            }
+            .ord ol {
+                list-style: none;
+                margin: 0;
+                padding: 0;
+                display: grid;
+                gap: 0.25rem;
+            }
+            .ord li {
+                display: grid;
+                grid-template-columns:
+                    1.4rem minmax(0, 1fr)
+                    auto auto auto auto;
+                gap: 0.3rem;
+                align-items: center;
+                font-size: 13px;
+                padding: 0.15rem 0.3rem;
+                border-radius: 4px;
+            }
+            .ord li .n {
+                font: 600 12px var(--mono);
+                color: var(--cm);
+            }
+            .ord li.off {
+                opacity: 0.45;
+            }
+            .ord li.off .n {
+                color: var(--soft);
+            }
+            .ord li.hit {
+                background: var(--cm-tint);
+            }
+            .ord li code {
+                background: none;
+                padding: 0;
+                overflow-wrap: anywhere;
+            }
+            .ord li button {
+                padding: 0.05rem 0.4rem;
+                font-size: 12px;
+                line-height: 1.3;
+            }
+            .ans {
+                display: grid;
+                gap: 0.7rem;
+            }
+            .an {
+                border: 1px solid var(--rule);
+                border-radius: 6px;
+                padding: 0.6rem 0.7rem;
+            }
+            /* tables and code */
+            .tblwrap {
+                overflow-x: auto;
+                margin-top: 0.4rem;
+            }
+            table.t {
+                border-collapse: collapse;
+                width: 100%;
+                font-size: 14px;
+            }
+            table.t th {
+                text-align: left;
+                font-weight: 600;
+                font-size: 13px;
+                color: var(--soft);
+                border-bottom: 1px solid var(--ink);
+                padding: 0.4rem 0.8rem 0.4rem 0;
+            }
+            table.t td {
+                border-bottom: 1px solid var(--rule);
+                padding: 0.45rem 0.8rem 0.45rem 0;
+                vertical-align: top;
+            }
+            td.num {
+                text-align: right;
+                font-family: var(--mono);
+                white-space: nowrap;
+                font-variant-numeric: tabular-nums;
+            }
+            .tag {
+                font: 500 11.5px var(--mono);
+                padding: 0.1em 0.45em;
+                border-radius: 3px;
+                white-space: nowrap;
+            }
+            .t-high {
+                background: var(--bad-tint);
+                color: var(--bad);
+            }
+            .t-med {
+                background: var(--key-tint);
+                color: var(--key);
+            }
+            .t-low {
+                background: var(--tint);
+                color: var(--soft);
+            }
+            .t-ok {
+                background: var(--cm-tint);
+                color: var(--cm);
+            }
+            pre {
+                margin: 0.3rem 0 0;
+                padding: 0.8rem;
+                background: var(--tint);
+                border-radius: 4px;
+                overflow-x: auto;
+                font: 13px/1.5 var(--mono);
+            }
+            .tabs {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 0.4rem;
+                margin: 0.6rem 0 0.2rem;
+            }
+            .tabs [role='tab'][aria-selected='true'] {
+                background: var(--ink);
+                color: var(--bg);
+                border-color: var(--ink);
+            }
+            .ba {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 1rem;
+            }
+            .ba > * {
+                min-width: 0;
+            }
+            .ba .label {
+                font: 500 12px var(--mono);
+                color: var(--soft);
+                margin: 0.4rem 0 0;
+            }
+            .finds {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 1rem;
+            }
+            .finds > * {
+                min-width: 0;
+            }
+            .find {
+                border: 1px solid var(--rule);
+                border-left: 3px solid var(--rule);
+                border-radius: 6px;
+                padding: 0.9rem 1rem;
+            }
+            .find.bad {
+                border-left-color: var(--bad);
+            }
+            .find.key {
+                border-left-color: var(--key);
+            }
+            .find.ok {
+                border-left-color: var(--cm);
+            }
+            .find p:last-child {
+                margin-bottom: 0;
+            }
+            .steps {
+                counter-reset: s;
+                list-style: none;
+                padding: 0;
+                margin: 0.6rem 0 0;
+                display: grid;
+                gap: 0.7rem;
+            }
+            .steps > li {
+                counter-increment: s;
+                display: grid;
+                grid-template-columns: 2rem minmax(0, 1fr);
+                gap: 0.5rem;
+            }
+            .steps > li::before {
+                content: counter(s);
+                font: 600 13px var(--mono);
+                color: var(--bg);
+                background: var(--cm);
+                border-radius: 50%;
+                width: 1.6rem;
+                height: 1.6rem;
+                display: grid;
+                place-items: center;
+            }
+            ul.m {
+                margin: 0.3rem 0 0;
+                padding-left: 1.2rem;
+            }
+            ul.m li {
+                margin-bottom: 0.3rem;
+            }
+            .train {
+                display: grid;
+                grid-template-columns: repeat(6, minmax(0, 1fr));
+                gap: 0.6rem;
+                margin-top: 0.8rem;
+            }
+            .train.rb {
+                grid-template-columns: repeat(4, minmax(0, 1fr));
+            }
+            .car {
+                display: flex;
+                flex-direction: column;
+                gap: 0.25rem;
+                text-align: left;
+                padding: 0.7rem 0.75rem;
+                border: 1px solid var(--rule);
+                border-top: 4px solid var(--cm);
+                border-radius: 6px;
+                min-width: 0;
+                background: var(--bg);
+            }
+            .train.rb .car {
+                border-top-color: var(--key);
+            }
+            .car .sq {
+                font: 600 12px var(--mono);
+                color: var(--soft);
+            }
+            .car .mo {
+                font: 500 12px var(--mono);
+                color: var(--soft);
+            }
+            .car .k {
+                font: 600 14px var(--mono);
+                overflow-wrap: anywhere;
+            }
+            .car .w {
+                font-size: 12.5px;
+                color: var(--soft);
+                line-height: 1.35;
+            }
+            .car[aria-pressed='true'] {
+                background: var(--cm-tint);
+                border-color: var(--cm);
+                color: var(--ink);
+            }
+            .train.rb .car[aria-pressed='true'] {
+                background: var(--key-tint);
+                border-color: var(--key);
+            }
+            .car[aria-pressed='true'] .sq,
+            .car[aria-pressed='true'] .mo,
+            .car[aria-pressed='true'] .w {
+                color: var(--ink);
+            }
+            .detail {
+                margin-top: 1rem;
+            }
+            .detail h3 code {
+                background: none;
+                padding: 0;
+            }
+            .code {
+                margin: 0.3rem 0 0;
+                padding: 0.6rem 0;
+                background: var(--tint);
+                border-radius: 4px;
+                overflow-x: auto;
+                font: 13px/1.5 var(--mono);
+            }
+            .code span {
+                display: block;
+                padding: 0 0.8rem;
+                white-space: pre;
+            }
+            .code .add {
+                background: var(--cm-tint);
+                box-shadow: inset 3px 0 0 var(--cm);
+            }
+            .code .rem {
+                background: var(--key-tint);
+                box-shadow: inset 3px 0 0 var(--key);
+            }
+            .code .mk {
+                font-weight: 500;
+            }
+            .legend {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 1rem;
+                font-size: 13px;
+                color: var(--soft);
+                margin: 0.4rem 0;
+            }
+            .legend i {
+                display: inline-block;
+                width: 0.9em;
+                height: 0.9em;
+                border-radius: 2px;
+                margin-right: 0.35em;
+                vertical-align: -0.1em;
+            }
+            .legend .a {
+                background: var(--cm);
+            }
+            .legend .r {
+                background: var(--key);
+            }
+            .resp {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 1rem;
+            }
+            .resp > * {
+                min-width: 0;
+            }
+            @media (max-width: 1000px) {
+                .train {
+                    grid-template-columns: repeat(3, minmax(0, 1fr));
+                }
+                .train.rb {
+                    grid-template-columns: repeat(2, minmax(0, 1fr));
+                }
+            }
+            @media (max-width: 680px) {
+                .train,
+                .train.rb,
+                .resp {
+                    grid-template-columns: minmax(0, 1fr);
+                }
+            }
+            @media print {
+                .train button {
+                    break-inside: avoid;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <div class="wrap">
+            <p class="eyebrow">
+                CM-MyAccounts · AccountContactDetails · CmLkdAccConD v2 · Carmel
+                TEST
+            </p>
+            <nav class="crumbs">
+                <a href="/docs/cm-myaccounts-acct-contact-details"
+                    >← acctContactDetails IWS</a
+                >
+                ·
+                <a href="/docs/cm-myaccounts-acct-contact-details/tuning"
+                    >Configuration and tuning</a
+                >
+            </nav>
+            <h1>
+                One bundle adds the contact type lists and CmLkdAccConD v2; a
+                second puts everything back
+            </h1>
+            <p class="lede">
+                <code>CmLkdAccConD-v2.bundle.xml</code> carries six entities:
+                the <code>HTH-SCMLkdAcc</code> business object with its three
+                contact type lists, the two master configurations, the new zone
+                and business service, and the script.
+                <code>CmLkdAccConD-rollback.bundle.xml</code> restores the four
+                changed entities as they were, script first. Both are built from
+                TEST definitions of 2026-12-29 and need nothing created by hand.
+            </p>
+            <div class="figs">
+                <div class="fig ok">
+                    <b>6 entities</b
+                    ><span
+                        >in the v2 bundle, business object first, script
+                        last</span
+                    >
+                </div>
+                <div class="fig key">
+                    <b>4 entities</b
+                    ><span>in the rollback bundle, script first</span>
+                </div>
+                <div class="fig">
+                    <b>0 messages</b
+                    ><span
+                        >to add: 3 / 21301, 90100 / 908 and 90100 / 1007
+                        exist</span
+                    >
+                </div>
+                <div class="fig">
+                    <b>3 steps</b
+                    ><span
+                        >in CmLkdAccConD v2; the v1 step kept as a comment</span
+                    >
+                </div>
+            </div>
+
+            <h2><small>01 · The bundles</small>What each entity changes</h2>
+            <p class="sub">
+                Pick a bundle, then an entity. The import upserts the entities
+                in processing order; each one opens with the TEST definition
+                beside the bundled one.
+            </p>
+            <div class="btns" id="bundleBtns">
+                <span class="lbl">Bundle</span>
+            </div>
+            <div class="train" id="train"></div>
+            <div class="panel detail" id="detail"></div>
+
+            <h2><small>02 · Script</small>CmLkdAccConD v2, step by step</h2>
+            <p class="sub">
+                Every change carries the JBITIC 12/29/2026 markers:
+                <code>//START- ADD- JBITIC - 12/29/2026</code> around new code,
+                <code>//START - REMOVE- JBITIC - 12/29/2026</code> around the v1
+                code, which stays in step 20 as a comment.
+            </p>
+            <div class="legend">
+                <span><i class="a"></i>Added in v2</span
+                ><span><i class="r"></i>v1 code kept as a comment</span>
+            </div>
+            <div class="tabs" role="tablist" id="stepTabs"></div>
+            <div id="stepPanel" role="tabpanel"></div>
+            <div class="tblwrap" style="margin-top: 1rem">
+                <table class="t">
+                    <thead>
+                        <tr>
+                            <th>Step</th>
+                            <th>Text</th>
+                            <th>What it does</th>
+                            <th>Ends with</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="num">10</td>
+                            <td>Read Configuration and Check Request</td>
+                            <td>
+                                Reads <code>HTH-CustomMessages</code>; checks
+                                the account id; reads
+                                <code>HTH-SCMLkdAcc</code> and checks that each
+                                of the three lists has a row with a contact
+                                type.
+                            </td>
+                            <td>
+                                <code>goto 90</code> with
+                                <code>ACCOUNT_ID_MISSING</code> or
+                                <code>CONFIG_VALUE_MISSING</code>; otherwise
+                                step 20
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="num">20</td>
+                            <td>
+                                Get Linked account Main Person Contact Details
+                            </td>
+                            <td>
+                                Calls <code>CM-GetPerCDtl2</code> with the
+                                account id and moves the five fields to the
+                                response.
+                            </td>
+                            <td>
+                                <code>terminate</code>, or
+                                <code>goto 90</code> with
+                                <code>NO_MAIN_PERSON</code>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td class="num">90</td>
+                            <td>Return Message</td>
+                            <td>
+                                Looks up the message for the key in the
+                                <code>CmLkdAccConD</code> row of
+                                <code>HTH-CustomMessages</code> (default 90100 /
+                                900), expands it with
+                                <code>F1-ReturnMessage</code> and fills
+                                <code>errorInformation</code>.
+                            </td>
+                            <td><code>terminate</code></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="tblwrap" style="margin-top: 1rem">
+                <table class="t">
+                    <thead>
+                        <tr>
+                            <th>Data area</th>
+                            <th>Type</th>
+                            <th>Used in</th>
+                        </tr>
+                    </thead>
+                    <tbody id="daRows"></tbody>
+                </table>
+            </div>
+
+            <h2><small>03 · Configuration</small>Lists, rows and messages</h2>
+            <div class="ba">
+                <div class="panel">
+                    <h3>HTH-SCMLkdAcc: the rows on TEST</h3>
+                    <p>
+                        The rows are the output of the seed query over the
+                        contact types configured on TEST, in today's order. Each
+                        list's dropdown offers only the contact types of its
+                        routing.
+                    </p>
+                    <div class="tblwrap">
+                        <table class="t">
+                            <thead>
+                                <tr>
+                                    <th>List</th>
+                                    <th class="num">Sequence</th>
+                                    <th>Contact type</th>
+                                    <th>Primary only</th>
+                                </tr>
+                            </thead>
+                            <tbody id="cfgRows"></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="panel">
+                    <h3>HTH-CustomMessages: the CmLkdAccConD row</h3>
+                    <p>
+                        All three messages exist in CCS; the bundle adds only
+                        the row that names them.
+                    </p>
+                    <div class="tblwrap">
+                        <table class="t">
+                            <thead>
+                                <tr>
+                                    <th>Key</th>
+                                    <th>Message</th>
+                                    <th>Text</th>
+                                    <th>Step</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><code>ACCOUNT_ID_MISSING</code></td>
+                                    <td class="num">3 / 21301</td>
+                                    <td>Account ID is missing.</td>
+                                    <td class="num">10</td>
+                                </tr>
+                                <tr>
+                                    <td><code>CONFIG_VALUE_MISSING</code></td>
+                                    <td class="num">90100 / 908</td>
+                                    <td>
+                                        %1 is not set in master configuration
+                                        %2.
+                                    </td>
+                                    <td class="num">10</td>
+                                </tr>
+                                <tr>
+                                    <td><code>NO_MAIN_PERSON</code></td>
+                                    <td class="num">90100 / 1007</td>
+                                    <td>No Main Person %1.</td>
+                                    <td class="num">20</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <p class="sub" style="margin-top: 0.8rem">
+                The business object keeps its validation algorithm
+                <code>HTHCLICFGVAL</code> and its option, and every field
+                Cm-SecPerson v2 added (<code>myDuPer1PersonChar</code>,
+                <code>myDuPer2PersonChar</code>,
+                <code>secondaryPersonRelType</code>); the bundled master
+                configuration keeps every TEST value and adds only the list
+                rows.
+            </p>
+
+            <h2>
+                <small>04 · Zone and business service</small>CM-GETPERCD2 and
+                CM-GetPerCDtl2
+            </h2>
+            <p class="sub">
+                Both are new. The zone takes every parameter of
+                <code>CM-GETPERCD</code> and changes three; the business service
+                is <code>CM-GetPerContDtl</code> pointed at the new zone.
+                <code>CM-GETPERCD</code>, <code>CM-GetPerContDtl</code> and
+                their 13 other callers stay as they are.
+            </p>
+            <div class="tblwrap">
+                <table class="t">
+                    <thead>
+                        <tr>
+                            <th>Parameter or field</th>
+                            <th>CM-GETPERCD / CM-GetPerContDtl</th>
+                            <th>CM-GETPERCD2 / CM-GetPerCDtl2</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code>ASQL</code></td>
+                            <td>
+                                15 left joins to <code>C1_PER_CONTDET</code>,
+                                contact types written in
+                            </td>
+                            <td>
+                                three lookups driven by the
+                                <code>HTH-SCMLkdAcc</code> lists, checked
+                                against <code>C1_COMM_RTE_TYPE</code>; primary
+                                name only
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><code>ACOL7</code></td>
+                            <td>
+                                <code>source=SQLCOL sqlcol=7</code>
+                                (<code>primaryPhoneType</code>)
+                            </td>
+                            <td>empty: no caller reads it</td>
+                        </tr>
+                        <tr>
+                            <td><code>INITIALDISPLAY</code></td>
+                            <td><code>C1 C2 C3 C4 C5 C6 C7</code></td>
+                            <td><code>C1 C2 C3 C4 C5 C6</code></td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <code>F1</code>, <code>ASQLCOND</code>,
+                                <code>ACOL1</code>–<code>ACOL6</code>
+                            </td>
+                            <td colspan="2">
+                                the same:
+                                <code>F1 type=STRING label=ACCT_ID</code>,
+                                condition <code>F1</code>, one column each
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>Schema <code>zone</code> default</td>
+                            <td><code>CM-GETPERCD</code></td>
+                            <td><code>CM-GETPERCD2</code></td>
+                        </tr>
+                        <tr>
+                            <td>Schema <code>results</code></td>
+                            <td>
+                                7 fields, with <code>primaryPhoneType</code>
+                            </td>
+                            <td>
+                                6 fields: <code>accountId</code>,
+                                <code>personId</code>, <code>personName</code>,
+                                <code>mobileNumber</code>,
+                                <code>alternateNumber</code>, <code>email</code>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h2><small>05 · Change</small>Import, check and roll back</h2>
+            <div class="ba">
+                <div class="panel">
+                    <h3>Import</h3>
+                    <ol class="steps">
+                        <li>
+                            <div>
+                                Import
+                                <code>CmLkdAccConD-v2.bundle.xml</code> through
+                                Bundle Import; the six entities apply in
+                                processing order 10 to 60.
+                            </div>
+                        </li>
+                        <li>
+                            <div>
+                                Open master configuration
+                                <code>HTH-SCMLkdAcc</code>: Person Contact Types
+                                shows the three lists with the TEST rows.
+                            </div>
+                        </li>
+                        <li>
+                            <div>
+                                Run the check query from the tuning page: no
+                                rows, so every row is in use.
+                            </div>
+                        </li>
+                        <li>
+                            <div>
+                                Call POST <code>/acctContactDetails</code> for a
+                                sample of accounts and compare the five fields
+                                with the v1 answers; accounts with a second name
+                                now return the primary name.
+                            </div>
+                        </li>
+                    </ol>
+                </div>
+                <div class="panel">
+                    <h3>Roll back</h3>
+                    <ol class="steps">
+                        <li>
+                            <div>
+                                Import
+                                <code>CmLkdAccConD-rollback.bundle.xml</code>:
+                                the script returns to v1 first, so no call runs
+                                v2 against the restored configuration.
+                            </div>
+                        </li>
+                        <li>
+                            <div>
+                                <code>HTH-CustomMessages</code>, the
+                                <code>HTH-SCMLkdAcc</code> data and the business
+                                object follow, each as it was on TEST.
+                            </div>
+                        </li>
+                        <li>
+                            <div>
+                                Zone <code>CM-GETPERCD2</code> and business
+                                service <code>CM-GetPerCDtl2</code> stay: a
+                                bundle cannot delete, and nothing else uses
+                                them.
+                            </div>
+                        </li>
+                    </ol>
+                    <p style="margin-top: 0.8rem">
+                        Both bundles carry the whole
+                        <code>HTH-SCMLkdAcc</code> business object and data. An
+                        import of an older copy of either, such as the
+                        Cm-SecPerson v2 bundle, drops the lists; rebuild from
+                        the current definitions instead.
+                    </p>
+                </div>
+            </div>
+            <h3 style="margin-top: 1.4rem">Responses</h3>
+            <div class="btns" id="respBtns"><span class="lbl">Case</span></div>
+            <div class="resp" style="margin-top: 0.6rem">
+                <div>
+                    <p class="label mono" id="reqLbl">Request</p>
+                    <pre id="reqOut"></pre>
+                </div>
+                <div>
+                    <p class="label mono" id="resLbl">Response</p>
+                    <pre id="resOut"></pre>
+                </div>
+            </div>
+
+            <h2><small>Method</small>How the bundles were built</h2>
+            <ul class="m">
+                <li>
+                    Definitions read from the Carmel TEST tenant on 2026-12-29
+                    with read-only SELECTs: <code>F1_SCHEMA</code>,
+                    <code>F1_MST_CONFIG</code>, <code>F1_BUS_OBJ</code>,
+                    <code>F1_BUS_OBJ_ALG</code>, <code>F1_BUS_OBJ_OPT</code>,
+                    <code>CI_SCR</code>, <code>CI_SCR_STEP</code>,
+                    <code>CI_SCR_DA</code>, <code>CI_ZONE</code>,
+                    <code>CI_ZONE_PRM</code>, <code>F1_BUS_SVC</code>.
+                </li>
+                <li>
+                    A builder script writes both bundles from those definitions,
+                    the v2 script and the zone SQL, and refuses to build if a
+                    definition it changes is not exactly where it expects it.
+                </li>
+                <li>
+                    Both bundles, and every schema and master configuration
+                    inside them, parse as XML.
+                </li>
+                <li>Account and person ids in the responses are samples.</li>
+            </ul>
+        </div>
+        <script type="application/json" id="data">
+            {
+                "bundles": {
+                    "v2": [
+                        {
+                            "seq": 10,
+                            "mo": "F1-BUS OBJ",
+                            "key": "HTH-SCMLkdAcc",
+                            "what": "Three contact type lists in Person Contact Types",
+                            "note": "The business object keeps every field, its validation algorithm HTHCLICFGVAL and its option; personContactTypes gains mainPerMobileTypes, mainPerAltPhoneTypes and mainPerEmailTypes. sequence is the prime key of each list; contactType uses the CM-RETCNTTYP dropdown filtered by routing.",
+                            "beforeLabel": "personContactTypes on TEST",
+                            "before": "\u003cpersonContactTypes label=\"Person Contact Types\" type=\"group\" mapXML=\"MST_CONFIG_DATA\">\n        \u003csecPerPhoneNumber label=\"Secondary Person Phone\" uiHint:select=\"bs:CM-RETCNTTYP\" uiHint:selectIn=\"contactRouting:'PHONE';\" uiHint:selectOut=\"valuePath:option/lookupValue;descPath:option/description;\" dataType=\"string\"/>\n        \u003csecPerEmail label=\"Secondary Person Email\" uiHint:select=\"bs:CM-RETCNTTYP\" uiHint:selectIn=\"contactRouting:'EMAIL';\" uiHint:selectOut=\"valuePath:option/lookupValue;descPath:option/description;\" dataType=\"string\"/>\n    \u003c/personContactTypes>",
+                            "afterLabel": "personContactTypes in the bundle",
+                            "after": "\u003cpersonContactTypes label=\"Person Contact Types\" type=\"group\" mapXML=\"MST_CONFIG_DATA\">\n        \u003csecPerPhoneNumber label=\"Secondary Person Phone\" uiHint:select=\"bs:CM-RETCNTTYP\" uiHint:selectIn=\"contactRouting:'PHONE';\" uiHint:selectOut=\"valuePath:option/lookupValue;descPath:option/description;\" dataType=\"string\"/>\n        \u003csecPerEmail label=\"Secondary Person Email\" uiHint:select=\"bs:CM-RETCNTTYP\" uiHint:selectIn=\"contactRouting:'EMAIL';\" uiHint:selectOut=\"valuePath:option/lookupValue;descPath:option/description;\" dataType=\"string\"/>\n        \u003c!--[CmLkdAccConD v2] Contact types that fill mobileNumber, alternateNumber and email, lowest sequence first.-->\n        \u003cmainPerMobileTypes label=\"Main Person Mobile Number Contact Types\" type=\"list\">\n            \u003csequence label=\"Sequence\" isPrimeKey=\"true\" dataType=\"number\" required=\"true\"/>\n            \u003ccontactType label=\"Contact Type\" required=\"true\" uiHint:select=\"bs:CM-RETCNTTYP\" uiHint:selectIn=\"contactRouting:'PHONE';\" uiHint:selectOut=\"valuePath:option/lookupValue;descPath:option/description;\" dataType=\"string\"/>\n            \u003cprimaryOnlySw label=\"Primary Only\" dataType=\"boolean\" default=\"true\"/>\n        \u003c/mainPerMobileTypes>\n        \u003cmainPerAltPhoneTypes label=\"Main Person Alternate Number Contact Types\" type=\"list\">\n            \u003csequence label=\"Sequence\" isPrimeKey=\"true\" dataType=\"number\" required=\"true\"/>\n            \u003ccontactType label=\"Contact Type\" required=\"true\" uiHint:select=\"bs:CM-RETCNTTYP\" uiHint:selectIn=\"contactRouting:'PHONE';\" uiHint:selectOut=\"valuePath:option/lookupValue;descPath:option/description;\" dataType=\"string\"/>\n            \u003cprimaryOnlySw label=\"Primary Only\" dataType=\"boolean\" default=\"true\"/>\n        \u003c/mainPerAltPhoneTypes>\n        \u003cmainPerEmailTypes label=\"Main Person Email Contact Types\" type=\"list\">\n            \u003csequence label=\"Sequence\" isPrimeKey=\"true\" dataType=\"number\" required=\"true\"/>\n            \u003ccontactType label=\"Contact Type\" required=\"true\" uiHint:select=\"bs:CM-RETCNTTYP\" uiHint:selectIn=\"contactRouting:'EMAIL';\" uiHint:selectOut=\"valuePath:option/lookupValue;descPath:option/description;\" dataType=\"string\"/>\n            \u003cprimaryOnlySw label=\"Primary Only\" dataType=\"boolean\" default=\"true\"/>\n        \u003c/mainPerEmailTypes>\n    \u003c/personContactTypes>"
+                        },
+                        {
+                            "seq": 20,
+                            "mo": "F1-MSTCFG",
+                            "key": "HTH-SCMLkdAcc",
+                            "what": "TEST values plus the list rows",
+                            "note": "Every TEST value stays; the bundle adds the rows the seed query returns from the contact types configured on TEST.",
+                            "beforeLabel": "personContactTypes data on TEST",
+                            "before": "\u003cpersonContactTypes>\n    \u003csecPerPhoneNumber>CELLPHONE\u003c/secPerPhoneNumber>\n    \u003csecPerEmail>PRIMARYEMAIL\u003c/secPerEmail>\n\u003c/personContactTypes>",
+                            "afterLabel": "personContactTypes data in the bundle",
+                            "after": "\u003cpersonContactTypes>\n    \u003csecPerPhoneNumber>CELLPHONE\u003c/secPerPhoneNumber>\n    \u003csecPerEmail>PRIMARYEMAIL\u003c/secPerEmail>\n    \u003cmainPerMobileTypes>\n        \u003csequence>10\u003c/sequence>\n        \u003ccontactType>CELLPHONE\u003c/contactType>\n        \u003cprimaryOnlySw>true\u003c/primaryOnlySw>\n    \u003c/mainPerMobileTypes>\n    \u003cmainPerAltPhoneTypes>\n        \u003csequence>10\u003c/sequence>\n        \u003ccontactType>HOMEPHONE\u003c/contactType>\n        \u003cprimaryOnlySw>true\u003c/primaryOnlySw>\n    \u003c/mainPerAltPhoneTypes>\n    \u003cmainPerAltPhoneTypes>\n        \u003csequence>20\u003c/sequence>\n        \u003ccontactType>WORKPHONE\u003c/contactType>\n        \u003cprimaryOnlySw>true\u003c/primaryOnlySw>\n    \u003c/mainPerAltPhoneTypes>\n    \u003cmainPerEmailTypes>\n        \u003csequence>10\u003c/sequence>\n        \u003ccontactType>PRIMARYEMAIL\u003c/contactType>\n        \u003cprimaryOnlySw>true\u003c/primaryOnlySw>\n    \u003c/mainPerEmailTypes>\n\u003c/personContactTypes>"
+                        },
+                        {
+                            "seq": 30,
+                            "mo": "F1-MSTCFG",
+                            "key": "HTH-CustomMessages",
+                            "what": "A CmLkdAccConD row with three keys",
+                            "note": "Every script row on TEST stays; the CmLkdAccConD row is added after Cm-RetSrvAdd.",
+                            "beforeLabel": "CmLkdAccConD row on TEST",
+                            "before": "\u003c!-- no CmLkdAccConD row: the script raises no messages -->",
+                            "afterLabel": "CmLkdAccConD row in the bundle",
+                            "after": "\u003cscriptList>\n    \u003cscript>CmLkdAccConD\u003c/script>\n    \u003cdescription>HTH - Get Linked account contact details\u003c/description>\n    \u003cmessageList>\n        \u003cmessageKey>ACCOUNT_ID_MISSING\u003c/messageKey>\n        \u003cmessageCategory>3\u003c/messageCategory>\n        \u003cmessageNumber>21301\u003c/messageNumber>\n        \u003cdescription>accountId is blank. Used in step 10.\u003c/description>\n    \u003c/messageList>\n    \u003cmessageList>\n        \u003cmessageKey>CONFIG_VALUE_MISSING\u003c/messageKey>\n        \u003cmessageCategory>90100\u003c/messageCategory>\n        \u003cmessageNumber>908\u003c/messageNumber>\n        \u003cdescription>HTH-SCMLkdAcc is missing, or a contact type list has no rows. Used in step 10.\u003c/description>\n    \u003c/messageList>\n    \u003cmessageList>\n        \u003cmessageKey>NO_MAIN_PERSON\u003c/messageKey>\n        \u003cmessageCategory>90100\u003c/messageCategory>\n        \u003cmessageNumber>1007\u003c/messageNumber>\n        \u003cdescription>The account has no main customer. Used in step 20.\u003c/description>\n    \u003c/messageList>\n\u003c/scriptList>"
+                        },
+                        {
+                            "seq": 40,
+                            "mo": "CONTENT ZONE",
+                            "key": "CM-GETPERCD2",
+                            "what": "New zone with the list-driven SQL",
+                            "note": "A copy of CM-GETPERCD (F1-DE-SINGLE, all 117 parameters) with the SQL replaced, column 7 dropped and the initial display set to six columns.",
+                            "beforeLabel": "CM-GETPERCD (unchanged)",
+                            "before": "F1         = type=STRING label=ACCT_ID\nASQLCOND   = F1\nACOL1..7   = source=SQLCOL sqlcol=1..7\nINITIALDISPLAY = C1 C2 C3 C4 C5 C6 C7\n\nASQL =\nSELECT\n    AP.ACCT_ID,\n    PN.PER_ID,\n    PN.ENTITY_NAME,\n    NVL(IPP.CONTACT_VALUE,\n        NVL(WTGCP.CONTACT_VALUE,\n            NVL(A.CONTACT_VALUE,\n                NVL(X.CONTACT_VALUE,\n                    PC.CONTACT_VALUE)))) AS CELL_PHONE,\n    NVL(WTGHP.CONTACT_VALUE,\n        NVL(PH.CONTACT_VALUE,\n            NVL(WTGWP.CONTACT_VALUE,\n                PA.CONTACT_VALUE))) AS ALTERNATE_PHONE,\n    NVL(IPE.CONTACT_VALUE,\n        NVL(WTGPE.CONTACT_VALUE,\n            NVL(PE.CONTACT_VALUE,\n                NVL(WTGSE.CONTACT_VALUE,\n                    NVL(PB.CONTACT_VALUE,\n                        PW.CONTACT_VALUE))))) AS EMAIL,\n\tNVL(A.COMM_RTE_TYPE_CD,\n        NVL(X.COMM_RTE_TYPE_CD,\n            NVL(PC.COMM_RTE_TYPE_CD,\n                NVL(WTGCP.COMM_RTE_TYPE_CD,\n\t\t\t\t  NVL(PH.COMM_RTE_TYPE_CD,\n\t\t\t\t\t  NVL(WTGHP.COMM_RTE_TYPE_CD,\n\t\t\t\t\t\t  NVL(PA.COMM_RTE_TYPE_CD,\n\t\t\t\t\t  \t\tNVL(WTGWP.COMM_RTE_TYPE_CD,\n\t\t\t\t\t\t\t\tIPP.COMM_RTE_TYPE_CD)))))))) AS PRIM_PHONE_TYPE\nFROM CI_ACCT_PER AP\nJOIN CI_PER_NAME PN ON PN.PER_ID = AP.PER_ID \nLEFT JOIN C1_PER_CONTDET A ON A.PER_ID = PN.PER_ID AND A.COMM_RTE_TYPE_CD = 'PRIMARYPHONE' AND A.CND_PRIMARY_FLG = 'C1YS' AND A.CND_ACTINACT_FLG = 'C1AC'\nLEFT JOIN C1_PER_CONTDET X ON X.PER_ID = PN.PER_ID AND X.COMM_RTE_TYPE_CD = 'PORTALPHONE' AND X.CND_PRIMARY_FLG = 'C1YS' AND X.CND_ACTINACT_FLG = 'C1AC'\nLEFT JOIN C1_PER_CONTDET PC ON PC.PER_ID = PN.PER_ID AND PC.COMM_RTE_TYPE_CD = 'CELLPHONE' AND PC.CND_PRIMARY_FLG = 'C1YS' AND PC.CND_ACTINACT_FLG = 'C1AC'\nLEFT JOIN C1_PER_CONTDET WTGCP ON WTGCP.PER_ID = PN.PER_ID AND WTGCP.COMM_RTE_TYPE_CD = 'WTGCELLPHONE' AND WTGCP.CND_PRIMARY_FLG = 'C1YS' AND WTGCP.CND_ACTINACT_FLG = 'C1AC'\nLEFT JOIN C1_PER_CONTDET PH ON PH.PER_ID = PN.PER_ID AND PH.COMM_RTE_TYPE_CD = 'HOMEPHONE' AND PH.CND_PRIMARY_FLG = 'C1YS' AND PH.CND_ACTINACT_FLG = 'C1AC'\nLEFT JOIN C1_PER_CONTDET WTGHP ON WTGHP.PER_ID = PN.PER_ID AND WTGHP.COMM_RTE_TYPE_CD = 'WTGHOMEPHONE' AND WTGHP.CND_PRIMARY_FLG = 'C1YS' AND WTGHP.CND_ACTINACT_FLG = 'C1AC'\nLEFT JOIN C1_PER_CONTDET PA ON PA.PER_ID = PN.PER_ID AND PA.COMM_RTE_TYPE_CD = 'WORKPHONE' AND PA.CND_PRIMARY_FLG = 'C1YS' AND PA.CND_ACTINACT_FLG = 'C1AC'\nLEFT JOIN C1_PER_CONTDET WTGWP ON WTGWP.PER_ID = PN.PER_ID AND WTGWP.COMM_RTE_TYPE_CD = 'WTGWORKPHONE' AND WTGWP.CND_PRIMARY_FLG = 'C1YS' AND WTGWP.CND_ACTINACT_FLG = 'C1AC'\nLEFT JOIN C1_PER_CONTDET PE ON PE.PER_ID = PN.PER_ID AND PE.COMM_RTE_TYPE_CD = 'PRIMARYEMAIL' AND PE.CND_PRIMARY_FLG = 'C1YS' AND PE.CND_ACTINACT_FLG = 'C1AC'\nLEFT JOIN C1_PER_CONTDET WTGPE ON WTGPE.PER_ID = PN.PER_ID AND WTGPE.COMM_RTE_TYPE_CD = 'WTGPRIMEMAIL' AND WTGPE.CND_PRIMARY_FLG = 'C1YS' AND WTGPE.CND_ACTINACT_FLG = 'C1AC'\nLEFT JOIN C1_PER_CONTDET WTGSE ON WTGSE.PER_ID = PN.PER_ID AND WTGSE.COMM_RTE_TYPE_CD = 'WTGSECEMAIL' AND WTGSE.CND_PRIMARY_FLG = 'C1YS' AND WTGSE.CND_ACTINACT_FLG = 'C1AC'\nLEFT JOIN C1_PER_CONTDET PB ON PB.PER_ID = PN.PER_ID AND PB.COMM_RTE_TYPE_CD = 'PERSONAL EMAIL' AND PB.CND_PRIMARY_FLG = 'C1YS' AND PB.CND_ACTINACT_FLG = 'C1AC'\nLEFT JOIN C1_PER_CONTDET PW ON PW.PER_ID = PN.PER_ID AND PW.COMM_RTE_TYPE_CD = 'WORK EMAIL' AND PW.CND_PRIMARY_FLG = 'C1YS' AND PW.CND_ACTINACT_FLG = 'C1AC'\nLEFT JOIN C1_PER_CONTDET IPP ON IPP.PER_ID = PN.PER_ID AND IPP.COMM_RTE_TYPE_CD = 'IPUPRIMPHONE' AND IPP.CND_PRIMARY_FLG = 'C1YS' AND IPP.CND_ACTINACT_FLG = 'C1AC'\nLEFT JOIN C1_PER_CONTDET IPE ON IPE.PER_ID = PN.PER_ID AND IPE.COMM_RTE_TYPE_CD = 'IPUPRIMEMAIL' AND IPE.CND_PRIMARY_FLG = 'C1YS' AND IPE.CND_ACTINACT_FLG = 'C1AC'\nWHERE AP.MAIN_CUST_SW = 'Y'\n  AND AP.ACCT_ID = :F1",
+                            "afterLabel": "CM-GETPERCD2 (new)",
+                            "after": "F1         = type=STRING label=ACCT_ID\nASQLCOND   = F1\nACOL1..6   = source=SQLCOL sqlcol=1..6\nINITIALDISPLAY = C1 C2 C3 C4 C5 C6\n\nASQL =\nSELECT\n    AP.ACCT_ID,\n    PN.PER_ID,\n    PN.ENTITY_NAME,\n    (SELECT MAX(C.CONTACT_VALUE)\n              KEEP (DENSE_RANK FIRST ORDER BY CFG.SEQ,\n                                              CASE WHEN C.CND_PRIMARY_FLG = 'C1YS' THEN 0 ELSE 1 END,\n                                              C.C1_CONTACT_ID)\n         FROM C1_PER_CONTDET C\n         JOIN (SELECT X.LST, X.SEQ, X.CTYPE, NVL(X.PRIM, 'true') AS PRIM\n                FROM F1_MST_CONFIG M,\n                     XMLTABLE('/r/personContactTypes/*[self::mainPerMobileTypes or self::mainPerAltPhoneTypes or self::mainPerEmailTypes]'\n                              PASSING XMLTYPE('\u003cr>' || M.MST_CONFIG_DATA || '\u003c/r>')\n                              COLUMNS LST   VARCHAR2(30) PATH 'local-name()',\n                                      SEQ   NUMBER       PATH 'sequence',\n                                      CTYPE VARCHAR2(30) PATH 'normalize-space(contactType)',\n                                      PRIM  VARCHAR2(5)  PATH 'primaryOnlySw') X,\n                    C1_COMM_RTE_TYPE T\n               WHERE TRIM(M.BUS_OBJ_CD) = 'HTH-SCMLkdAcc'\n                 AND TRIM(T.COMM_RTE_TYPE_CD) = X.CTYPE\n                 AND TRIM(T.COMM_RTE_METH_FLG) = CASE X.LST WHEN 'mainPerEmailTypes' THEN 'EMAIL' ELSE 'PHONE' END) CFG\n           ON CFG.LST = 'mainPerMobileTypes'\n          AND CFG.CTYPE = TRIM(C.COMM_RTE_TYPE_CD)\n          AND (C.CND_PRIMARY_FLG = 'C1YS' OR CFG.PRIM = 'false')\n        WHERE C.PER_ID = AP.PER_ID\n          AND C.CND_ACTINACT_FLG = 'C1AC') AS CELL_PHONE,\n    (SELECT MAX(C.CONTACT_VALUE)\n              KEEP (DENSE_RANK FIRST ORDER BY CFG.SEQ,\n                                              CASE WHEN C.CND_PRIMARY_FLG = 'C1YS' THEN 0 ELSE 1 END,\n                                              C.C1_CONTACT_ID)\n         FROM C1_PER_CONTDET C\n         JOIN (SELECT X.LST, X.SEQ, X.CTYPE, NVL(X.PRIM, 'true') AS PRIM\n                FROM F1_MST_CONFIG M,\n                     XMLTABLE('/r/personContactTypes/*[self::mainPerMobileTypes or self::mainPerAltPhoneTypes or self::mainPerEmailTypes]'\n                              PASSING XMLTYPE('\u003cr>' || M.MST_CONFIG_DATA || '\u003c/r>')\n                              COLUMNS LST   VARCHAR2(30) PATH 'local-name()',\n                                      SEQ   NUMBER       PATH 'sequence',\n                                      CTYPE VARCHAR2(30) PATH 'normalize-space(contactType)',\n                                      PRIM  VARCHAR2(5)  PATH 'primaryOnlySw') X,\n                    C1_COMM_RTE_TYPE T\n               WHERE TRIM(M.BUS_OBJ_CD) = 'HTH-SCMLkdAcc'\n                 AND TRIM(T.COMM_RTE_TYPE_CD) = X.CTYPE\n                 AND TRIM(T.COMM_RTE_METH_FLG) = CASE X.LST WHEN 'mainPerEmailTypes' THEN 'EMAIL' ELSE 'PHONE' END) CFG\n           ON CFG.LST = 'mainPerAltPhoneTypes'\n          AND CFG.CTYPE = TRIM(C.COMM_RTE_TYPE_CD)\n          AND (C.CND_PRIMARY_FLG = 'C1YS' OR CFG.PRIM = 'false')\n        WHERE C.PER_ID = AP.PER_ID\n          AND C.CND_ACTINACT_FLG = 'C1AC') AS ALTERNATE_PHONE,\n    (SELECT MAX(C.CONTACT_VALUE)\n              KEEP (DENSE_RANK FIRST ORDER BY CFG.SEQ,\n                                              CASE WHEN C.CND_PRIMARY_FLG = 'C1YS' THEN 0 ELSE 1 END,\n                                              C.C1_CONTACT_ID)\n         FROM C1_PER_CONTDET C\n         JOIN (SELECT X.LST, X.SEQ, X.CTYPE, NVL(X.PRIM, 'true') AS PRIM\n                FROM F1_MST_CONFIG M,\n                     XMLTABLE('/r/personContactTypes/*[self::mainPerMobileTypes or self::mainPerAltPhoneTypes or self::mainPerEmailTypes]'\n                              PASSING XMLTYPE('\u003cr>' || M.MST_CONFIG_DATA || '\u003c/r>')\n                              COLUMNS LST   VARCHAR2(30) PATH 'local-name()',\n                                      SEQ   NUMBER       PATH 'sequence',\n                                      CTYPE VARCHAR2(30) PATH 'normalize-space(contactType)',\n                                      PRIM  VARCHAR2(5)  PATH 'primaryOnlySw') X,\n                    C1_COMM_RTE_TYPE T\n               WHERE TRIM(M.BUS_OBJ_CD) = 'HTH-SCMLkdAcc'\n                 AND TRIM(T.COMM_RTE_TYPE_CD) = X.CTYPE\n                 AND TRIM(T.COMM_RTE_METH_FLG) = CASE X.LST WHEN 'mainPerEmailTypes' THEN 'EMAIL' ELSE 'PHONE' END) CFG\n           ON CFG.LST = 'mainPerEmailTypes'\n          AND CFG.CTYPE = TRIM(C.COMM_RTE_TYPE_CD)\n          AND (C.CND_PRIMARY_FLG = 'C1YS' OR CFG.PRIM = 'false')\n        WHERE C.PER_ID = AP.PER_ID\n          AND C.CND_ACTINACT_FLG = 'C1AC') AS EMAIL\nFROM CI_ACCT_PER AP\nJOIN CI_PER_NAME PN ON PN.PER_ID = AP.PER_ID AND PN.PRIM_NAME_SW = 'Y'\nWHERE AP.MAIN_CUST_SW = 'Y'\n  AND AP.ACCT_ID = :F1"
+                        },
+                        {
+                            "seq": 50,
+                            "mo": "F1-BUS SVC",
+                            "key": "CM-GetPerCDtl2",
+                            "what": "New business service on the new zone",
+                            "note": "Service FWLZDEXP like CM-GetPerContDtl; the schema points at CM-GETPERCD2 and leaves out primaryPhoneType.",
+                            "beforeLabel": "CM-GetPerContDtl schema (unchanged)",
+                            "before": "\u003cschema> \n    \u003czone private=\"true\" default=\"CM-GETPERCD\" mapField=\"ZONE_CD\" dataType=\"string\"/>  \n    \u003caccountId mapField=\"F1_VALUE\" dataType=\"string\"/>  \n    \u003crowCount dataType=\"number\" mapField=\"ROW_CNT\"/>  \n    \u003cresults type=\"list\" mapList=\"DE\"> \n        \u003caccountId mapField=\"COL_VALUE\"> \n            \u003crow mapList=\"DE_VAL\"> \n                \u003cSEQNO is=\"1\"/> \n            \u003c/row> \n        \u003c/accountId>  \n        \u003cpersonId mapField=\"COL_VALUE\"> \n            \u003crow mapList=\"DE_VAL\"> \n                \u003cSEQNO is=\"2\"/> \n            \u003c/row> \n        \u003c/personId>  \n        \u003cpersonName mapField=\"COL_VALUE\"> \n            \u003crow mapList=\"DE_VAL\"> \n                \u003cSEQNO is=\"3\"/> \n            \u003c/row> \n        \u003c/personName>  \n        \u003cmobileNumber mapField=\"COL_VALUE\"> \n            \u003crow mapList=\"DE_VAL\"> \n                \u003cSEQNO is=\"4\"/> \n            \u003c/row> \n        \u003c/mobileNumber>  \n        \u003calternateNumber mapField=\"COL_VALUE\"> \n            \u003crow mapList=\"DE_VAL\"> \n                \u003cSEQNO is=\"5\"/> \n            \u003c/row> \n        \u003c/alternateNumber>  \n        \u003cemail mapField=\"COL_VALUE\"> \n            \u003crow mapList=\"DE_VAL\"> \n                \u003cSEQNO is=\"6\"/> \n            \u003c/row> \n        \u003c/email>  \n        \u003cprimaryPhoneType mapField=\"COL_VALUE\"> \n            \u003crow mapList=\"DE_VAL\"> \n                \u003cSEQNO is=\"7\"/> \n            \u003c/row> \n        \u003c/primaryPhoneType> \n    \u003c/results> \n\u003c/schema>",
+                            "afterLabel": "CM-GetPerCDtl2 schema (new)",
+                            "after": "\u003cschema> \n    \u003czone private=\"true\" default=\"CM-GETPERCD2\" mapField=\"ZONE_CD\" dataType=\"string\"/>  \n    \u003caccountId mapField=\"F1_VALUE\" dataType=\"string\"/>  \n    \u003crowCount dataType=\"number\" mapField=\"ROW_CNT\"/>  \n    \u003cresults type=\"list\" mapList=\"DE\"> \n        \u003caccountId mapField=\"COL_VALUE\"> \n            \u003crow mapList=\"DE_VAL\"> \n                \u003cSEQNO is=\"1\"/> \n            \u003c/row> \n        \u003c/accountId>  \n        \u003cpersonId mapField=\"COL_VALUE\"> \n            \u003crow mapList=\"DE_VAL\"> \n                \u003cSEQNO is=\"2\"/> \n            \u003c/row> \n        \u003c/personId>  \n        \u003cpersonName mapField=\"COL_VALUE\"> \n            \u003crow mapList=\"DE_VAL\"> \n                \u003cSEQNO is=\"3\"/> \n            \u003c/row> \n        \u003c/personName>  \n        \u003cmobileNumber mapField=\"COL_VALUE\"> \n            \u003crow mapList=\"DE_VAL\"> \n                \u003cSEQNO is=\"4\"/> \n            \u003c/row> \n        \u003c/mobileNumber>  \n        \u003calternateNumber mapField=\"COL_VALUE\"> \n            \u003crow mapList=\"DE_VAL\"> \n                \u003cSEQNO is=\"5\"/> \n            \u003c/row> \n        \u003c/alternateNumber>  \n        \u003cemail mapField=\"COL_VALUE\"> \n            \u003crow mapList=\"DE_VAL\"> \n                \u003cSEQNO is=\"6\"/> \n            \u003c/row> \n        \u003c/email> \n    \u003c/results> \n\u003c/schema>"
+                        },
+                        {
+                            "seq": 60,
+                            "mo": "SCRIPT",
+                            "key": "CmLkdAccConD",
+                            "what": "v2: steps 10, 20, 90 and errorInformation",
+                            "note": "Same script type, engine F130 and eligibility; the response gains errorInformation and the five contact fields keep their names. The steps are in section 02.",
+                            "beforeLabel": "v1 on TEST: schema and step",
+                            "before": "\u003cschema> \n    \u003cinput type=\"group\"> \n        \u003caccountId dataType=\"string\"/> \n    \u003c/input>  \n    \u003coutput type=\"group\"> \n        \u003cpersonId/>  \n        \u003cpersonName/>  \n        \u003cmobileNumber/>  \n        \u003calternateNumber/>  \n        \u003cemail/> \n    \u003c/output> \n\u003c/schema>\n\n// step 10 · Get Linked account Main Person Contact Details\nmove \"parm/input/accountId\" to \"CM-GetPerContDtl/accountId\";\ninvokeBS 'CM-GetPerContDtl' using \"CM-GetPerContDtl\";\n\nmove \"CM-GetPerContDtl/results[1]/*\" to \"parm/output/*\";",
+                            "afterLabel": "v2 in the bundle: schema, steps, data areas",
+                            "after": "\u003cschema> \n    \u003cinput type=\"group\"> \n        \u003caccountId dataType=\"string\"/> \n    \u003c/input>  \n    \u003coutput type=\"group\"> \n        \u003cpersonId/>  \n        \u003cpersonName/>  \n        \u003cmobileNumber/>  \n        \u003calternateNumber/>  \n        \u003cemail/>  \n        \u003cerrorInformation type=\"group\"> \n            \u003cisInError/>  \n            \u003cerrorMessage/> \n        \u003c/errorInformation> \n    \u003c/output> \n\u003c/schema>\n\n// steps 10 · Read Configuration and Check Request\n//       20 · Get Linked account Main Person Contact Details\n//       90 · Return Message\n// data areas: parm, CM-GetPerCDtl2, F1-ReturnMessage, HTH-CustomMessages, HTH-SCMLkdAcc, K1-GetMasterConfig"
+                        }
+                    ],
+                    "rb": [
+                        {
+                            "seq": 10,
+                            "mo": "SCRIPT",
+                            "key": "CmLkdAccConD",
+                            "what": "Back to v1, one step",
+                            "note": "First, so no call runs v2 against the restored configuration.",
+                            "beforeLabel": "v2",
+                            "before": "\u003cschema> \n    \u003cinput type=\"group\"> \n        \u003caccountId dataType=\"string\"/> \n    \u003c/input>  \n    \u003coutput type=\"group\"> \n        \u003cpersonId/>  \n        \u003cpersonName/>  \n        \u003cmobileNumber/>  \n        \u003calternateNumber/>  \n        \u003cemail/>  \n        \u003cerrorInformation type=\"group\"> \n            \u003cisInError/>  \n            \u003cerrorMessage/> \n        \u003c/errorInformation> \n    \u003c/output> \n\u003c/schema>\n\n// steps 10 · Read Configuration and Check Request\n//       20 · Get Linked account Main Person Contact Details\n//       90 · Return Message\n// data areas: parm, CM-GetPerCDtl2, F1-ReturnMessage, HTH-CustomMessages, HTH-SCMLkdAcc, K1-GetMasterConfig",
+                            "afterLabel": "Restored v1",
+                            "after": "\u003cschema> \n    \u003cinput type=\"group\"> \n        \u003caccountId dataType=\"string\"/> \n    \u003c/input>  \n    \u003coutput type=\"group\"> \n        \u003cpersonId/>  \n        \u003cpersonName/>  \n        \u003cmobileNumber/>  \n        \u003calternateNumber/>  \n        \u003cemail/> \n    \u003c/output> \n\u003c/schema>\n\n// step 10 · Get Linked account Main Person Contact Details\nmove \"parm/input/accountId\" to \"CM-GetPerContDtl/accountId\";\ninvokeBS 'CM-GetPerContDtl' using \"CM-GetPerContDtl\";\n\nmove \"CM-GetPerContDtl/results[1]/*\" to \"parm/output/*\";"
+                        },
+                        {
+                            "seq": 20,
+                            "mo": "F1-MSTCFG",
+                            "key": "HTH-CustomMessages",
+                            "what": "Without the CmLkdAccConD row",
+                            "note": "The TEST master configuration as it was; every other row is the same.",
+                            "beforeLabel": "v2",
+                            "before": "\u003cscriptList>\n    \u003cscript>CmLkdAccConD\u003c/script>\n    \u003cdescription>HTH - Get Linked account contact details\u003c/description>\n    \u003cmessageList>\n        \u003cmessageKey>ACCOUNT_ID_MISSING\u003c/messageKey>\n        \u003cmessageCategory>3\u003c/messageCategory>\n        \u003cmessageNumber>21301\u003c/messageNumber>\n        \u003cdescription>accountId is blank. Used in step 10.\u003c/description>\n    \u003c/messageList>\n    \u003cmessageList>\n        \u003cmessageKey>CONFIG_VALUE_MISSING\u003c/messageKey>\n        \u003cmessageCategory>90100\u003c/messageCategory>\n        \u003cmessageNumber>908\u003c/messageNumber>\n        \u003cdescription>HTH-SCMLkdAcc is missing, or a contact type list has no rows. Used in step 10.\u003c/description>\n    \u003c/messageList>\n    \u003cmessageList>\n        \u003cmessageKey>NO_MAIN_PERSON\u003c/messageKey>\n        \u003cmessageCategory>90100\u003c/messageCategory>\n        \u003cmessageNumber>1007\u003c/messageNumber>\n        \u003cdescription>The account has no main customer. Used in step 20.\u003c/description>\n    \u003c/messageList>\n\u003c/scriptList>",
+                            "afterLabel": "Restored",
+                            "after": "\u003c!-- no CmLkdAccConD row -->"
+                        },
+                        {
+                            "seq": 30,
+                            "mo": "F1-MSTCFG",
+                            "key": "HTH-SCMLkdAcc",
+                            "what": "Without the list rows",
+                            "note": "The data goes back before the business object, so it never holds rows the schema does not know.",
+                            "beforeLabel": "v2",
+                            "before": "\u003cpersonContactTypes>\n    \u003csecPerPhoneNumber>CELLPHONE\u003c/secPerPhoneNumber>\n    \u003csecPerEmail>PRIMARYEMAIL\u003c/secPerEmail>\n    \u003cmainPerMobileTypes>\n        \u003csequence>10\u003c/sequence>\n        \u003ccontactType>CELLPHONE\u003c/contactType>\n        \u003cprimaryOnlySw>true\u003c/primaryOnlySw>\n    \u003c/mainPerMobileTypes>\n    \u003cmainPerAltPhoneTypes>\n        \u003csequence>10\u003c/sequence>\n        \u003ccontactType>HOMEPHONE\u003c/contactType>\n        \u003cprimaryOnlySw>true\u003c/primaryOnlySw>\n    \u003c/mainPerAltPhoneTypes>\n    \u003cmainPerAltPhoneTypes>\n        \u003csequence>20\u003c/sequence>\n        \u003ccontactType>WORKPHONE\u003c/contactType>\n        \u003cprimaryOnlySw>true\u003c/primaryOnlySw>\n    \u003c/mainPerAltPhoneTypes>\n    \u003cmainPerEmailTypes>\n        \u003csequence>10\u003c/sequence>\n        \u003ccontactType>PRIMARYEMAIL\u003c/contactType>\n        \u003cprimaryOnlySw>true\u003c/primaryOnlySw>\n    \u003c/mainPerEmailTypes>\n\u003c/personContactTypes>",
+                            "afterLabel": "Restored",
+                            "after": "\u003cpersonContactTypes>\n    \u003csecPerPhoneNumber>CELLPHONE\u003c/secPerPhoneNumber>\n    \u003csecPerEmail>PRIMARYEMAIL\u003c/secPerEmail>\n\u003c/personContactTypes>"
+                        },
+                        {
+                            "seq": 40,
+                            "mo": "F1-BUS OBJ",
+                            "key": "HTH-SCMLkdAcc",
+                            "what": "Without the three lists",
+                            "note": "The business object as it was, algorithm and option included. Zone CM-GETPERCD2 and business service CM-GetPerCDtl2 stay; nothing else uses them.",
+                            "beforeLabel": "v2",
+                            "before": "\u003cpersonContactTypes label=\"Person Contact Types\" type=\"group\" mapXML=\"MST_CONFIG_DATA\">\n        \u003csecPerPhoneNumber label=\"Secondary Person Phone\" uiHint:select=\"bs:CM-RETCNTTYP\" uiHint:selectIn=\"contactRouting:'PHONE';\" uiHint:selectOut=\"valuePath:option/lookupValue;descPath:option/description;\" dataType=\"string\"/>\n        \u003csecPerEmail label=\"Secondary Person Email\" uiHint:select=\"bs:CM-RETCNTTYP\" uiHint:selectIn=\"contactRouting:'EMAIL';\" uiHint:selectOut=\"valuePath:option/lookupValue;descPath:option/description;\" dataType=\"string\"/>\n        \u003c!--[CmLkdAccConD v2] Contact types that fill mobileNumber, alternateNumber and email, lowest sequence first.-->\n        \u003cmainPerMobileTypes label=\"Main Person Mobile Number Contact Types\" type=\"list\">\n            \u003csequence label=\"Sequence\" isPrimeKey=\"true\" dataType=\"number\" required=\"true\"/>\n            \u003ccontactType label=\"Contact Type\" required=\"true\" uiHint:select=\"bs:CM-RETCNTTYP\" uiHint:selectIn=\"contactRouting:'PHONE';\" uiHint:selectOut=\"valuePath:option/lookupValue;descPath:option/description;\" dataType=\"string\"/>\n            \u003cprimaryOnlySw label=\"Primary Only\" dataType=\"boolean\" default=\"true\"/>\n        \u003c/mainPerMobileTypes>\n        \u003cmainPerAltPhoneTypes label=\"Main Person Alternate Number Contact Types\" type=\"list\">\n            \u003csequence label=\"Sequence\" isPrimeKey=\"true\" dataType=\"number\" required=\"true\"/>\n            \u003ccontactType label=\"Contact Type\" required=\"true\" uiHint:select=\"bs:CM-RETCNTTYP\" uiHint:selectIn=\"contactRouting:'PHONE';\" uiHint:selectOut=\"valuePath:option/lookupValue;descPath:option/description;\" dataType=\"string\"/>\n            \u003cprimaryOnlySw label=\"Primary Only\" dataType=\"boolean\" default=\"true\"/>\n        \u003c/mainPerAltPhoneTypes>\n        \u003cmainPerEmailTypes label=\"Main Person Email Contact Types\" type=\"list\">\n            \u003csequence label=\"Sequence\" isPrimeKey=\"true\" dataType=\"number\" required=\"true\"/>\n            \u003ccontactType label=\"Contact Type\" required=\"true\" uiHint:select=\"bs:CM-RETCNTTYP\" uiHint:selectIn=\"contactRouting:'EMAIL';\" uiHint:selectOut=\"valuePath:option/lookupValue;descPath:option/description;\" dataType=\"string\"/>\n            \u003cprimaryOnlySw label=\"Primary Only\" dataType=\"boolean\" default=\"true\"/>\n        \u003c/mainPerEmailTypes>\n    \u003c/personContactTypes>",
+                            "afterLabel": "Restored",
+                            "after": "\u003cpersonContactTypes label=\"Person Contact Types\" type=\"group\" mapXML=\"MST_CONFIG_DATA\">\n        \u003csecPerPhoneNumber label=\"Secondary Person Phone\" uiHint:select=\"bs:CM-RETCNTTYP\" uiHint:selectIn=\"contactRouting:'PHONE';\" uiHint:selectOut=\"valuePath:option/lookupValue;descPath:option/description;\" dataType=\"string\"/>\n        \u003csecPerEmail label=\"Secondary Person Email\" uiHint:select=\"bs:CM-RETCNTTYP\" uiHint:selectIn=\"contactRouting:'EMAIL';\" uiHint:selectOut=\"valuePath:option/lookupValue;descPath:option/description;\" dataType=\"string\"/>\n    \u003c/personContactTypes>"
+                        }
+                    ]
+                },
+                "steps": [
+                    {
+                        "sort": 10,
+                        "text": "Read Configuration and Check Request",
+                        "body": "//START- ADD- JBITIC - 12/29/2026\n// Read configuration and check the request.\n// Messages come from HTH-CustomMessages (row CmLkdAccConD); the contact type lists from\n// HTH-SCMLkdAcc/personContactTypes. No contact type is named in this script.\nmove '' to $msgKey;\nmove '' to $msgParm1;\nmove '' to $msgParm2;\nmove '90100' to $defaultMsgCat;\nmove '900' to $defaultMsgNbr;\n\nmove null to \"K1-GetMasterConfig\";\nmove 'HTH-CustomMessages' to \"K1-GetMasterConfig/bo\";\ninvokeBS 'K1-GetMasterConfig' using \"K1-GetMasterConfig\";\nif (\"K1-GetMasterConfig/rowCount > 0\")\n    move null to \"HTH-CustomMessages\";\n    move 'HTH-CustomMessages' to \"HTH-CustomMessages/bo\";\n    invokeBO 'HTH-CustomMessages' using \"HTH-CustomMessages\" for read;\nend-if;\n\nif (\"string(parm/input/accountId) = $BLANK\")\n    move 'ACCOUNT_ID_MISSING' to $msgKey;\n    goto 90;\nend-if;\n\n// HTH-SCMLkdAcc must exist and each contact type list must have at least one row\nmove null to \"K1-GetMasterConfig\";\nmove 'HTH-SCMLkdAcc' to \"K1-GetMasterConfig/bo\";\ninvokeBS 'K1-GetMasterConfig' using \"K1-GetMasterConfig\";\nif (\"K1-GetMasterConfig/rowCount = 0\")\n    move 'CONFIG_VALUE_MISSING' to $msgKey;\n    move 'Configuration' to $msgParm1;\n    move 'HTH-SCMLkdAcc' to $msgParm2;\n    goto 90;\nend-if;\nmove null to \"HTH-SCMLkdAcc\";\nmove 'HTH-SCMLkdAcc' to \"HTH-SCMLkdAcc/bo\";\ninvokeBO 'HTH-SCMLkdAcc' using \"HTH-SCMLkdAcc\" for read;\nif (\"count(HTH-SCMLkdAcc/personContactTypes/mainPerMobileTypes[normalize-space(contactType) != '']) = 0\")\n    move 'mainPerMobileTypes' to $msgParm1;\nend-if;\nif (\"$msgParm1 = $BLANK and count(HTH-SCMLkdAcc/personContactTypes/mainPerAltPhoneTypes[normalize-space(contactType) != '']) = 0\")\n    move 'mainPerAltPhoneTypes' to $msgParm1;\nend-if;\nif (\"$msgParm1 = $BLANK and count(HTH-SCMLkdAcc/personContactTypes/mainPerEmailTypes[normalize-space(contactType) != '']) = 0\")\n    move 'mainPerEmailTypes' to $msgParm1;\nend-if;\nif (\"$msgParm1 != $BLANK\")\n    move 'CONFIG_VALUE_MISSING' to $msgKey;\n    move 'HTH-SCMLkdAcc' to $msgParm2;\n    goto 90;\nend-if;\n//END- ADD- JBITIC - 12/29/2026"
+                    },
+                    {
+                        "sort": 20,
+                        "text": "Get Contact Details",
+                        "body": "//START - REMOVE- JBITIC - 12/29/2026\n/*\nmove \"parm/input/accountId\" to \"CM-GetPerContDtl/accountId\";\ninvokeBS 'CM-GetPerContDtl' using \"CM-GetPerContDtl\";\n\nmove \"CM-GetPerContDtl/results[1]/*\" to \"parm/output/*\";\n*/\n//END- REMOVE- JBITIC - 12/29/2026\n//START- ADD- JBITIC - 12/29/2026\n// Get the main customer's contact details. Zone CM-GETPERCD2 reads the three lists from\n// HTH-SCMLkdAcc and uses only rows whose contact type is configured with the list's routing.\n// CM-GetPerContDtl (zone CM-GETPERCD) and its other callers are not changed.\nmove null to \"CM-GetPerCDtl2\";\nmove \"parm/input/accountId\" to \"CM-GetPerCDtl2/accountId\";\ninvokeBS 'CM-GetPerCDtl2' using \"CM-GetPerCDtl2\";\n\nif (\"CM-GetPerCDtl2/rowCount = 0\")\n    move 'NO_MAIN_PERSON' to $msgKey;\n    move \"parm/input/accountId\" to $msgParm1;\n    goto 90;\nend-if;\n\nmove \"CM-GetPerCDtl2/results[1]/personId\" to \"parm/output/personId\";\nmove \"CM-GetPerCDtl2/results[1]/personName\" to \"parm/output/personName\";\nmove \"CM-GetPerCDtl2/results[1]/mobileNumber\" to \"parm/output/mobileNumber\";\nmove \"CM-GetPerCDtl2/results[1]/alternateNumber\" to \"parm/output/alternateNumber\";\nmove \"CM-GetPerCDtl2/results[1]/email\" to \"parm/output/email\";\nmove 'false' to \"parm/output/errorInformation/isInError\";\nterminate;\n//END- ADD- JBITIC - 12/29/2026"
+                    },
+                    {
+                        "sort": 90,
+                        "text": "Return Message",
+                        "body": "//START- ADD- JBITIC - 12/29/2026\n// Return Message: the message for $msgKey from HTH-CustomMessages (row CmLkdAccConD),\n// or the default 90100/900 when the key is not configured.\nmove \"string(HTH-CustomMessages/scripts/scriptList[script = 'CmLkdAccConD']/messageList[messageKey = $msgKey]/messageCategory)\" to $msgCat;\nmove \"string(HTH-CustomMessages/scripts/scriptList[script = 'CmLkdAccConD']/messageList[messageKey = $msgKey]/messageNumber)\" to $msgNbr;\nif (\"$msgCat = $BLANK or $msgNbr = $BLANK\")\n    move \"$defaultMsgCat\" to $msgCat;\n    move \"$defaultMsgNbr\" to $msgNbr;\nend-if;\nmove null to \"F1-ReturnMessage\";\nmove \"$msgCat\" to \"F1-ReturnMessage/input/messageCategory\";\nmove \"$msgNbr\" to \"F1-ReturnMessage/input/messageNumber\";\nmove '0' to \"F1-ReturnMessage/input/messageParmCollCount\";\nif (\"$msgParm1 != $BLANK\")\n    move '1' to \"F1-ReturnMessage/input/messageParmCollCount\";\n    move \"$msgParm1\" to \"F1-ReturnMessage/input/messageParms/messageParm1\";\n    move 'MSG' to \"F1-ReturnMessage/input/messageParmTypes/messageParmType1\";\nend-if;\nif (\"$msgParm2 != $BLANK\")\n    move '2' to \"F1-ReturnMessage/input/messageParmCollCount\";\n    move \"$msgParm2\" to \"F1-ReturnMessage/input/messageParms/messageParm2\";\n    move 'MSG' to \"F1-ReturnMessage/input/messageParmTypes/messageParmType2\";\nend-if;\ninvokeBS 'F1-ReturnMessage' using \"F1-ReturnMessage\";\nmove 'true' to \"parm/output/errorInformation/isInError\";\nmove \"F1-ReturnMessage/output/expandedMessage\" to \"parm/output/errorInformation/errorMessage\";\nterminate;\n//END- ADD- JBITIC - 12/29/2026"
+                    }
+                ],
+                "das": [
+                    {
+                        "name": "parm",
+                        "type": "Script schema",
+                        "used": "request and response"
+                    },
+                    {
+                        "name": "K1-GetMasterConfig",
+                        "type": "Business service",
+                        "used": "step 10: does each master configuration exist"
+                    },
+                    {
+                        "name": "HTH-CustomMessages",
+                        "type": "Business object",
+                        "used": "step 10 (read), step 90 (message lookup)"
+                    },
+                    {
+                        "name": "HTH-SCMLkdAcc",
+                        "type": "Business object",
+                        "used": "step 10: the three lists have rows"
+                    },
+                    {
+                        "name": "CM-GetPerCDtl2",
+                        "type": "Business service",
+                        "used": "step 20: contact details"
+                    },
+                    {
+                        "name": "F1-ReturnMessage",
+                        "type": "Business service",
+                        "used": "step 90: expanded message"
+                    }
+                ],
+                "rows": [
+                    ["mainPerMobileTypes", 10, "CELLPHONE"],
+                    ["mainPerAltPhoneTypes", 10, "HOMEPHONE"],
+                    ["mainPerAltPhoneTypes", 20, "WORKPHONE"],
+                    ["mainPerEmailTypes", 10, "PRIMARYEMAIL"]
+                ],
+                "responses": [
+                    {
+                        "name": "Contact details",
+                        "note": "main customer found",
+                        "req": { "input": { "accountId": "1000000123" } },
+                        "res": {
+                            "output": {
+                                "personId": "5000000123",
+                                "personName": "Sample,Alex",
+                                "mobileNumber": "(317) 555-0100",
+                                "alternateNumber": "(317) 555-0101",
+                                "email": "alex.sample@example.com",
+                                "errorInformation": { "isInError": "false" }
+                            }
+                        }
+                    },
+                    {
+                        "name": "Blank account",
+                        "note": "ACCOUNT_ID_MISSING, step 10",
+                        "req": { "input": { "accountId": "" } },
+                        "res": {
+                            "output": {
+                                "errorInformation": {
+                                    "isInError": "true",
+                                    "errorMessage": "Account ID is missing."
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "name": "List without rows",
+                        "note": "CONFIG_VALUE_MISSING, step 10",
+                        "req": { "input": { "accountId": "1000000123" } },
+                        "res": {
+                            "output": {
+                                "errorInformation": {
+                                    "isInError": "true",
+                                    "errorMessage": "mainPerEmailTypes is not set in master configuration HTH-SCMLkdAcc."
+                                }
+                            }
+                        }
+                    },
+                    {
+                        "name": "No main customer",
+                        "note": "NO_MAIN_PERSON, step 20",
+                        "req": { "input": { "accountId": "1000000199" } },
+                        "res": {
+                            "output": {
+                                "errorInformation": {
+                                    "isInError": "true",
+                                    "errorMessage": "No Main Person 1000000199."
+                                }
+                            }
+                        }
+                    }
+                ]
+            }
+        </script>
+        <script>
+            (function () {
+                var D = JSON.parse(document.getElementById('data').textContent);
+                function el(tag, attrs, text) {
+                    var e = document.createElement(tag);
+                    if (attrs)
+                        Object.keys(attrs).forEach(function (a) {
+                            e.setAttribute(a, attrs[a]);
+                        });
+                    if (text != null) e.textContent = text;
+                    return e;
+                }
+                function codeBlock(src) {
+                    var pre = el('pre', { class: 'code' }),
+                        mode = '';
+                    src.split('\n').forEach(function (line) {
+                        var start = /\/\/START\s*-\s*(ADD|REMOVE)-/.exec(line),
+                            end = /\/\/END\s*-\s*(ADD|REMOVE)-/.exec(line);
+                        if (start) mode = start[1] === 'ADD' ? 'add' : 'rem';
+                        var s = el(
+                            'span',
+                            {
+                                class:
+                                    (mode || '') + (start || end ? ' mk' : ''),
+                            },
+                            line || ' ',
+                        );
+                        pre.appendChild(s);
+                        if (end) mode = '';
+                    });
+                    return pre;
+                }
+                // 01 bundles
+                var state = { b: 'v2', i: 0 };
+                var NAMES = {
+                    v2: 'v2 · 6 entities',
+                    rb: 'Rollback · 4 entities',
+                };
+                function showDetail() {
+                    var e = D.bundles[state.b][state.i],
+                        box = document.getElementById('detail');
+                    box.textContent = '';
+                    var h = el('h3');
+                    h.appendChild(
+                        document.createTextNode(e.seq + ' · ' + e.mo + ' '),
+                    );
+                    h.appendChild(el('code', null, e.key));
+                    box.appendChild(h);
+                    box.appendChild(el('p', null, e.note));
+                    var g = el('div', { class: 'ba' });
+                    [
+                        [e.beforeLabel, e.before],
+                        [e.afterLabel, e.after],
+                    ].forEach(function (p) {
+                        var d = el('div');
+                        d.appendChild(el('p', { class: 'label' }, p[0]));
+                        d.appendChild(codeBlock(p[1]));
+                        g.appendChild(d);
+                    });
+                    box.appendChild(g);
+                }
+                function renderTrain() {
+                    var t = document.getElementById('train');
+                    t.textContent = '';
+                    t.className = 'train' + (state.b === 'rb' ? ' rb' : '');
+                    D.bundles[state.b].forEach(function (e, i) {
+                        var b = el('button', {
+                            class: 'car',
+                            'aria-pressed': String(i === state.i),
+                        });
+                        b.appendChild(
+                            el('span', { class: 'sq' }, String(e.seq)),
+                        );
+                        b.appendChild(el('span', { class: 'mo' }, e.mo));
+                        b.appendChild(el('span', { class: 'k' }, e.key));
+                        b.appendChild(el('span', { class: 'w' }, e.what));
+                        b.addEventListener('click', function () {
+                            state.i = i;
+                            renderTrain();
+                        });
+                        t.appendChild(b);
+                    });
+                    showDetail();
+                }
+                Object.keys(NAMES).forEach(function (k) {
+                    var b = el(
+                        'button',
+                        { 'aria-pressed': String(k === state.b), 'data-k': k },
+                        NAMES[k],
+                    );
+                    b.addEventListener('click', function () {
+                        state.b = k;
+                        state.i = 0;
+                        document
+                            .querySelectorAll('#bundleBtns button')
+                            .forEach(function (x) {
+                                x.setAttribute(
+                                    'aria-pressed',
+                                    String(x.getAttribute('data-k') === k),
+                                );
+                            });
+                        renderTrain();
+                    });
+                    document.getElementById('bundleBtns').appendChild(b);
+                });
+                renderTrain();
+                // 02 steps
+                var tl = document.getElementById('stepTabs'),
+                    sp = document.getElementById('stepPanel');
+                function showStep(i) {
+                    tl.querySelectorAll('[role=tab]').forEach(function (b, j) {
+                        b.setAttribute('aria-selected', String(i === j));
+                        b.tabIndex = i === j ? 0 : -1;
+                    });
+                    sp.textContent = '';
+                    sp.appendChild(codeBlock(D.steps[i].body));
+                }
+                D.steps.forEach(function (s, i) {
+                    var b = el(
+                        'button',
+                        { role: 'tab', 'aria-selected': 'false' },
+                        s.sort + ' · ' + s.text,
+                    );
+                    b.addEventListener('click', function () {
+                        showStep(i);
+                    });
+                    b.addEventListener('keydown', function (e) {
+                        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+                            var n =
+                                (i +
+                                    (e.key === 'ArrowRight'
+                                        ? 1
+                                        : D.steps.length - 1)) %
+                                D.steps.length;
+                            showStep(n);
+                            tl.children[n].focus();
+                        }
+                    });
+                    tl.appendChild(b);
+                });
+                showStep(0);
+                D.das.forEach(function (d) {
+                    var tr = el('tr');
+                    var c = el('td');
+                    c.appendChild(el('code', null, d.name));
+                    tr.appendChild(c);
+                    tr.appendChild(el('td', null, d.type));
+                    tr.appendChild(el('td', null, d.used));
+                    document.getElementById('daRows').appendChild(tr);
+                });
+                D.rows.forEach(function (r) {
+                    var tr = el('tr');
+                    var c = el('td');
+                    c.appendChild(el('code', null, r[0]));
+                    tr.appendChild(c);
+                    tr.appendChild(el('td', { class: 'num' }, String(r[1])));
+                    var c2 = el('td');
+                    c2.appendChild(el('code', null, r[2]));
+                    tr.appendChild(c2);
+                    tr.appendChild(el('td', null, 'true'));
+                    document.getElementById('cfgRows').appendChild(tr);
+                });
+                // 05 responses
+                D.responses.forEach(function (r, i) {
+                    var b = el(
+                        'button',
+                        { 'aria-pressed': String(i === 0) },
+                        r.name,
+                    );
+                    b.addEventListener('click', function () {
+                        document
+                            .querySelectorAll('#respBtns button')
+                            .forEach(function (x, j) {
+                                x.setAttribute('aria-pressed', String(j === i));
+                            });
+                        show(i);
+                    });
+                    document.getElementById('respBtns').appendChild(b);
+                });
+                function show(i) {
+                    var r = D.responses[i];
+                    document.getElementById('reqOut').textContent =
+                        JSON.stringify(r.req, null, 2);
+                    document.getElementById('resOut').textContent =
+                        JSON.stringify(r.res, null, 2);
+                    document.getElementById('resLbl').textContent =
+                        'Response · ' + r.note;
+                }
+                show(0);
+            })();
+        </script>
+    </body>
+</html>

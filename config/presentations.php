@@ -94,6 +94,10 @@ return [
                     'title' => 'acctContactDetails configuration and tuning',
                     'summary' => 'What in acctContactDetails can move into the HTH master configurations, the query and code review with TEST measurements, an interactive contact type playground, and the change with its tests and rollback.',
                 ],
+                'bundle' => [
+                    'title' => 'acctContactDetails v2 bundle',
+                    'summary' => 'The CmLkdAccConD v2 bundle and its rollback: each entity in processing order with what it changes, the script steps with their change markers, the configuration, zone and business service, import, checks and rollback.',
+                ],
             ],
         ],
     ],
@@ -119,6 +123,15 @@ return [
                     ['label' => 'Testing', 'note' => 'Import, actions, rollback', 'url' => '/docs/hth-secondary-person-review/testing'],
                     ['label' => 'Follow-ups', 'note' => 'Limit of 10 accounts, tuning', 'url' => '/docs/hth-secondary-person-review/followups'],
                 ]],
+            ],
+        ],
+        [
+            'title' => 'acctContactDetails changes',
+            'date' => '2026-12-29',
+            'groups' => [
+                ['label' => 'acctContactDetails IWS', 'note' => 'Details and code flow', 'url' => '/docs/cm-myaccounts-acct-contact-details'],
+                ['label' => 'Configuration and tuning', 'note' => 'Contact type lists, query review', 'url' => '/docs/cm-myaccounts-acct-contact-details/tuning'],
+                ['label' => 'v2 bundle', 'note' => 'Entities, steps, rollback', 'url' => '/docs/cm-myaccounts-acct-contact-details/bundle'],
             ],
         ],
     ],
