@@ -1258,11 +1258,14 @@
             <h2><small>07 · Change</small>Import, test and roll back</h2>
             <div class="ba">
                 <div class="panel">
-                    <h3>Import order (one bundle)</h3>
+                    <h3>
+                        Import order: <code>CmLkdAccConD-v2.bundle.xml</code>, 6
+                        entities
+                    </h3>
                     <ol class="steps">
                         <li>
                             <div>
-                                BO <code>HTH-SCMLkdAcc</code>: lists
+                                10 · BO <code>HTH-SCMLkdAcc</code>: lists
                                 <code>mainPerMobileTypes</code>,
                                 <code>mainPerAltPhoneTypes</code> and
                                 <code>mainPerEmailTypes</code> in
@@ -1271,16 +1274,17 @@
                         </li>
                         <li>
                             <div>
-                                Master configuration <code>HTH-SCMLkdAcc</code>:
-                                the rows for the environment, taken from the
-                                seed query over its contact types (on TEST:
-                                CELLPHONE; HOMEPHONE, WORKPHONE; PRIMARYEMAIL).
-                                Run the check query after saving: no rows.
+                                20 · Master configuration
+                                <code>HTH-SCMLkdAcc</code>: the rows for the
+                                environment, taken from the seed query over its
+                                contact types (on TEST: CELLPHONE; HOMEPHONE,
+                                WORKPHONE; PRIMARYEMAIL). Run the check query
+                                after saving: no rows.
                             </div>
                         </li>
                         <li>
                             <div>
-                                Master configuration
+                                30 · Master configuration
                                 <code>HTH-CustomMessages</code>: a
                                 <code>CmLkdAccConD</code> row with
                                 <code>ACCOUNT_ID_MISSING</code>,
@@ -1290,15 +1294,18 @@
                         </li>
                         <li>
                             <div>
-                                Zone <code>CM-GETPERCD2</code> (F1-DE-SINGLE,
-                                filter F1) and business service
-                                <code>CM-GetPerCDtl2</code>.
+                                40 · Zone
+                                <code>CM-GETPERCD2</code> (F1-DE-SINGLE, filter
+                                F1, six columns, the list-driven SQL with the
+                                Contact Type routing check); 50 · business
+                                service <code>CM-GetPerCDtl2</code>.
                             </div>
                         </li>
                         <li>
                             <div>
-                                Script <code>CmLkdAccConD</code> v2 with its
-                                schema: output gains
+                                60 · Script <code>CmLkdAccConD</code> v2 (steps
+                                10, 20, 90; the v1 step kept as a comment in
+                                step 20) with its schema: output gains
                                 <code>errorInformation</code>
                                 (<code>isInError</code>,
                                 <code>errorMessage</code>); the five contact
@@ -1365,9 +1372,23 @@
                     </ol>
                     <h3 style="margin-top: 1rem">Rollback</h3>
                     <p>
-                        Re-import <code>CmLkdAccConD</code> v1 (one step, calls
-                        <code>CM-GetPerContDtl</code>). The lists, zone and
-                        business service can stay; nothing else reads them.
+                        Import <code>CmLkdAccConD-rollback.bundle.xml</code>, 4
+                        entities: 10 · script <code>CmLkdAccConD</code> v1 (one
+                        step, calls <code>CM-GetPerContDtl</code>), 20 ·
+                        <code>HTH-CustomMessages</code>, 30 ·
+                        <code>HTH-SCMLkdAcc</code> data, 40 · BO
+                        <code>HTH-SCMLkdAcc</code>, each as on TEST before the
+                        change. The script goes first so no call runs v2 against
+                        the restored configuration. Zone
+                        <code>CM-GETPERCD2</code> and business service
+                        <code>CM-GetPerCDtl2</code> stay; nothing else uses
+                        them.
+                    </p>
+                    <p>
+                        Both bundles carry the whole
+                        <code>HTH-SCMLkdAcc</code> BO and data, Cm-SecPerson v2
+                        fields included. A later import of an older copy of
+                        either drops the lists.
                     </p>
                 </div>
             </div>
@@ -1401,11 +1422,11 @@
             [
                 {
                     "name": "Script CmLkdAccConD",
-                    "note": "v2 is three steps: read configuration and check the request (10), get the contact details (20), return the configured message (90). The script names no contact type; it only checks that each list in HTH-SCMLkdAcc has a row. Each goto 90 jumps to the Return Message step.",
+                    "note": "v2 is three steps: read configuration and check the request (10), get the contact details (20), return the configured message (90). The script names no contact type; it only checks that each list in HTH-SCMLkdAcc has a row. Each goto 90 jumps to the Return Message step. The v1 code stays as a comment in step 20; JBITIC 12/29/2026 marks every added and removed block.",
                     "beforeLabel": "v1 (one step)",
                     "before": "move \"parm/input/accountId\" to \"CM-GetPerContDtl/accountId\";\ninvokeBS 'CM-GetPerContDtl' using \"CM-GetPerContDtl\";\n\nmove \"CM-GetPerContDtl/results[1]/*\" to \"parm/output/*\";",
                     "afterLabel": "v2",
-                    "after": "// CmLkdAccConD v2 - HTH - Get Linked account contact details\n// Nothing is hard-coded: the contact types and their order come from three lists in\n// HTH-SCMLkdAcc/personContactTypes, which zone CM-GETPERCD2 reads; messages come from\n// HTH-CustomMessages (script CmLkdAccConD). CM-GetPerContDtl and its 13 other callers are not changed.\n\n// ---- Step 10: Read configuration and check the request\nmove '' to $msgKey;\nmove '' to $msgParm1;\nmove '' to $msgParm2;\nmove '90100' to $defaultMsgCat;\nmove '900' to $defaultMsgNbr;\n\nmove null to \"K1-GetMasterConfig\";\nmove 'HTH-CustomMessages' to \"K1-GetMasterConfig/bo\";\ninvokeBS 'K1-GetMasterConfig' using \"K1-GetMasterConfig\";\nif (\"K1-GetMasterConfig/rowCount > 0\")\n    move null to \"HTH-CustomMessages\";\n    move 'HTH-CustomMessages' to \"HTH-CustomMessages/bo\";\n    invokeBO 'HTH-CustomMessages' using \"HTH-CustomMessages\" for read;\nend-if;\n\nif (\"string(parm/input/accountId) = $BLANK\")\n    move 'ACCOUNT_ID_MISSING' to $msgKey;\n    goto 90;\nend-if;\n\n// HTH-SCMLkdAcc must exist and each contact type list must have at least one row\nmove null to \"K1-GetMasterConfig\";\nmove 'HTH-SCMLkdAcc' to \"K1-GetMasterConfig/bo\";\ninvokeBS 'K1-GetMasterConfig' using \"K1-GetMasterConfig\";\nif (\"K1-GetMasterConfig/rowCount = 0\")\n    move 'CONFIG_VALUE_MISSING' to $msgKey;\n    move 'Configuration' to $msgParm1;\n    move 'HTH-SCMLkdAcc' to $msgParm2;\n    goto 90;\nend-if;\nmove null to \"HTH-SCMLkdAcc\";\nmove 'HTH-SCMLkdAcc' to \"HTH-SCMLkdAcc/bo\";\ninvokeBO 'HTH-SCMLkdAcc' using \"HTH-SCMLkdAcc\" for read;\nif (\"count(HTH-SCMLkdAcc/personContactTypes/mainPerMobileTypes[normalize-space(contactType) != '']) = 0\")\n    move 'mainPerMobileTypes' to $msgParm1;\nend-if;\nif (\"$msgParm1 = $BLANK and count(HTH-SCMLkdAcc/personContactTypes/mainPerAltPhoneTypes[normalize-space(contactType) != '']) = 0\")\n    move 'mainPerAltPhoneTypes' to $msgParm1;\nend-if;\nif (\"$msgParm1 = $BLANK and count(HTH-SCMLkdAcc/personContactTypes/mainPerEmailTypes[normalize-space(contactType) != '']) = 0\")\n    move 'mainPerEmailTypes' to $msgParm1;\nend-if;\nif (\"$msgParm1 != $BLANK\")\n    move 'CONFIG_VALUE_MISSING' to $msgKey;\n    move 'HTH-SCMLkdAcc' to $msgParm2;\n    goto 90;\nend-if;\n\n// ---- Step 20: Get the main customer's contact details (zone CM-GETPERCD2 reads the lists)\nmove null to \"CM-GetPerCDtl2\";\nmove \"parm/input/accountId\" to \"CM-GetPerCDtl2/accountId\";\ninvokeBS 'CM-GetPerCDtl2' using \"CM-GetPerCDtl2\";\n\nif (\"CM-GetPerCDtl2/rowCount = 0\")\n    move 'NO_MAIN_PERSON' to $msgKey;\n    move \"parm/input/accountId\" to $msgParm1;\n    goto 90;\nend-if;\n\nmove \"CM-GetPerCDtl2/results[1]/personId\" to \"parm/output/personId\";\nmove \"CM-GetPerCDtl2/results[1]/personName\" to \"parm/output/personName\";\nmove \"CM-GetPerCDtl2/results[1]/mobileNumber\" to \"parm/output/mobileNumber\";\nmove \"CM-GetPerCDtl2/results[1]/alternateNumber\" to \"parm/output/alternateNumber\";\nmove \"CM-GetPerCDtl2/results[1]/email\" to \"parm/output/email\";\nterminate;\n\n// ---- Step 90: Return Message (same pattern as Cm-SecPerson v2)\nmove \"string(HTH-CustomMessages/scripts/scriptList[script = 'CmLkdAccConD']/messageList[messageKey = $msgKey]/messageCategory)\" to $msgCat;\nmove \"string(HTH-CustomMessages/scripts/scriptList[script = 'CmLkdAccConD']/messageList[messageKey = $msgKey]/messageNumber)\" to $msgNbr;\nif (\"$msgCat = $BLANK or $msgNbr = $BLANK\")\n    move \"$defaultMsgCat\" to $msgCat;\n    move \"$defaultMsgNbr\" to $msgNbr;\nend-if;\nmove null to \"F1-ReturnMessage\";\nmove \"$msgCat\" to \"F1-ReturnMessage/input/messageCategory\";\nmove \"$msgNbr\" to \"F1-ReturnMessage/input/messageNumber\";\nmove '0' to \"F1-ReturnMessage/input/messageParmCollCount\";\nif (\"$msgParm1 != $BLANK\")\n    move '1' to \"F1-ReturnMessage/input/messageParmCollCount\";\n    move \"$msgParm1\" to \"F1-ReturnMessage/input/messageParms/messageParm1\";\n    move 'MSG' to \"F1-ReturnMessage/input/messageParmTypes/messageParmType1\";\nend-if;\nif (\"$msgParm2 != $BLANK\")\n    move '2' to \"F1-ReturnMessage/input/messageParmCollCount\";\n    move \"$msgParm2\" to \"F1-ReturnMessage/input/messageParms/messageParm2\";\n    move 'MSG' to \"F1-ReturnMessage/input/messageParmTypes/messageParmType2\";\nend-if;\ninvokeBS 'F1-ReturnMessage' using \"F1-ReturnMessage\";\nmove 'true' to \"parm/output/errorInformation/isInError\";\nmove \"F1-ReturnMessage/output/expandedMessage\" to \"parm/output/errorInformation/errorMessage\";\nterminate;"
+                    "after": "10: edit data\n//START- ADD- JBITIC - 12/29/2026\n// Read configuration and check the request.\n// Messages come from HTH-CustomMessages (row CmLkdAccConD); the contact type lists from\n// HTH-SCMLkdAcc/personContactTypes. No contact type is named in this script.\nmove '' to $msgKey;\nmove '' to $msgParm1;\nmove '' to $msgParm2;\nmove '90100' to $defaultMsgCat;\nmove '900' to $defaultMsgNbr;\n\nmove null to \"K1-GetMasterConfig\";\nmove 'HTH-CustomMessages' to \"K1-GetMasterConfig/bo\";\ninvokeBS 'K1-GetMasterConfig' using \"K1-GetMasterConfig\";\nif (\"K1-GetMasterConfig/rowCount > 0\")\n    move null to \"HTH-CustomMessages\";\n    move 'HTH-CustomMessages' to \"HTH-CustomMessages/bo\";\n    invokeBO 'HTH-CustomMessages' using \"HTH-CustomMessages\" for read;\nend-if;\n\nif (\"string(parm/input/accountId) = $BLANK\")\n    move 'ACCOUNT_ID_MISSING' to $msgKey;\n    goto 90;\nend-if;\n\n// HTH-SCMLkdAcc must exist and each contact type list must have at least one row\nmove null to \"K1-GetMasterConfig\";\nmove 'HTH-SCMLkdAcc' to \"K1-GetMasterConfig/bo\";\ninvokeBS 'K1-GetMasterConfig' using \"K1-GetMasterConfig\";\nif (\"K1-GetMasterConfig/rowCount = 0\")\n    move 'CONFIG_VALUE_MISSING' to $msgKey;\n    move 'Configuration' to $msgParm1;\n    move 'HTH-SCMLkdAcc' to $msgParm2;\n    goto 90;\nend-if;\nmove null to \"HTH-SCMLkdAcc\";\nmove 'HTH-SCMLkdAcc' to \"HTH-SCMLkdAcc/bo\";\ninvokeBO 'HTH-SCMLkdAcc' using \"HTH-SCMLkdAcc\" for read;\nif (\"count(HTH-SCMLkdAcc/personContactTypes/mainPerMobileTypes[normalize-space(contactType) != '']) = 0\")\n    move 'mainPerMobileTypes' to $msgParm1;\nend-if;\nif (\"$msgParm1 = $BLANK and count(HTH-SCMLkdAcc/personContactTypes/mainPerAltPhoneTypes[normalize-space(contactType) != '']) = 0\")\n    move 'mainPerAltPhoneTypes' to $msgParm1;\nend-if;\nif (\"$msgParm1 = $BLANK and count(HTH-SCMLkdAcc/personContactTypes/mainPerEmailTypes[normalize-space(contactType) != '']) = 0\")\n    move 'mainPerEmailTypes' to $msgParm1;\nend-if;\nif (\"$msgParm1 != $BLANK\")\n    move 'CONFIG_VALUE_MISSING' to $msgKey;\n    move 'HTH-SCMLkdAcc' to $msgParm2;\n    goto 90;\nend-if;\n//END- ADD- JBITIC - 12/29/2026\nend-edit;\n\n20: edit data\n//START - REMOVE- JBITIC - 12/29/2026\n/*\nmove \"parm/input/accountId\" to \"CM-GetPerContDtl/accountId\";\ninvokeBS 'CM-GetPerContDtl' using \"CM-GetPerContDtl\";\n\nmove \"CM-GetPerContDtl/results[1]/*\" to \"parm/output/*\";\n*/\n//END- REMOVE- JBITIC - 12/29/2026\n//START- ADD- JBITIC - 12/29/2026\n// Get the main customer's contact details. Zone CM-GETPERCD2 reads the three lists from\n// HTH-SCMLkdAcc and uses only rows whose contact type is configured with the list's routing.\n// CM-GetPerContDtl (zone CM-GETPERCD) and its other callers are not changed.\nmove null to \"CM-GetPerCDtl2\";\nmove \"parm/input/accountId\" to \"CM-GetPerCDtl2/accountId\";\ninvokeBS 'CM-GetPerCDtl2' using \"CM-GetPerCDtl2\";\n\nif (\"CM-GetPerCDtl2/rowCount = 0\")\n    move 'NO_MAIN_PERSON' to $msgKey;\n    move \"parm/input/accountId\" to $msgParm1;\n    goto 90;\nend-if;\n\nmove \"CM-GetPerCDtl2/results[1]/personId\" to \"parm/output/personId\";\nmove \"CM-GetPerCDtl2/results[1]/personName\" to \"parm/output/personName\";\nmove \"CM-GetPerCDtl2/results[1]/mobileNumber\" to \"parm/output/mobileNumber\";\nmove \"CM-GetPerCDtl2/results[1]/alternateNumber\" to \"parm/output/alternateNumber\";\nmove \"CM-GetPerCDtl2/results[1]/email\" to \"parm/output/email\";\nmove 'false' to \"parm/output/errorInformation/isInError\";\nterminate;\n//END- ADD- JBITIC - 12/29/2026\nend-edit;\n\n90: edit data\n//START- ADD- JBITIC - 12/29/2026\n// Return Message: the message for $msgKey from HTH-CustomMessages (row CmLkdAccConD),\n// or the default 90100/900 when the key is not configured.\nmove \"string(HTH-CustomMessages/scripts/scriptList[script = 'CmLkdAccConD']/messageList[messageKey = $msgKey]/messageCategory)\" to $msgCat;\nmove \"string(HTH-CustomMessages/scripts/scriptList[script = 'CmLkdAccConD']/messageList[messageKey = $msgKey]/messageNumber)\" to $msgNbr;\nif (\"$msgCat = $BLANK or $msgNbr = $BLANK\")\n    move \"$defaultMsgCat\" to $msgCat;\n    move \"$defaultMsgNbr\" to $msgNbr;\nend-if;\nmove null to \"F1-ReturnMessage\";\nmove \"$msgCat\" to \"F1-ReturnMessage/input/messageCategory\";\nmove \"$msgNbr\" to \"F1-ReturnMessage/input/messageNumber\";\nmove '0' to \"F1-ReturnMessage/input/messageParmCollCount\";\nif (\"$msgParm1 != $BLANK\")\n    move '1' to \"F1-ReturnMessage/input/messageParmCollCount\";\n    move \"$msgParm1\" to \"F1-ReturnMessage/input/messageParms/messageParm1\";\n    move 'MSG' to \"F1-ReturnMessage/input/messageParmTypes/messageParmType1\";\nend-if;\nif (\"$msgParm2 != $BLANK\")\n    move '2' to \"F1-ReturnMessage/input/messageParmCollCount\";\n    move \"$msgParm2\" to \"F1-ReturnMessage/input/messageParms/messageParm2\";\n    move 'MSG' to \"F1-ReturnMessage/input/messageParmTypes/messageParmType2\";\nend-if;\ninvokeBS 'F1-ReturnMessage' using \"F1-ReturnMessage\";\nmove 'true' to \"parm/output/errorInformation/isInError\";\nmove \"F1-ReturnMessage/output/expandedMessage\" to \"parm/output/errorInformation/errorMessage\";\nterminate;\n//END- ADD- JBITIC - 12/29/2026\nend-edit;"
                 },
                 {
                     "name": "Zone SQL",
