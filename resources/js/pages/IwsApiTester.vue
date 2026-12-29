@@ -645,6 +645,83 @@ watch(
     { immediate: true },
 );
 
+// Fill the editor from a Postman environment file ({ values: [{ key, value }] })
+// or a plain { name: value } JSON object. Connection keys stay in Settings, and
+// a blank value in the file never clears a value already set. Nothing is saved
+// until Save variables.
+const varsFileInput = ref<HTMLInputElement | null>(null);
+const RESERVED_VARS = ['baseUrl', 'username', 'password', 'isProduction'];
+
+async function loadVariablesFile(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+
+    if (!file) {
+        return;
+    }
+
+    let doc: unknown;
+
+    try {
+        doc = JSON.parse((await file.text()).replace(/^\uFEFF/, ''));
+    } catch {
+        varsMessage.value = 'The file is not valid JSON.';
+
+        return;
+    }
+
+    const pairs: [string, string][] = [];
+
+    if (
+        doc &&
+        typeof doc === 'object' &&
+        Array.isArray((doc as { values?: unknown }).values)
+    ) {
+        for (const v of (
+            doc as {
+                values: { key?: unknown; value?: unknown; enabled?: unknown }[];
+            }
+        ).values) {
+            if (v && typeof v.key === 'string' && v.enabled !== false) {
+                pairs.push([v.key, v.value == null ? '' : String(v.value)]);
+            }
+        }
+    } else if (doc && typeof doc === 'object' && !Array.isArray(doc)) {
+        for (const [k, v] of Object.entries(doc as Record<string, unknown>)) {
+            if (v == null || typeof v !== 'object') {
+                pairs.push([k, v == null ? '' : String(v)]);
+            }
+        }
+    } else {
+        varsMessage.value =
+            'Expected a Postman environment or a { name: value } object.';
+
+        return;
+    }
+
+    const next: KeyValue = { ...(varsDraft.value ?? {}) };
+    let set = 0;
+    let added = 0;
+
+    for (const [key, value] of pairs) {
+        if (RESERVED_VARS.includes(key) || key.trim() === '') {
+            continue;
+        }
+
+        if (!(key in next)) {
+            next[key] = value;
+            added++;
+        } else if (value !== '' && next[key] !== value) {
+            next[key] = value;
+            set++;
+        }
+    }
+
+    varsDraft.value = next;
+    varsMessage.value = `${set} value(s) changed, ${added} variable(s) added from ${file.name}. Review, then Save variables.`;
+}
+
 async function saveVariables() {
     if (!currentEnv.value) {
         return;
@@ -864,6 +941,19 @@ const textareaClass =
                         @click="saveVariables"
                         ><Save /> Save variables</Button
                     >
+                    <Button
+                        variant="outline"
+                        title="Fill the variables from a Postman environment file (baseUrl, username and password are skipped)"
+                        @click="varsFileInput?.click()"
+                        ><Upload /> Load from file</Button
+                    >
+                    <input
+                        ref="varsFileInput"
+                        type="file"
+                        class="hidden"
+                        aria-label="Postman environment file"
+                        @change="loadVariablesFile"
+                    />
                     <span class="text-sm text-muted-foreground">{{
                         varsMessage
                     }}</span>
