@@ -11,7 +11,7 @@
         <title>acctContactDetails v2 bundle</title>
         <meta
             name="description"
-            content="The CmLkdAccConD v2 bundle and its rollback: each entity in processing order with what it changes, the three script steps with the change markers, the configuration, zone and business service, import, checks and rollback."
+            content="The CmLkdAccConD v2 bundle and its rollback, both to download: each entity in processing order with what it changes, the three script steps with the change markers, the configuration, zone and business service, import, checks and rollback."
         />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link
@@ -596,6 +596,67 @@
             .resp > * {
                 min-width: 0;
             }
+            .dl {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 0.8rem;
+                margin-top: 1.2rem;
+            }
+            .dl a {
+                display: flex;
+                gap: 0.8rem;
+                align-items: flex-start;
+                padding: 0.9rem 1rem;
+                border: 1px solid var(--rule);
+                border-left: 4px solid var(--cm);
+                border-radius: 6px;
+                color: var(--ink);
+                text-decoration: none;
+                background: var(--bg);
+                min-width: 0;
+            }
+            .dl a.rb {
+                border-left-color: var(--key);
+            }
+            .dl a:hover {
+                background: var(--cm-tint);
+            }
+            .dl a.rb:hover {
+                background: var(--key-tint);
+            }
+            .dl a:focus-visible {
+                outline: 3px solid var(--cm);
+                outline-offset: 2px;
+            }
+            .dl svg {
+                flex: none;
+                margin-top: 0.15rem;
+            }
+            .dl b {
+                display: block;
+                font: 600 14px var(--mono);
+                overflow-wrap: anywhere;
+            }
+            .dl span {
+                display: block;
+                font-size: 13px;
+                color: var(--soft);
+                margin-top: 0.15rem;
+            }
+            .rules {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 0.8rem;
+            }
+            .rules .panel h3 {
+                margin-top: 0;
+            }
+            @media (max-width: 680px) {
+                .dl,
+                .rules {
+                    grid-template-columns: minmax(0, 1fr);
+                }
+            }
             @media (max-width: 1000px) {
                 .train {
                     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -631,6 +692,10 @@
                 ·
                 <a href="/docs/cm-myaccounts-acct-contact-details/tuning"
                     >Configuration and tuning</a
+                >
+                ·
+                <a href="/docs/cm-myaccounts-acct-contact-details/testing"
+                    >Test plan</a
                 >
             </nav>
             <h1>
@@ -671,6 +736,61 @@
                         >in CmLkdAccConD v2; the v1 step kept as a comment</span
                     >
                 </div>
+            </div>
+            <div class="dl" aria-label="Downloads">
+                <a
+                    href="/docs/cm-myaccounts-acct-contact-details/bundle/files/CmLkdAccConD-v2.bundle.xml"
+                    download
+                    ><svg
+                        width="20"
+                        height="20"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                    >
+                        <path d="M12 3v12" />
+                        <path d="m7 10 5 5 5-5" />
+                        <path d="M5 21h14" />
+                    </svg>
+                    <div>
+                        <b>CmLkdAccConD-v2.bundle.xml</b
+                        ><span
+                            >v2 bundle · 6 entities · 116 KB · import to apply
+                            the change</span
+                        >
+                    </div></a
+                >
+                <a
+                    class="rb"
+                    href="/docs/cm-myaccounts-acct-contact-details/bundle/files/CmLkdAccConD-rollback.bundle.xml"
+                    download
+                    ><svg
+                        width="20"
+                        height="20"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                    >
+                        <path d="M12 3v12" />
+                        <path d="m7 10 5 5 5-5" />
+                        <path d="M5 21h14" />
+                    </svg>
+                    <div>
+                        <b>CmLkdAccConD-rollback.bundle.xml</b
+                        ><span
+                            >rollback bundle · 4 entities · 71 KB · import to
+                            return to v1</span
+                        >
+                    </div></a
+                >
             </div>
 
             <h2><small>01 · The bundles</small>What each entity changes</h2>
@@ -927,17 +1047,89 @@
                 </table>
             </div>
 
-            <h2><small>05 · Change</small>Import, check and roll back</h2>
+            <h2>
+                <small>05 · Rules</small>What the bundle meets to import and run
+            </h2>
+            <p class="sub">
+                CCS checks some of these at import and some only when the API is
+                first called. The builder refuses to write a bundle that breaks
+                any of them.
+            </p>
+            <div class="rules">
+                <div class="panel">
+                    <h3>Edit-data steps use only <code>//</code> comments</h3>
+                    <p>
+                        Edit data has no block comments: a
+                        <code>/* … */</code> block compiles at the first call
+                        and fails with 11002 / 11135 "token recognition error
+                        at: '/*'". The v1 code in step 20 is kept as
+                        <code>//</code> lines between the REMOVE markers.
+                    </p>
+                </div>
+                <div class="panel">
+                    <h3>Each contact type list has a prime key</h3>
+                    <p>
+                        <code>sequence</code> is
+                        <code>isPrimeKey="true"</code> in
+                        <code>mainPerMobileTypes</code>,
+                        <code>mainPerAltPhoneTypes</code> and
+                        <code>mainPerEmailTypes</code>; a list without one is
+                        refused at import.
+                    </p>
+                </div>
+                <div class="panel">
+                    <h3>The zone SQL passes the framework's SQL grammar</h3>
+                    <p>
+                        Zone SQL is parsed by the framework's own SQL grammar
+                        when the zone first runs. It has no
+                        <code>KEEP (DENSE_RANK FIRST …)</code>, which that
+                        grammar rejects (11007 / 11013 "mismatched input '('").
+                        Each output keeps its first contact with one aggregate
+                        instead:
+                    </p>
+                    <pre>
+SUBSTR(MIN(TO_CHAR(CFG.SEQ, 'FM00000000')
+           || CASE WHEN C.CND_PRIMARY_FLG = 'C1YS' THEN '0' ELSE '1' END
+           || RPAD(C.C1_CONTACT_ID, 40)
+           || C.CONTACT_VALUE), 50)</pre>
+                    <p>
+                        The sorting key is lowest sequence, then a primary
+                        contact, then the lower contact id; the value starts at
+                        position 50.
+                    </p>
+                </div>
+                <div class="panel">
+                    <h3>The zone SQL calls only allowed functions</h3>
+                    <p>
+                        Zone SQL may call only the functions in managed content
+                        <code>F1-SQLFunctionWhiteList</code> (60 on TEST); any
+                        other fails with 11001 / 5101 "SQL references invalid
+                        SQL function". CM-GETPERCD2 calls <code>SUBSTR</code>,
+                        <code>MIN</code>, <code>TO_CHAR</code>,
+                        <code>RPAD</code>, <code>NVL</code>, <code>TRIM</code>,
+                        <code>XMLTABLE</code> and <code>XMLTYPE</code>, all on
+                        the list; <code>LPAD</code> is not, so the sequence is
+                        padded with <code>TO_CHAR</code>, as zone
+                        <code>F1TREENODES</code> does.
+                    </p>
+                </div>
+            </div>
+
+            <h2><small>06 · Change</small>Import, check and roll back</h2>
             <div class="ba">
                 <div class="panel">
                     <h3>Import</h3>
                     <ol class="steps">
                         <li>
                             <div>
-                                Import
-                                <code>CmLkdAccConD-v2.bundle.xml</code> through
-                                Bundle Import; the six entities apply in
-                                processing order 10 to 60.
+                                Download
+                                <a
+                                    href="/docs/cm-myaccounts-acct-contact-details/bundle/files/CmLkdAccConD-v2.bundle.xml"
+                                    download
+                                    ><code>CmLkdAccConD-v2.bundle.xml</code></a
+                                >
+                                and import it through Bundle Import; the six
+                                entities apply in processing order 10 to 60.
                             </div>
                         </li>
                         <li>
@@ -955,10 +1147,13 @@
                         </li>
                         <li>
                             <div>
-                                Call POST <code>/acctContactDetails</code> for a
-                                sample of accounts and compare the five fields
-                                with the v1 answers; accounts with a second name
-                                now return the primary name.
+                                Run the
+                                <a
+                                    href="/docs/cm-myaccounts-acct-contact-details/testing"
+                                    >test plan</a
+                                >: each test account returns the v1 values;
+                                accounts with a second name now return the
+                                primary name.
                             </div>
                         </li>
                     </ol>
@@ -968,10 +1163,17 @@
                     <ol class="steps">
                         <li>
                             <div>
-                                Import
-                                <code>CmLkdAccConD-rollback.bundle.xml</code>:
-                                the script returns to v1 first, so no call runs
-                                v2 against the restored configuration.
+                                Download
+                                <a
+                                    href="/docs/cm-myaccounts-acct-contact-details/bundle/files/CmLkdAccConD-rollback.bundle.xml"
+                                    download
+                                    ><code
+                                        >CmLkdAccConD-rollback.bundle.xml</code
+                                    ></a
+                                >
+                                and import it: the script returns to v1 first,
+                                so no call runs v2 against the restored
+                                configuration.
                             </div>
                         </li>
                         <li>
@@ -1031,6 +1233,23 @@
                 <li>
                     Both bundles, and every schema and master configuration
                     inside them, parse as XML.
+                </li>
+                <li>
+                    The zone SQL parses with the framework's SQL grammar (<code
+                        >spl-base</code
+                    >
+                    4.5), uses only functions in
+                    <code>F1-SQLFunctionWhiteList</code> on TEST, and returns
+                    the same values as the list-driven SQL measured on the
+                    tuning page for all 41,613 main customers on TEST (<code
+                        >MINUS</code
+                    >
+                    both ways, 0 rows).
+                </li>
+                <li>
+                    The downloads are the bundles as built, with the source
+                    environment shown as <code>tenant.example.com</code>; every
+                    entity is unchanged.
                 </li>
                 <li>Account and person ids in the responses are samples.</li>
             </ul>

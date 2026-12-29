@@ -628,6 +628,14 @@
                 <a href="/docs/cm-myaccounts-acct-contact-details"
                     >← acctContactDetails IWS</a
                 >
+                ·
+                <a href="/docs/cm-myaccounts-acct-contact-details/bundle"
+                    >v2 bundle</a
+                >
+                ·
+                <a href="/docs/cm-myaccounts-acct-contact-details/testing"
+                    >Test plan</a
+                >
             </nav>
             <h1>
                 Put the contact types in lists in HTH-SCMLkdAcc; the query needs
@@ -1052,12 +1060,30 @@
                         as Cm-SecPerson v2 does.
                     </p>
                 </div>
+                <div class="find key">
+                    <h3>Zone SQL has its own limits</h3>
+                    <p>
+                        A zone's SQL is parsed by the framework's SQL grammar
+                        and may call only the functions in managed content
+                        <code>F1-SQLFunctionWhiteList</code>. The grammar has no
+                        <code>KEEP (DENSE_RANK FIRST …)</code> and the list has
+                        no <code>LPAD</code>, so each output keeps its first
+                        contact with
+                        <code
+                            >SUBSTR(MIN(TO_CHAR(sequence, 'FM00000000') ||
+                            primary 0/1 || RPAD(contact id, 40) || value),
+                            50)</code
+                        >: the same order, one aggregate, allowed functions
+                        only. It returns the same values for all 41,613 accounts
+                        and runs in the time of an empty call.
+                    </p>
+                </div>
             </div>
             <div class="tblwrap" style="margin-top: 1rem">
                 <table class="t">
                     <thead>
                         <tr>
-                            <th>Measurement (TEST, 2026-12-29)</th>
+                            <th>Measurement (TEST, 2026-12-29 and 30)</th>
                             <th>Rows</th>
                             <th>Differences vs today</th>
                             <th>Time, 3 runs (ms)</th>
@@ -1163,6 +1189,33 @@
                             <td>—</td>
                             <td class="num">565</td>
                         </tr>
+                        <tr>
+                            <td>
+                                Zone SQL as bundled (one <code>MIN</code> per
+                                output), all accounts
+                            </td>
+                            <td class="num">41,613</td>
+                            <td>0 / 0 vs the list-driven SQL above</td>
+                            <td>—</td>
+                        </tr>
+                        <tr>
+                            <td>
+                                Zone SQL as bundled, reading HTH-SCMLkdAcc, one
+                                account
+                            </td>
+                            <td class="num">1</td>
+                            <td>—</td>
+                            <td class="num">771 · 733 · 693 · 686</td>
+                        </tr>
+                        <tr>
+                            <td>
+                                Empty call <code>SELECT 1 FROM DUAL</code>, same
+                                session
+                            </td>
+                            <td class="num">1</td>
+                            <td>—</td>
+                            <td class="num">684 · 676</td>
+                        </tr>
                     </tbody>
                 </table>
             </div>
@@ -1259,8 +1312,12 @@
             <div class="ba">
                 <div class="panel">
                     <h3>
-                        Import order: <code>CmLkdAccConD-v2.bundle.xml</code>, 6
-                        entities
+                        Import order:
+                        <a
+                            href="/docs/cm-myaccounts-acct-contact-details/bundle/files/CmLkdAccConD-v2.bundle.xml"
+                            download
+                            ><code>CmLkdAccConD-v2.bundle.xml</code></a
+                        >, 6 entities
                     </h3>
                     <ol class="steps">
                         <li>
@@ -1322,7 +1379,13 @@
                                 With the TEST rows above, compare v2 with today
                                 for a sample of accounts: same five values,
                                 except accounts with an alias name, which now
-                                return the primary name.
+                                return the primary name. The
+                                <a
+                                    href="/docs/cm-myaccounts-acct-contact-details/testing"
+                                    >test plan</a
+                                >
+                                gives an account, steps and the expected
+                                response for each case.
                             </div>
                         </li>
                         <li>
@@ -1372,9 +1435,13 @@
                     </ol>
                     <h3 style="margin-top: 1rem">Rollback</h3>
                     <p>
-                        Import <code>CmLkdAccConD-rollback.bundle.xml</code>, 4
-                        entities: 10 · script <code>CmLkdAccConD</code> v1 (one
-                        step, calls <code>CM-GetPerContDtl</code>), 20 ·
+                        Import
+                        <a
+                            href="/docs/cm-myaccounts-acct-contact-details/bundle/files/CmLkdAccConD-rollback.bundle.xml"
+                            download
+                            ><code>CmLkdAccConD-rollback.bundle.xml</code></a
+                        >, 4 entities: 10 · script <code>CmLkdAccConD</code> v1
+                        (one step, calls <code>CM-GetPerContDtl</code>), 20 ·
                         <code>HTH-CustomMessages</code>, 30 ·
                         <code>HTH-SCMLkdAcc</code> data, 40 · BO
                         <code>HTH-SCMLkdAcc</code>, each as on TEST before the
@@ -1415,7 +1482,8 @@
                 <li>
                     Equivalence: each rewrite run over every account with a main
                     customer, compared with today's SQL in both directions with
-                    <code>MINUS</code>.
+                    <code>MINUS</code>; the bundled zone SQL compared the same
+                    way with the list-driven SQL, in ten account-id ranges.
                 </li>
                 <li>
                     Times are wall-clock times of the whole call from the

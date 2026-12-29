@@ -96,7 +96,9 @@ return [
                 ],
                 'bundle' => [
                     'title' => 'acctContactDetails v2 bundle',
-                    'summary' => 'The CmLkdAccConD v2 bundle and its rollback: each entity in processing order with what it changes, the script steps with their change markers, the configuration, zone and business service, import, checks and rollback.',
+                    'summary' => 'The CmLkdAccConD v2 bundle and its rollback, both to download: each entity in processing order with what it changes, the script steps with their change markers, the configuration, zone and business service, the rules the bundle meets, import, checks and rollback.',
+                    // downloads, served at /docs/{slug}/{page}/files/{name} from files/{slug}--{page}/{name}
+                    'files' => ['CmLkdAccConD-v2.bundle.xml', 'CmLkdAccConD-rollback.bundle.xml'],
                 ],
                 'testing' => [
                     'title' => 'acctContactDetails test plan',

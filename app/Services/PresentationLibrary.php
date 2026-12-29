@@ -101,6 +101,26 @@ class PresentationLibrary
     }
 
     /**
+     * A file a sub-page offers for download, kept as files/{slug}--{page}/{name}. Only
+     * names listed in the page's "files" config are served.
+     */
+    public function pageFilePath(string $slug, string $page, string $name): ?string
+    {
+        $items = config('presentations.items');
+        $files = is_array($items) ? ($items[$slug]['pages'][$page]['files'] ?? null) : null;
+
+        if (! is_array($files) || ! in_array($name, $files, true) || ! preg_match('/^[A-Za-z0-9][A-Za-z0-9._-]*$/', $name)) {
+            return null;
+        }
+
+        /** @var string $root */
+        $root = config('presentations.path');
+        $file = $root.DIRECTORY_SEPARATOR.'files'.DIRECTORY_SEPARATOR.$slug.'--'.$page.DIRECTORY_SEPARATOR.$name;
+
+        return is_file($file) ? $file : null;
+    }
+
+    /**
      * A sub-page with its parent presentation, which sets its visibility.
      *
      * @return array{presentation: Presentation, page: SubPage}|null

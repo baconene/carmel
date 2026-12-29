@@ -716,6 +716,20 @@
                     grid-template-columns: minmax(0, 1fr);
                 }
             }
+            .two {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 1rem;
+                align-items: start;
+            }
+            .two > * {
+                min-width: 0;
+            }
+            @media (max-width: 760px) {
+                .two {
+                    grid-template-columns: minmax(0, 1fr);
+                }
+            }
             @media (max-width: 600px) {
                 .mx .d {
                     display: none;
@@ -767,6 +781,7 @@
                 <a href="/docs/cm-myaccounts-acct-contact-details/bundle"
                     >v2 bundle</a
                 >
+                · <a href="#iws-tester">IWS tester collection</a>
             </nav>
             <h1>
                 Eighteen tests for acctContactDetails v2, each with its account,
@@ -908,9 +923,21 @@
                 clean-up
             </h2>
             <p class="sub">
-                Configuration tests change <code>HTH-SCMLkdAcc</code> on TEST
-                for every caller of the API. Make one change at a time and put
-                the value back before the next test. Run the rollback test last.
+                The tests run against the
+                <a
+                    href="/docs/cm-myaccounts-acct-contact-details/bundle/files/CmLkdAccConD-v2.bundle.xml"
+                    download
+                    >v2 bundle</a
+                >
+                as imported. Configuration tests change
+                <code>HTH-SCMLkdAcc</code> on TEST for every caller of the API.
+                Make one change at a time and put the value back before the next
+                test. Run the rollback test last: it imports the
+                <a
+                    href="/docs/cm-myaccounts-acct-contact-details/bundle/files/CmLkdAccConD-rollback.bundle.xml"
+                    download
+                    >rollback bundle</a
+                >, and importing the v2 bundle again restores v2.
             </p>
             <div class="tblwrap">
                 <table class="t">
@@ -937,6 +964,130 @@
             </p>
             <div class="tabs" role="tablist" id="qTabs"></div>
             <div id="qPanel" role="tabpanel"></div>
+
+            <h2 id="iws-tester">
+                <small>06 · IWS tester</small>Run the data and error tests from
+                the collection
+            </h2>
+            <p class="sub">
+                The Carmel repo holds a collection for the IWS tester with
+                assertions for this API and the other two CM-MyAccounts changes:
+                <code
+                    >postman/CM-MyAccounts-recent-changes.postman_collection.json</code
+                >, with the environment
+                <code>postman/carmel-test.postman_environment.json</code>.
+                Import the collection in the tester, then load the environment
+                file in the Variables tab with Load from file. Fill each account
+                variable with the <code>ACCT_ID</code> the finder query in 05
+                returns for its test, and the user name and password for TEST.
+            </p>
+            <div class="two">
+                <div class="tblwrap">
+                    <table class="t">
+                        <thead>
+                            <tr>
+                                <th>Collection case</th>
+                                <th>Test</th>
+                                <th>Variable</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><code>ACD-01</code></td>
+                                <td>T01</td>
+                                <td><code>acdAcctCellEmail</code></td>
+                            </tr>
+                            <tr>
+                                <td><code>ACD-02</code></td>
+                                <td>T02</td>
+                                <td><code>acdAcctHomeEmail</code></td>
+                            </tr>
+                            <tr>
+                                <td><code>ACD-03</code></td>
+                                <td>T03</td>
+                                <td><code>acdAcctWorkPhone</code></td>
+                            </tr>
+                            <tr>
+                                <td><code>ACD-04</code></td>
+                                <td>T04</td>
+                                <td><code>acdAcctCellNonPrimary</code></td>
+                            </tr>
+                            <tr>
+                                <td><code>ACD-05</code></td>
+                                <td>T05</td>
+                                <td><code>acdAcctSeveralWork</code></td>
+                            </tr>
+                            <tr>
+                                <td><code>ACD-06</code></td>
+                                <td>T06</td>
+                                <td><code>acdAcctCellInactive</code></td>
+                            </tr>
+                            <tr>
+                                <td><code>ACD-07</code></td>
+                                <td>T07</td>
+                                <td><code>acdAcctSecondaryEmail</code></td>
+                            </tr>
+                            <tr>
+                                <td><code>ACD-08</code></td>
+                                <td>T08</td>
+                                <td><code>acdAcctOtherPersonCell</code></td>
+                            </tr>
+                            <tr>
+                                <td><code>ACD-09</code></td>
+                                <td>T09</td>
+                                <td><code>acdAcctNoContacts</code></td>
+                            </tr>
+                            <tr>
+                                <td><code>ACD-10</code></td>
+                                <td>T10</td>
+                                <td>(none: blank accountId)</td>
+                            </tr>
+                            <tr>
+                                <td><code>ACD-11</code></td>
+                                <td>T11</td>
+                                <td><code>invalidAccountId</code></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div>
+                    <div class="panel">
+                        <h3>What the cases assert</h3>
+                        <p>
+                            Each <code>ACD</code> case checks the HTTP status,
+                            <code>isInError</code>, and which of the five values
+                            are filled or blank, as in 02. T12 to T18 change the
+                            configuration or the bundle, so they run by hand
+                            from 02 and 04.
+                        </p>
+                    </div>
+                    <div class="panel" style="margin-top: 1rem">
+                        <h3>The other cases in the collection</h3>
+                        <p>
+                            <code>LAL-01</code> to <code>LAL-05</code> test
+                            <code>CM_LegAccLk</code> (legacy account lookup) and
+                            read the <code>legacy…</code> variables.
+                            <code>SEC-01</code> to <code>SEC-12</code> test
+                            <code>Cm-SecPerson</code> v2 and read the
+                            <code>sec…</code> variables; <code>SEC-08</code> to
+                            <code>SEC-12</code> write to TEST.
+                        </p>
+                        <p>
+                            The <code>SEC</code> cases that write form one
+                            chain: run <code>SEC-08</code> (ADD), copy
+                            <code>output/personId</code> from its response into
+                            <code>secPersonId</code>, then run
+                            <code>SEC-09</code>, <code>SEC-10</code> (ACCEPTED),
+                            <code>SEC-11</code> (ACCEPTED again) and
+                            <code>SEC-12</code> (DEACTIVATE) in that order. With
+                            <code>secPersonId</code> blank,
+                            <code>SEC-10</code> to <code>SEC-12</code> return
+                            <code>personId is required</code>. To run the chain
+                            again, start from a new <code>SEC-08</code>.
+                        </p>
+                    </div>
+                </div>
+            </div>
 
             <h2><small>Method</small>Where the expected values come from</h2>
             <ul class="m">

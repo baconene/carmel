@@ -27,6 +27,11 @@ Route::get('docs/{slug}/{page}/document.pdf', [PresentationController::class, 'p
     ->where(['slug' => '[a-z0-9-]+', 'page' => '[a-z0-9-]+'])
     ->name('presentations.page.pdf');
 
+// files a sub-page offers for download (listed in its config), e.g. a bundle
+Route::get('docs/{slug}/{page}/files/{name}', [PresentationController::class, 'pageFile'])
+    ->where(['slug' => '[a-z0-9-]+', 'page' => '[a-z0-9-]+', 'name' => '[A-Za-z0-9][A-Za-z0-9._-]*'])
+    ->name('presentations.page.file');
+
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::inertia('dashboard', 'Dashboard')->name('dashboard');
     Route::inertia('tools/ccs-generator', 'CCSIntervalReadGenerator')->name('ccs-generator');

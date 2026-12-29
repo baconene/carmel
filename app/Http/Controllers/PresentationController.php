@@ -60,6 +60,30 @@ class PresentationController extends Controller
         ]);
     }
 
+    /**
+     * A file a sub-page offers for download (a name listed in its config), under the
+     * same visibility rule as its presentation.
+     */
+    public function pageFile(Request $request, string $slug, string $page, string $name): BinaryFileResponse
+    {
+        $found = $this->library->findPage($slug, $page);
+
+        abort_if($found === null, 404);
+        abort_if(! $found['presentation']['public'] && $request->user() === null, 404);
+
+        $file = $this->library->pageFilePath($slug, $page, $name);
+        abort_if($file === null, 404);
+
+        $types = ['xml' => 'application/xml', 'json' => 'application/json', 'sql' => 'text/plain', 'txt' => 'text/plain'];
+        $type = $types[strtolower(pathinfo($name, PATHINFO_EXTENSION))] ?? 'application/octet-stream';
+
+        return response()->download($file, $name, [
+            'Content-Type' => $type,
+            'X-Robots-Tag' => 'noindex, nofollow',
+            'Cache-Control' => 'no-store',
+        ]);
+    }
+
     private function html(string $file, ?string $pdf, string $url): Response
     {
         $html = (string) file_get_contents($file);

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\PresentationSetting;
 use App\Models\User;
+use App\Services\PresentationLibrary;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -514,6 +515,81 @@ class PresentationLibraryTest extends TestCase
         }
         $this->assertStringNotContainsString('oracleindustry.com', $html);
         $this->assertStringNotContainsString('oraclecloud.com', $html);
+    }
+
+    public function test_acct_contact_details_bundle_page_offers_both_bundles_to_download(): void
+    {
+        $base = '/docs/cm-myaccounts-acct-contact-details/bundle/files/';
+
+        $this->get('/docs/cm-myaccounts-acct-contact-details/bundle')
+            ->assertOk()
+            ->assertSee('href="'.$base.'CmLkdAccConD-v2.bundle.xml"', false)
+            ->assertSee('href="'.$base.'CmLkdAccConD-rollback.bundle.xml"', false);
+
+        foreach (['CmLkdAccConD-v2.bundle.xml' => 6, 'CmLkdAccConD-rollback.bundle.xml' => 4] as $name => $entities) {
+            $response = $this->get($base.$name)->assertOk();
+
+            $this->assertStringStartsWith('application/xml', (string) $response->headers->get('Content-Type'));
+            $this->assertStringContainsString('attachment', (string) $response->headers->get('Content-Disposition'));
+            $this->assertStringContainsString($name, (string) $response->headers->get('Content-Disposition'));
+            $this->assertSame('noindex, nofollow', $response->headers->get('X-Robots-Tag'));
+
+            $xml = (string) file_get_contents($response->baseResponse->getFile()->getPathname());
+            $doc = new \DOMDocument;
+            $this->assertTrue($doc->loadXML('<export>'.$xml.'</export>'), $name.' is not well-formed XML');
+            $this->assertSame($entities, $doc->getElementsByTagName('entities')->length, $name);
+            $this->assertSame(
+                'https://tenant.example.com/ccs/web/usermap?language=ENG',
+                $doc->getElementsByTagName('sourceEnvironment')->item(0)?->textContent,
+            );
+            $this->assertDoesNotMatchRegularExpression('/oracleindustry\.com|oraclecloud\.com|ou-tid=/', $xml);
+            preg_match_all('/(?<!\d)\d{9,}(?!\d)/', $xml, $ids);
+            foreach ($ids[0] as $id) {
+                $this->assertMatchesRegularExpression('/^[1-7]000000\d{3}$/', $id);
+            }
+        }
+    }
+
+    public function test_page_files_are_served_only_when_listed_for_that_page(): void
+    {
+        $this->get('/docs/cm-myaccounts-acct-contact-details/bundle/files/other.bundle.xml')->assertNotFound();
+        $this->get('/docs/cm-myaccounts-acct-contact-details/tuning/files/CmLkdAccConD-v2.bundle.xml')->assertNotFound();
+        $this->get('/docs/cm-myaccounts-acct-contact-details/bundle/files/..%2F..%2F.env')->assertNotFound();
+        $this->get('/docs/cm-myaccounts-acct-contact-details/missing/files/CmLkdAccConD-v2.bundle.xml')->assertNotFound();
+
+        $library = app(PresentationLibrary::class);
+        $this->assertNull($library->pageFilePath('cm-myaccounts-acct-contact-details', 'bundle', '.env'));
+        $this->assertNull($library->pageFilePath('cm-myaccounts-acct-contact-details', 'bundle', 'page.html'));
+        $this->assertNotNull($library->pageFilePath('cm-myaccounts-acct-contact-details', 'bundle', 'CmLkdAccConD-v2.bundle.xml'));
+    }
+
+    public function test_page_files_follow_the_private_switch(): void
+    {
+        PresentationSetting::create(['slug' => 'cm-myaccounts-acct-contact-details', 'is_public' => false]);
+        $url = '/docs/cm-myaccounts-acct-contact-details/bundle/files/CmLkdAccConD-v2.bundle.xml';
+
+        $this->get($url)->assertNotFound();
+
+        $this->actingAs(User::factory()->create())->get($url)->assertOk();
+    }
+
+    public function test_acct_contact_details_page_describes_v2_and_links_its_pages(): void
+    {
+        $this->get('/docs/cm-myaccounts-acct-contact-details')
+            ->assertOk()
+            ->assertSee('CM-GetPerCDtl2', false)
+            ->assertSee('CM-GETPERCD2', false)
+            ->assertSee('errorInformation', false)
+            ->assertSee('HTH-SCMLkdAcc', false)
+            ->assertSee('/docs/cm-myaccounts-acct-contact-details/tuning', false)
+            ->assertSee('/docs/cm-myaccounts-acct-contact-details/bundle', false)
+            ->assertSee('/docs/cm-myaccounts-acct-contact-details/testing', false);
+
+        $html = (string) file_get_contents(resource_path('presentations/cm-myaccounts-acct-contact-details.html'));
+        preg_match_all('/(?<!\d)\d{9,}(?!\d)/', $html, $ids);
+        foreach ($ids[0] as $id) {
+            $this->assertMatchesRegularExpression('/^[1-7]000000\d{3}$/', $id);
+        }
     }
 
     public function test_acct_contact_details_testing_page_is_served_and_uses_sample_ids(): void

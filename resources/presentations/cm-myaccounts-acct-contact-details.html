@@ -11,7 +11,7 @@
         <title>acctContactDetails IWS</title>
         <meta
             name="description"
-            content="How the CM-MyAccounts acctContactDetails operation works: IWS details, request and response, the CmLkdAccConD code flow, the zone SQL, how each contact value is chosen, and behaviour notes."
+            content="How the CM-MyAccounts acctContactDetails operation works: IWS details, request and response with errorInformation, the CmLkdAccConD steps, the CM-GetPerCDtl2 business service and CM-GETPERCD2 zone SQL, the contact type lists in HTH-SCMLkdAcc, messages, behaviour notes, and v1 for the rollback."
         />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link
@@ -24,7 +24,7 @@
    PICTURE the path of one request drawn as a vertical line of stations, each station the real object name, with the field that passes between them
    COLOUR white ground, near-black ink, teal for the request path, amber for contact type precedence, red for the notes that can give a wrong answer
    TYPE IBM Plex Sans + IBM Plex Mono
-   LAYOUT title, summary and figures beside the call trace; then IWS details, request/response, code flow, contact precedence in three columns, notes */
+   LAYOUT title, summary and figures beside the call trace; then IWS details, request/response, code flow, contact type lists in three columns, messages, notes, v1 reference */
             :root {
                 --bg: #fff;
                 --ink: #16181b;
@@ -447,6 +447,10 @@
                 text-decoration: none;
                 font-weight: 600;
             }
+            .t td.num {
+                white-space: nowrap;
+                font-variant-numeric: tabular-nums;
+            }
         </style>
     </head>
     <body>
@@ -456,8 +460,15 @@
             </p>
             <p class="next">
                 <a href="/docs/cm-myaccounts-acct-contact-details/tuning"
-                    >Configuration and tuning: what moves into the HTH master
-                    configurations →</a
+                    >Configuration and tuning →</a
+                >
+                ·
+                <a href="/docs/cm-myaccounts-acct-contact-details/bundle"
+                    >v2 bundle and rollback →</a
+                >
+                ·
+                <a href="/docs/cm-myaccounts-acct-contact-details/testing"
+                    >Test plan →</a
                 >
             </p>
             <div class="top">
@@ -471,28 +482,37 @@
                         <code>POST …/acctContactDetails</code> and gets back the
                         account's main customer with one mobile number, one
                         alternate number and one email. Service script
-                        <code>CmLkdAccConD</code> does nothing but call business
-                        service <code>CM-GetPerContDtl</code>, a data-explorer
-                        zone whose SQL picks each value from a fixed order of
-                        contact types.
+                        <code>CmLkdAccConD</code> checks the request and its
+                        configuration, then calls business service
+                        <code>CM-GetPerCDtl2</code>, whose zone picks each value
+                        from the contact type lists in master configuration
+                        <code>HTH-SCMLkdAcc</code>. Errors come back in
+                        <code>errorInformation</code> with the messages named in
+                        <code>HTH-CustomMessages</code>.
                     </p>
                     <div class="figs">
                         <div class="fig">
-                            <b>1 step</b><span>in script CmLkdAccConD</span>
+                            <b>3 steps</b
+                            ><span>in script CmLkdAccConD: 10, 20, 90</span>
                         </div>
                         <div class="fig">
                             <b>1 query</b
-                            ><span>zone CM-GETPERCD, 16 joins</span>
+                            ><span
+                                >zone CM-GETPERCD2, one subquery per
+                                output</span
+                            >
                         </div>
                         <div class="fig key">
-                            <b>15 types</b
-                            ><span>contact types tried; 4 exist on TEST</span>
+                            <b>3 lists</b
+                            ><span
+                                >contact types in HTH-SCMLkdAcc; 4 rows on
+                                TEST</span
+                            >
                         </div>
                         <div class="fig bad">
-                            <b>68</b
+                            <b>3 messages</b
                             ><span
-                                >TEST accounts whose main customer has 2
-                                names</span
+                                >in HTH-CustomMessages, row CmLkdAccConD</span
                             >
                         </div>
                     </div>
@@ -523,30 +543,32 @@
                         <li>
                             <i>3</i>
                             <div>
-                                <b>Script CmLkdAccConD</b
+                                <b>Script CmLkdAccConD, step 10</b
                                 ><span
-                                    >step 1 moves the account id and invokes the
-                                    business service</span
-                                ><em>CM-GetPerContDtl/accountId</em>
+                                    >reads HTH-CustomMessages and HTH-SCMLkdAcc;
+                                    stops on a blank account id or an empty
+                                    list</span
+                                ><em>goto 90 with a message key</em>
                             </div>
                         </li>
                         <li>
                             <i>4</i>
                             <div>
-                                <b>Business service CM-GetPerContDtl</b
+                                <b>Step 20 → business service CM-GetPerCDtl2</b
                                 ><span
-                                    >maps the zone's columns to named
+                                    >maps the zone's six columns to named
                                     fields</span
-                                >
+                                ><em>CM-GetPerCDtl2/accountId</em>
                             </div>
                         </li>
                         <li>
                             <i>5</i>
                             <div>
-                                <b>Zone CM-GETPERCD</b
+                                <b>Zone CM-GETPERCD2</b
                                 ><span
                                     >F1-DE-SINGLE; SQL on CI_ACCT_PER,
-                                    CI_PER_NAME, C1_PER_CONTDET</span
+                                    CI_PER_NAME, C1_PER_CONTDET and the
+                                    HTH-SCMLkdAcc lists</span
                                 ><em>:F1 = account id</em>
                             </div>
                         </li>
@@ -555,8 +577,9 @@
                             <div>
                                 <b>Response</b
                                 ><span
-                                    >first result row copied to the output</span
-                                ><em>results[1]/* → output/*</em>
+                                    >five values and isInError false; or step 90
+                                    returns the message</span
+                                ><em>output/* · output/errorInformation</em>
                             </div>
                         </li>
                     </ol>
@@ -675,10 +698,11 @@
 
             <h2><small>02</small>Request and response</h2>
             <p class="sub">
-                The script's schema is the contract: one input, five outputs.
-                Values below are samples.
+                The script's schema is the contract: one input, five values and
+                an <code>errorInformation</code> group. Values below are
+                samples.
             </p>
-            <div class="two">
+            <div class="three">
                 <div>
                     <p class="label">Request</p>
                     <pre>
@@ -703,7 +727,25 @@ Content-Type: application/json
     "personName": "SAMPLE,ALEX",
     "mobileNumber": "(317) 555-0100",
     "alternateNumber": "(317) 555-0101",
-    "email": "alex.sample@example.com"
+    "email": "alex.sample@example.com",
+    "errorInformation": {
+      "isInError": "false"
+    }
+  }
+}</pre>
+                </div>
+                <div>
+                    <p class="label">Response with an error</p>
+                    <pre>
+{
+  "input": {
+    "accountId": ""
+  },
+  "output": {
+    "errorInformation": {
+      "isInError": "true",
+      "errorMessage": "Account ID is missing."
+    }
   }
 }</pre>
                 </div>
@@ -721,46 +763,152 @@ Content-Type: application/json
         &lt;mobileNumber/&gt;
         &lt;alternateNumber/&gt;
         &lt;email/&gt;
+        &lt;errorInformation type="group"&gt;
+            &lt;isInError/&gt;
+            &lt;errorMessage/&gt;
+        &lt;/errorInformation&gt;
     &lt;/output&gt;
 &lt;/schema&gt;</pre>
             </details>
 
             <h2><small>03</small>Code flow</h2>
             <p class="sub">
-                Three objects, all owned by CM. Everything that decides the
-                answer is in the zone SQL.
+                Five objects, all owned by CM. The script holds the checks and
+                the messages; the zone SQL picks the values from the configured
+                lists. No contact type is named in the script or the SQL.
             </p>
             <ol class="steps">
                 <li>
                     <div>
                         <h3>
-                            Script <code>CmLkdAccConD</code>, step 1: "Get
-                            Linked account Main Person Contact Details"
+                            Script <code>CmLkdAccConD</code>, step 10: read
+                            configuration, check the request
                         </h3>
                         <p>
-                            Edit-data step. It copies the account id into the
-                            business service, invokes it and copies the first
-                            result row into the output. Data areas:
-                            <code>parm</code> (its own schema) and
-                            <code>CM-GetPerContDtl</code>.
+                            Reads <code>HTH-CustomMessages</code> when it
+                            exists, then stops with
+                            <code>ACCOUNT_ID_MISSING</code> when
+                            <code>accountId</code> is blank. It reads
+                            <code>HTH-SCMLkdAcc</code> and stops with
+                            <code>CONFIG_VALUE_MISSING</code> when the master
+                            configuration is missing or when one of the three
+                            lists has no row with a contact type; the message
+                            names the list.
                         </p>
-                        <pre>
-move "parm/input/accountId" to "CM-GetPerContDtl/accountId";
-invokeBS 'CM-GetPerContDtl' using "CM-GetPerContDtl";
+                        <details>
+                            <summary>Step 10</summary>
+                            <pre>
+//START- ADD- JBITIC - 12/29/2026
+// Read configuration and check the request.
+// Messages come from HTH-CustomMessages (row CmLkdAccConD); the contact type lists from
+// HTH-SCMLkdAcc/personContactTypes. No contact type is named in this script.
+move '' to $msgKey;
+move '' to $msgParm1;
+move '' to $msgParm2;
+move '90100' to $defaultMsgCat;
+move '900' to $defaultMsgNbr;
 
-move "CM-GetPerContDtl/results[1]/*" to "parm/output/*";</pre>
+move null to "K1-GetMasterConfig";
+move 'HTH-CustomMessages' to "K1-GetMasterConfig/bo";
+invokeBS 'K1-GetMasterConfig' using "K1-GetMasterConfig";
+if ("K1-GetMasterConfig/rowCount &gt; 0")
+    move null to "HTH-CustomMessages";
+    move 'HTH-CustomMessages' to "HTH-CustomMessages/bo";
+    invokeBO 'HTH-CustomMessages' using "HTH-CustomMessages" for read;
+end-if;
+
+if ("string(parm/input/accountId) = $BLANK")
+    move 'ACCOUNT_ID_MISSING' to $msgKey;
+    goto 90;
+end-if;
+
+// HTH-SCMLkdAcc must exist and each contact type list must have at least one row
+move null to "K1-GetMasterConfig";
+move 'HTH-SCMLkdAcc' to "K1-GetMasterConfig/bo";
+invokeBS 'K1-GetMasterConfig' using "K1-GetMasterConfig";
+if ("K1-GetMasterConfig/rowCount = 0")
+    move 'CONFIG_VALUE_MISSING' to $msgKey;
+    move 'Configuration' to $msgParm1;
+    move 'HTH-SCMLkdAcc' to $msgParm2;
+    goto 90;
+end-if;
+move null to "HTH-SCMLkdAcc";
+move 'HTH-SCMLkdAcc' to "HTH-SCMLkdAcc/bo";
+invokeBO 'HTH-SCMLkdAcc' using "HTH-SCMLkdAcc" for read;
+if ("count(HTH-SCMLkdAcc/personContactTypes/mainPerMobileTypes[normalize-space(contactType) != '']) = 0")
+    move 'mainPerMobileTypes' to $msgParm1;
+end-if;
+if ("$msgParm1 = $BLANK and count(HTH-SCMLkdAcc/personContactTypes/mainPerAltPhoneTypes[normalize-space(contactType) != '']) = 0")
+    move 'mainPerAltPhoneTypes' to $msgParm1;
+end-if;
+if ("$msgParm1 = $BLANK and count(HTH-SCMLkdAcc/personContactTypes/mainPerEmailTypes[normalize-space(contactType) != '']) = 0")
+    move 'mainPerEmailTypes' to $msgParm1;
+end-if;
+if ("$msgParm1 != $BLANK")
+    move 'CONFIG_VALUE_MISSING' to $msgKey;
+    move 'HTH-SCMLkdAcc' to $msgParm2;
+    goto 90;
+end-if;
+//END- ADD- JBITIC - 12/29/2026</pre>
+                        </details>
                     </div>
                 </li>
                 <li>
                     <div>
-                        <h3>
-                            Business service <code>CM-GetPerContDtl</code>:
-                            "Retrieve Account's Main person's contact details"
-                        </h3>
+                        <h3>Step 20: get the contact details</h3>
                         <p>
-                            Runs zone <code>CM-GETPERCD</code> with the account
+                            Calls <code>CM-GetPerCDtl2</code> with the account
+                            id. No row means the account has no main customer:
+                            <code>NO_MAIN_PERSON</code> with the account id.
+                            Otherwise it copies the five values, sets
+                            <code>isInError</code> to <code>false</code> and
+                            ends. The v1 code stays in the step as a
+                            <code>//START - REMOVE- JBITIC</code> comment block.
+                        </p>
+                        <details>
+                            <summary>Step 20</summary>
+                            <pre>
+//START - REMOVE- JBITIC - 12/29/2026
+// v1 code, kept as comments: edit data supports only // comments, not /* */
+//move "parm/input/accountId" to "CM-GetPerContDtl/accountId";
+//invokeBS 'CM-GetPerContDtl' using "CM-GetPerContDtl";
+//
+//move "CM-GetPerContDtl/results[1]/*" to "parm/output/*";
+//END- REMOVE- JBITIC - 12/29/2026
+//START- ADD- JBITIC - 12/29/2026
+// Get the main customer's contact details. Zone CM-GETPERCD2 reads the three lists from
+// HTH-SCMLkdAcc and uses only rows whose contact type is configured with the list's routing.
+// CM-GetPerContDtl (zone CM-GETPERCD) and its other callers are not changed.
+move null to "CM-GetPerCDtl2";
+move "parm/input/accountId" to "CM-GetPerCDtl2/accountId";
+invokeBS 'CM-GetPerCDtl2' using "CM-GetPerCDtl2";
+
+if ("CM-GetPerCDtl2/rowCount = 0")
+    move 'NO_MAIN_PERSON' to $msgKey;
+    move "parm/input/accountId" to $msgParm1;
+    goto 90;
+end-if;
+
+move "CM-GetPerCDtl2/results[1]/personId" to "parm/output/personId";
+move "CM-GetPerCDtl2/results[1]/personName" to "parm/output/personName";
+move "CM-GetPerCDtl2/results[1]/mobileNumber" to "parm/output/mobileNumber";
+move "CM-GetPerCDtl2/results[1]/alternateNumber" to "parm/output/alternateNumber";
+move "CM-GetPerCDtl2/results[1]/email" to "parm/output/email";
+move 'false' to "parm/output/errorInformation/isInError";
+terminate;
+//END- ADD- JBITIC - 12/29/2026</pre>
+                        </details>
+                    </div>
+                </li>
+                <li>
+                    <div>
+                        <h3>Business service <code>CM-GetPerCDtl2</code></h3>
+                        <p>
+                            Runs zone <code>CM-GETPERCD2</code> with the account
                             id as filter <code>F1</code> and maps the zone's
-                            columns to named fields by position.
+                            columns to named fields by position. It is the
+                            schema of <code>CM-GetPerContDtl</code> pointed at
+                            the new zone, without <code>primaryPhoneType</code>.
                         </p>
                         <div class="tblwrap">
                             <table class="t">
@@ -812,18 +960,6 @@ move "CM-GetPerContDtl/results[1]/*" to "parm/output/*";</pre>
                                         <td><code>results/email</code></td>
                                         <td><code>output/email</code></td>
                                     </tr>
-                                    <tr>
-                                        <td>7 <code>PRIM_PHONE_TYPE</code></td>
-                                        <td>
-                                            <code
-                                                >results/primaryPhoneType</code
-                                            >
-                                        </td>
-                                        <td>
-                                            not returned: the script's output
-                                            has no field for it
-                                        </td>
-                                    </tr>
                                 </tbody>
                             </table>
                         </div>
@@ -831,27 +967,422 @@ move "CM-GetPerContDtl/results[1]/*" to "parm/output/*";</pre>
                 </li>
                 <li>
                     <div>
-                        <h3>
-                            Zone <code>CM-GETPERCD</code>: "Get Account's Main
-                            Person's Contact Details"
-                        </h3>
+                        <h3>Zone <code>CM-GETPERCD2</code></h3>
                         <p>
-                            Handler <code>F1-DE-SINGLE</code> (single query data
-                            explorer). Filter <code>F1</code> is
-                            <code>ACCT_ID</code> and is required (<code
-                                >ASQLCOND = F1</code
-                            >). The query starts at the account's main customer,
-                            takes that person's name, and left-joins one row of
-                            <code>C1_PER_CONTDET</code> per contact type,
-                            keeping only contacts that are
-                            <b>active</b> (<code>C1AC</code>) and
-                            <b>primary</b> (<code>C1YS</code>).
-                            <code>NVL</code> chains then pick the first value
-                            found.
+                            Handler <code>F1-DE-SINGLE</code>; parameters copied
+                            from <code>CM-GETPERCD</code> with the SQL replaced
+                            and the seventh column dropped. Filter
+                            <code>F1</code> is <code>ACCT_ID</code> and is
+                            required. The query starts at the account's main
+                            customer and takes the <b>primary name</b>. Each
+                            output is one subquery over the person's
+                            <b>active</b> contacts, joined to its list in
+                            <code>HTH-SCMLkdAcc</code>; a row counts only when
+                            its contact type is defined with the list's routing
+                            method (phone for the two phone lists, email for the
+                            email list). <code>SUBSTR(MIN(…), 50)</code> keeps
+                            the contact with the lowest sequence, then a primary
+                            contact before a non-primary one, then the lower
+                            contact id.
                         </p>
-                        <details open>
+                        <details>
                             <summary>Zone SQL</summary>
                             <pre>
+SELECT
+    AP.ACCT_ID,
+    PN.PER_ID,
+    PN.ENTITY_NAME,
+    (SELECT SUBSTR(MIN(TO_CHAR(CFG.SEQ, 'FM00000000')
+                       || CASE WHEN C.CND_PRIMARY_FLG = 'C1YS' THEN '0' ELSE '1' END
+                       || RPAD(C.C1_CONTACT_ID, 40)
+                       || C.CONTACT_VALUE), 50)
+         FROM C1_PER_CONTDET C
+         JOIN (SELECT X.LST, X.SEQ, X.CTYPE, NVL(X.PRIM, 'true') AS PRIM
+                FROM F1_MST_CONFIG M,
+                     XMLTABLE('/r/personContactTypes/*[self::mainPerMobileTypes or self::mainPerAltPhoneTypes or self::mainPerEmailTypes]'
+                              PASSING XMLTYPE('&lt;r&gt;' || M.MST_CONFIG_DATA || '&lt;/r&gt;')
+                              COLUMNS LST   VARCHAR2(30) PATH 'local-name()',
+                                      SEQ   NUMBER       PATH 'sequence',
+                                      CTYPE VARCHAR2(30) PATH 'normalize-space(contactType)',
+                                      PRIM  VARCHAR2(5)  PATH 'primaryOnlySw') X,
+                    C1_COMM_RTE_TYPE T
+               WHERE TRIM(M.BUS_OBJ_CD) = 'HTH-SCMLkdAcc'
+                 AND TRIM(T.COMM_RTE_TYPE_CD) = X.CTYPE
+                 AND TRIM(T.COMM_RTE_METH_FLG) = CASE X.LST WHEN 'mainPerEmailTypes' THEN 'EMAIL' ELSE 'PHONE' END) CFG
+           ON CFG.LST = 'mainPerMobileTypes'
+          AND CFG.CTYPE = TRIM(C.COMM_RTE_TYPE_CD)
+          AND (C.CND_PRIMARY_FLG = 'C1YS' OR CFG.PRIM = 'false')
+        WHERE C.PER_ID = AP.PER_ID
+          AND C.CND_ACTINACT_FLG = 'C1AC') AS CELL_PHONE,
+    (SELECT SUBSTR(MIN(TO_CHAR(CFG.SEQ, 'FM00000000')
+                       || CASE WHEN C.CND_PRIMARY_FLG = 'C1YS' THEN '0' ELSE '1' END
+                       || RPAD(C.C1_CONTACT_ID, 40)
+                       || C.CONTACT_VALUE), 50)
+         FROM C1_PER_CONTDET C
+         JOIN (SELECT X.LST, X.SEQ, X.CTYPE, NVL(X.PRIM, 'true') AS PRIM
+                FROM F1_MST_CONFIG M,
+                     XMLTABLE('/r/personContactTypes/*[self::mainPerMobileTypes or self::mainPerAltPhoneTypes or self::mainPerEmailTypes]'
+                              PASSING XMLTYPE('&lt;r&gt;' || M.MST_CONFIG_DATA || '&lt;/r&gt;')
+                              COLUMNS LST   VARCHAR2(30) PATH 'local-name()',
+                                      SEQ   NUMBER       PATH 'sequence',
+                                      CTYPE VARCHAR2(30) PATH 'normalize-space(contactType)',
+                                      PRIM  VARCHAR2(5)  PATH 'primaryOnlySw') X,
+                    C1_COMM_RTE_TYPE T
+               WHERE TRIM(M.BUS_OBJ_CD) = 'HTH-SCMLkdAcc'
+                 AND TRIM(T.COMM_RTE_TYPE_CD) = X.CTYPE
+                 AND TRIM(T.COMM_RTE_METH_FLG) = CASE X.LST WHEN 'mainPerEmailTypes' THEN 'EMAIL' ELSE 'PHONE' END) CFG
+           ON CFG.LST = 'mainPerAltPhoneTypes'
+          AND CFG.CTYPE = TRIM(C.COMM_RTE_TYPE_CD)
+          AND (C.CND_PRIMARY_FLG = 'C1YS' OR CFG.PRIM = 'false')
+        WHERE C.PER_ID = AP.PER_ID
+          AND C.CND_ACTINACT_FLG = 'C1AC') AS ALTERNATE_PHONE,
+    (SELECT SUBSTR(MIN(TO_CHAR(CFG.SEQ, 'FM00000000')
+                       || CASE WHEN C.CND_PRIMARY_FLG = 'C1YS' THEN '0' ELSE '1' END
+                       || RPAD(C.C1_CONTACT_ID, 40)
+                       || C.CONTACT_VALUE), 50)
+         FROM C1_PER_CONTDET C
+         JOIN (SELECT X.LST, X.SEQ, X.CTYPE, NVL(X.PRIM, 'true') AS PRIM
+                FROM F1_MST_CONFIG M,
+                     XMLTABLE('/r/personContactTypes/*[self::mainPerMobileTypes or self::mainPerAltPhoneTypes or self::mainPerEmailTypes]'
+                              PASSING XMLTYPE('&lt;r&gt;' || M.MST_CONFIG_DATA || '&lt;/r&gt;')
+                              COLUMNS LST   VARCHAR2(30) PATH 'local-name()',
+                                      SEQ   NUMBER       PATH 'sequence',
+                                      CTYPE VARCHAR2(30) PATH 'normalize-space(contactType)',
+                                      PRIM  VARCHAR2(5)  PATH 'primaryOnlySw') X,
+                    C1_COMM_RTE_TYPE T
+               WHERE TRIM(M.BUS_OBJ_CD) = 'HTH-SCMLkdAcc'
+                 AND TRIM(T.COMM_RTE_TYPE_CD) = X.CTYPE
+                 AND TRIM(T.COMM_RTE_METH_FLG) = CASE X.LST WHEN 'mainPerEmailTypes' THEN 'EMAIL' ELSE 'PHONE' END) CFG
+           ON CFG.LST = 'mainPerEmailTypes'
+          AND CFG.CTYPE = TRIM(C.COMM_RTE_TYPE_CD)
+          AND (C.CND_PRIMARY_FLG = 'C1YS' OR CFG.PRIM = 'false')
+        WHERE C.PER_ID = AP.PER_ID
+          AND C.CND_ACTINACT_FLG = 'C1AC') AS EMAIL
+FROM CI_ACCT_PER AP
+JOIN CI_PER_NAME PN ON PN.PER_ID = AP.PER_ID AND PN.PRIM_NAME_SW = 'Y'
+WHERE AP.MAIN_CUST_SW = 'Y'
+  AND AP.ACCT_ID = :F1</pre>
+                        </details>
+                    </div>
+                </li>
+                <li>
+                    <div>
+                        <h3>Step 90: Return Message</h3>
+                        <p>
+                            Looks up the message key in the
+                            <code>CmLkdAccConD</code> row of
+                            <code>HTH-CustomMessages</code>, or uses the default
+                            90100 / 900 when the key is not there; expands it
+                            with <code>F1-ReturnMessage</code> and its
+                            parameters, and returns it in
+                            <code>errorInformation</code> with
+                            <code>isInError</code> <code>true</code>.
+                        </p>
+                        <details>
+                            <summary>Step 90</summary>
+                            <pre>
+//START- ADD- JBITIC - 12/29/2026
+// Return Message: the message for $msgKey from HTH-CustomMessages (row CmLkdAccConD),
+// or the default 90100/900 when the key is not configured.
+move "string(HTH-CustomMessages/scripts/scriptList[script = 'CmLkdAccConD']/messageList[messageKey = $msgKey]/messageCategory)" to $msgCat;
+move "string(HTH-CustomMessages/scripts/scriptList[script = 'CmLkdAccConD']/messageList[messageKey = $msgKey]/messageNumber)" to $msgNbr;
+if ("$msgCat = $BLANK or $msgNbr = $BLANK")
+    move "$defaultMsgCat" to $msgCat;
+    move "$defaultMsgNbr" to $msgNbr;
+end-if;
+move null to "F1-ReturnMessage";
+move "$msgCat" to "F1-ReturnMessage/input/messageCategory";
+move "$msgNbr" to "F1-ReturnMessage/input/messageNumber";
+move '0' to "F1-ReturnMessage/input/messageParmCollCount";
+if ("$msgParm1 != $BLANK")
+    move '1' to "F1-ReturnMessage/input/messageParmCollCount";
+    move "$msgParm1" to "F1-ReturnMessage/input/messageParms/messageParm1";
+    move 'MSG' to "F1-ReturnMessage/input/messageParmTypes/messageParmType1";
+end-if;
+if ("$msgParm2 != $BLANK")
+    move '2' to "F1-ReturnMessage/input/messageParmCollCount";
+    move "$msgParm2" to "F1-ReturnMessage/input/messageParms/messageParm2";
+    move 'MSG' to "F1-ReturnMessage/input/messageParmTypes/messageParmType2";
+end-if;
+invokeBS 'F1-ReturnMessage' using "F1-ReturnMessage";
+move 'true' to "parm/output/errorInformation/isInError";
+move "F1-ReturnMessage/output/expandedMessage" to "parm/output/errorInformation/errorMessage";
+terminate;
+//END- ADD- JBITIC - 12/29/2026</pre>
+                        </details>
+                    </div>
+                </li>
+            </ol>
+
+            <h2><small>04</small>How each contact value is chosen</h2>
+            <p class="sub">
+                Each output takes the first row of its list for which the main
+                customer has an active contact of that type. With
+                <code>primaryOnlySw</code> <code>true</code> the contact must
+                also be marked primary; with <code>false</code> a non-primary
+                contact counts, after any primary one of the same type. The rows
+                below are the ones on TEST; adding, removing or reordering a row
+                in <code>HTH-SCMLkdAcc</code> changes the answer without a code
+                change.
+            </p>
+            <div class="three">
+                <div class="panel">
+                    <h3>
+                        <code>mobileNumber</code> ·
+                        <code>mainPerMobileTypes</code>
+                    </h3>
+                    <ol class="prec">
+                        <li>
+                            <code>10 CELLPHONE</code> Cell Phone<span
+                                class="tag t-on"
+                                >primary only</span
+                            >
+                        </li>
+                    </ol>
+                </div>
+                <div class="panel">
+                    <h3>
+                        <code>alternateNumber</code> ·
+                        <code>mainPerAltPhoneTypes</code>
+                    </h3>
+                    <ol class="prec">
+                        <li>
+                            <code>10 HOMEPHONE</code> Home Phone<span
+                                class="tag t-on"
+                                >primary only</span
+                            >
+                        </li>
+                        <li>
+                            <code>20 WORKPHONE</code> Business/Work Phone<span
+                                class="tag t-on"
+                                >primary only</span
+                            >
+                        </li>
+                    </ol>
+                </div>
+                <div class="panel">
+                    <h3><code>email</code> · <code>mainPerEmailTypes</code></h3>
+                    <ol class="prec">
+                        <li>
+                            <code>10 PRIMARYEMAIL</code> Primary Email<span
+                                class="tag t-on"
+                                >primary only</span
+                            >
+                        </li>
+                    </ol>
+                </div>
+            </div>
+            <p class="sub" style="margin-top: 1rem">
+                So on TEST: mobile is the primary cell phone; alternate is the
+                primary home phone, or the primary work phone when there is no
+                home phone; email is the primary email. A person with no
+                matching contact gets a blank value, not an error. Each list row
+                has a
+                <code>sequence</code> (its key), a
+                <code>contactType</code> chosen from the contact types with the
+                list's routing method, and <code>primaryOnlySw</code>.
+            </p>
+
+            <h2><small>05</small>Messages</h2>
+            <p class="sub">
+                All four messages exist in CCS. The keys are named in the
+                <code>CmLkdAccConD</code> row of
+                <code>HTH-CustomMessages</code>, so a message can be changed
+                there without changing the script.
+            </p>
+            <div class="tblwrap">
+                <table class="t">
+                    <thead>
+                        <tr>
+                            <th>Key</th>
+                            <th>Message</th>
+                            <th>Text</th>
+                            <th>Step</th>
+                            <th>When</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code>ACCOUNT_ID_MISSING</code></td>
+                            <td class="num">3 / 21301</td>
+                            <td>Account ID is missing.</td>
+                            <td class="num">10</td>
+                            <td><code>accountId</code> blank or absent</td>
+                        </tr>
+                        <tr>
+                            <td><code>CONFIG_VALUE_MISSING</code></td>
+                            <td class="num">90100 / 908</td>
+                            <td>%1 is not set in master configuration %2.</td>
+                            <td class="num">10</td>
+                            <td>
+                                <code>HTH-SCMLkdAcc</code> missing, or a list
+                                with no contact type; %1 names it
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><code>NO_MAIN_PERSON</code></td>
+                            <td class="num">90100 / 1007</td>
+                            <td>No Main Person %1.</td>
+                            <td class="num">20</td>
+                            <td>
+                                no main customer for the account, or an unknown
+                                account id; %1 is the account id
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>(default)</td>
+                            <td class="num">90100 / 900</td>
+                            <td>the category's general message</td>
+                            <td class="num">90</td>
+                            <td>
+                                a key with no entry in
+                                <code>HTH-CustomMessages</code>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h2><small>06</small>Behaviour notes</h2>
+            <div class="notes">
+                <div class="note key">
+                    <h3>The primary name only</h3>
+                    <p>
+                        <code>CI_PER_NAME</code> is joined with
+                        <code>PRIM_NAME_SW = 'Y'</code>, so a main customer with
+                        an alias name gives one row and
+                        <code>personName</code> is always the primary name.
+                        Before v2 the alias could be returned; on TEST that
+                        applied to 68 accounts.
+                    </p>
+                </div>
+                <div class="note">
+                    <h3>Contact types are checked against their routing</h3>
+                    <p>
+                        A list row whose contact type is not defined in
+                        <code>C1_COMM_RTE_TYPE</code> with the list's routing
+                        method (an email type in a phone list, say) matches
+                        nothing. The list's contact type field offers only the
+                        types of the right routing, so such a row can come only
+                        from data loaded around the screen.
+                    </p>
+                </div>
+                <div class="note">
+                    <h3>One value per output, always</h3>
+                    <p>
+                        Each output is a single aggregate, so a person with two
+                        active primary contacts of the same type still gives one
+                        row; the lower contact id wins. Phone numbers and emails
+                        are returned as stored.
+                    </p>
+                </div>
+                <div class="note">
+                    <h3>Zone SQL limits</h3>
+                    <p>
+                        The zone SQL is checked when the zone runs: it must
+                        parse with the framework's SQL grammar (no
+                        <code>KEEP</code>) and call only the functions in
+                        managed content <code>F1-SQLFunctionWhiteList</code> (no
+                        <code>LPAD</code>). That is why the first contact is
+                        kept with
+                        <code
+                            >SUBSTR(MIN(TO_CHAR(sequence, 'FM00000000') || …),
+                            50)</code
+                        >.
+                    </p>
+                </div>
+                <div class="note">
+                    <h3>
+                        <code>CM-GETPERCD</code> stays for its other callers
+                    </h3>
+                    <p>
+                        <code>CM-GETPERCD</code>, <code>CM-GetPerContDtl</code>
+                        and their 13 other callers are unchanged; only
+                        <code>CmLkdAccConD</code> uses the new zone and business
+                        service. <code>primaryPhoneType</code>, which no caller
+                        of this operation read, is no longer computed here.
+                    </p>
+                </div>
+            </div>
+
+            <h2><small>07</small>Before v2, and the rollback</h2>
+            <p class="sub">
+                v1 had one step that called <code>CM-GetPerContDtl</code>, whose
+                zone <code>CM-GETPERCD</code> named fifteen contact types in its
+                SQL and joined <code>C1_PER_CONTDET</code> once per type. The
+                <a
+                    href="/docs/cm-myaccounts-acct-contact-details/bundle/files/CmLkdAccConD-rollback.bundle.xml"
+                    download
+                    >rollback bundle</a
+                >
+                puts that script back, with the v1 schema and the configuration
+                as it was; the
+                <a href="/docs/cm-myaccounts-acct-contact-details/bundle"
+                    >bundle page</a
+                >
+                lists its entities and steps.
+            </p>
+            <div class="two">
+                <div class="tblwrap">
+                    <table class="t">
+                        <thead>
+                            <tr>
+                                <th>v1 output</th>
+                                <th>Contact types tried, in order</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><code>mobileNumber</code></td>
+                                <td>
+                                    <code>IPUPRIMPHONE</code>,
+                                    <code>WTGCELLPHONE</code>,
+                                    <code>PRIMARYPHONE</code>,
+                                    <code>PORTALPHONE</code>,
+                                    <code>CELLPHONE</code>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><code>alternateNumber</code></td>
+                                <td>
+                                    <code>WTGHOMEPHONE</code>,
+                                    <code>HOMEPHONE</code>,
+                                    <code>WTGWORKPHONE</code>,
+                                    <code>WORKPHONE</code>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><code>email</code></td>
+                                <td>
+                                    <code>IPUPRIMEMAIL</code>,
+                                    <code>WTGPRIMEMAIL</code>,
+                                    <code>PRIMARYEMAIL</code>,
+                                    <code>WTGSECEMAIL</code>,
+                                    <code>PERSONAL EMAIL</code>,
+                                    <code>WORK EMAIL</code>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="sub" style="margin: 0">
+                    Only <code>CELLPHONE</code>, <code>HOMEPHONE</code>,
+                    <code>WORKPHONE</code> and <code>PRIMARYEMAIL</code> exist
+                    on TEST, so on TEST v1 and v2 return the same values, except
+                    for accounts whose main customer has an alias name. Over all
+                    41,613 TEST accounts with a main customer, the v2 SQL and
+                    the v1 SQL with the primary-name join give the same rows in
+                    both directions.
+                </p>
+            </div>
+            <details>
+                <summary>v1 step 1 and zone SQL of CM-GETPERCD</summary>
+                <pre>
+move "parm/input/accountId" to "CM-GetPerContDtl/accountId";
+invokeBS 'CM-GetPerContDtl' using "CM-GetPerContDtl";
+
+move "CM-GetPerContDtl/results[1]/*" to "parm/output/*";</pre>
+                <pre>
 SELECT
     AP.ACCT_ID,
     PN.PER_ID,
@@ -899,181 +1430,29 @@ LEFT JOIN C1_PER_CONTDET IPP   ON IPP.PER_ID = PN.PER_ID   AND IPP.COMM_RTE_TYPE
 LEFT JOIN C1_PER_CONTDET IPE   ON IPE.PER_ID = PN.PER_ID   AND IPE.COMM_RTE_TYPE_CD = 'IPUPRIMEMAIL' AND IPE.CND_PRIMARY_FLG = 'C1YS'   AND IPE.CND_ACTINACT_FLG = 'C1AC'
 WHERE AP.MAIN_CUST_SW = 'Y'
   AND AP.ACCT_ID = :F1</pre>
-                        </details>
-                    </div>
-                </li>
-            </ol>
-
-            <h2><small>04</small>How each contact value is chosen</h2>
-            <p class="sub">
-                Each output takes the first contact type in its list for which
-                the main customer has an active, primary contact. Only four of
-                the fifteen types are defined on TEST, so on TEST a value can
-                only come from those four; the others are kept for other sources
-                (WTG, IPU, portal) and match nothing until those types exist.
-            </p>
-            <div class="three">
-                <div class="panel">
-                    <h3><code>mobileNumber</code></h3>
-                    <ol class="prec">
-                        <li>
-                            <code>IPUPRIMPHONE</code
-                            ><span class="tag t-off">not on TEST</span>
-                        </li>
-                        <li>
-                            <code>WTGCELLPHONE</code
-                            ><span class="tag t-off">not on TEST</span>
-                        </li>
-                        <li>
-                            <code>PRIMARYPHONE</code
-                            ><span class="tag t-off">not on TEST</span>
-                        </li>
-                        <li>
-                            <code>PORTALPHONE</code
-                            ><span class="tag t-off">not on TEST</span>
-                        </li>
-                        <li>
-                            <code>CELLPHONE</code> Cell Phone<span
-                                class="tag t-on"
-                                >on TEST</span
-                            >
-                        </li>
-                    </ol>
-                </div>
-                <div class="panel">
-                    <h3><code>alternateNumber</code></h3>
-                    <ol class="prec">
-                        <li>
-                            <code>WTGHOMEPHONE</code
-                            ><span class="tag t-off">not on TEST</span>
-                        </li>
-                        <li>
-                            <code>HOMEPHONE</code> Home Phone<span
-                                class="tag t-on"
-                                >on TEST</span
-                            >
-                        </li>
-                        <li>
-                            <code>WTGWORKPHONE</code
-                            ><span class="tag t-off">not on TEST</span>
-                        </li>
-                        <li>
-                            <code>WORKPHONE</code> Business/Work Phone<span
-                                class="tag t-on"
-                                >on TEST</span
-                            >
-                        </li>
-                    </ol>
-                </div>
-                <div class="panel">
-                    <h3><code>email</code></h3>
-                    <ol class="prec">
-                        <li>
-                            <code>IPUPRIMEMAIL</code
-                            ><span class="tag t-off">not on TEST</span>
-                        </li>
-                        <li>
-                            <code>WTGPRIMEMAIL</code
-                            ><span class="tag t-off">not on TEST</span>
-                        </li>
-                        <li>
-                            <code>PRIMARYEMAIL</code> Primary Email<span
-                                class="tag t-on"
-                                >on TEST</span
-                            >
-                        </li>
-                        <li>
-                            <code>WTGSECEMAIL</code
-                            ><span class="tag t-off">not on TEST</span>
-                        </li>
-                        <li>
-                            <code>PERSONAL EMAIL</code
-                            ><span class="tag t-off">not on TEST</span>
-                        </li>
-                        <li>
-                            <code>WORK EMAIL</code
-                            ><span class="tag t-off">not on TEST</span>
-                        </li>
-                    </ol>
-                </div>
-            </div>
-            <p class="sub" style="margin-top: 1rem">
-                So on TEST: mobile is the primary cell phone; alternate is the
-                primary home phone, or the primary work phone when there is no
-                home phone; email is the primary email. A person with no active
-                primary contact of those types gets a blank value, not an error.
-            </p>
-
-            <h2><small>05</small>Behaviour notes</h2>
-            <div class="notes">
-                <div class="note bad">
-                    <h3>A second name can change the answer</h3>
-                    <p>
-                        <code>CI_PER_NAME</code> is joined without
-                        <code>PRIM_NAME_SW = 'Y'</code>, so a main customer with
-                        an alias name produces two rows. The script keeps
-                        <code>results[1]</code>, and the order of the rows is
-                        not fixed, so <code>personName</code> can be the alias.
-                        On TEST this affects 68 accounts.
-                    </p>
-                    <p>
-                        Correction: add
-                        <code>AND PN.PRIM_NAME_SW = 'Y'</code> to the join.
-                    </p>
-                    <pre>
-JOIN CI_PER_NAME PN ON PN.PER_ID = AP.PER_ID AND PN.PRIM_NAME_SW = 'Y'</pre>
-                </div>
-                <div class="note key">
-                    <h3>No main customer, no output</h3>
-                    <p>
-                        The query starts from <code>CI_ACCT_PER</code> with
-                        <code>MAIN_CUST_SW = 'Y'</code>. An unknown account id,
-                        or an account without a main customer, returns no row,
-                        so the script copies nothing into the output and the
-                        contact fields come back empty. The script raises no
-                        message of its own, which is why it has no entry in
-                        <code>HTH-CustomMessages</code>.
-                    </p>
-                </div>
-                <div class="note">
-                    <h3>Only primary, active contacts count</h3>
-                    <p>
-                        A contact that is active but not marked primary is
-                        ignored even when it is the person's only phone or
-                        email. If a person had two active primary contacts of
-                        the same type, that join would add a row; TEST has no
-                        such person, so these joins add no rows there.
-                    </p>
-                </div>
-                <div class="note">
-                    <h3><code>primaryPhoneType</code> stays inside CCS</h3>
-                    <p>
-                        The zone works out which phone type was used
-                        (<code>PRIM_PHONE_TYPE</code>) and the business service
-                        returns it, but the script's output has no such field,
-                        so the portal never receives it. Its
-                        <code>NVL</code> order also differs from the
-                        <code>mobileNumber</code> order (it checks
-                        <code>IPUPRIMPHONE</code> last), so it would not always
-                        name the type of the number returned.
-                    </p>
-                </div>
-            </div>
+            </details>
 
             <h2><small>Method</small>How this was pulled</h2>
             <ul class="m">
                 <li>
                     Read-only SELECTs against the Carmel TEST tenant on
-                    2026-12-29 through the ORDS REST-Enabled SQL endpoint:
+                    2026-12-29 and 30 through the ORDS REST-Enabled SQL
+                    endpoint:
                     <code>F1_IWS_SVC</code>, <code>F1_IWS_SVC_OPER</code>,
                     <code>CI_SCR</code>, <code>CI_SCR_STEP</code>,
                     <code>CI_SCR_DA</code>, <code>F1_SCHEMA</code>,
                     <code>F1_BUS_SVC</code>, <code>CI_ZONE</code>,
-                    <code>CI_ZONE_PRM</code>, <code>C1_COMM_RTE_TYPE</code>.
+                    <code>CI_ZONE_PRM</code>, <code>C1_COMM_RTE_TYPE</code>,
+                    <code>F1_MST_CONFIG</code>, <code>F1_MANAG_CONTENT</code>.
                 </li>
                 <li>
-                    Counts (68 accounts with a second name; no duplicate primary
-                    contacts) are TEST counts and can differ in production.
+                    Script steps, business service schema, zone SQL and list
+                    rows are those of the v2 bundle as imported on TEST.
+                </li>
+                <li>
+                    Counts (68 accounts with a second name; 41,613 accounts with
+                    a main customer) are TEST counts and can differ in
+                    production.
                 </li>
                 <li>
                     Request and response values on this page are samples; the
