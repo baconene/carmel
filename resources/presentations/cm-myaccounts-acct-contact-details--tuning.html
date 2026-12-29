@@ -1,0 +1,1834 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta
+            name="viewport"
+            content="width=device-width, initial-scale=1, viewport-fit=cover"
+        />
+        <meta name="claude:viewport-fit-sides" content="cover" />
+        <meta name="robots" content="noindex, nofollow" />
+        <title>acctContactDetails configuration and tuning</title>
+        <meta
+            name="description"
+            content="What in acctContactDetails (CmLkdAccConD, CM-GetPerContDtl, zone CM-GETPERCD) can move into the HTH master configurations, the query and code review with TEST measurements, and the change with its tests and rollback."
+        />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+            href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
+            rel="stylesheet"
+        />
+        <style>
+            /* VOICE work: a design review for the Carmel CCS team: what to configure, what to tune, and the evidence
+   IDEA a switchboard: each output (mobile, alternate, email) is a line patched to the first contact type that answers, in an order the master configuration sets
+   PICTURE the playground: a sample customer's contacts on the left, the configured order in the middle, the three answers on the right, today's answer beside the configured one
+   COLOUR white ground, near-black ink, teal for the configured path, amber for hard-coded values, red for wrong answers
+   TYPE IBM Plex Sans + IBM Plex Mono
+   LAYOUT finding title and figures; the playground full width; then candidates, query review, shared service, code tabs, plan */
+            :root {
+                --bg: #fff;
+                --ink: #16181b;
+                --soft: #5b6168;
+                --rule: #dfe2e6;
+                --tint: #f4f6f8;
+                --cm: #0b6e69;
+                --cm-tint: #dcefed;
+                --key: #9a5b00;
+                --key-tint: #fbecd2;
+                --bad: #b3261e;
+                --bad-tint: #fbe4e2;
+                --sans:
+                    'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI',
+                    sans-serif;
+                --mono:
+                    'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
+            }
+            @media (prefers-color-scheme: dark) {
+                :root:not([data-theme='light']) {
+                    --bg: #121416;
+                    --ink: #e8eaed;
+                    --soft: #9aa1a9;
+                    --rule: #2c3035;
+                    --tint: #1a1d20;
+                    --cm: #5cc2b9;
+                    --cm-tint: #13302e;
+                    --key: #e0a24a;
+                    --key-tint: #33260f;
+                    --bad: #f08b83;
+                    --bad-tint: #3a1a18;
+                }
+            }
+            :root[data-theme='dark'] {
+                --bg: #121416;
+                --ink: #e8eaed;
+                --soft: #9aa1a9;
+                --rule: #2c3035;
+                --tint: #1a1d20;
+                --cm: #5cc2b9;
+                --cm-tint: #13302e;
+                --key: #e0a24a;
+                --key-tint: #33260f;
+                --bad: #f08b83;
+                --bad-tint: #3a1a18;
+            }
+            * {
+                box-sizing: border-box;
+            }
+            html,
+            body {
+                background: var(--bg);
+                color: var(--ink);
+            }
+            body {
+                margin: 0;
+                font: 16px/1.55 var(--sans);
+            }
+            .wrap {
+                max-width: 1240px;
+                margin: 0 auto;
+                padding-block: 2.5rem 4rem;
+                padding-left: max(5vw, 16px, env(safe-area-inset-left, 0px));
+                padding-right: max(5vw, 16px, env(safe-area-inset-right, 0px));
+            }
+            code,
+            .mono {
+                font-family: var(--mono);
+                font-size: 0.9em;
+            }
+            code {
+                background: var(--tint);
+                padding: 0.05em 0.3em;
+                border-radius: 3px;
+                overflow-wrap: anywhere;
+            }
+            a {
+                color: var(--cm);
+            }
+            .eyebrow {
+                font: 500 13px/1.3 var(--mono);
+                color: var(--soft);
+                margin: 0 0 0.6rem;
+            }
+            .crumbs {
+                font-size: 14px;
+                margin: 0 0 0.8rem;
+            }
+            .crumbs a {
+                text-decoration: none;
+            }
+            h1 {
+                font-size: clamp(32px, 4.4vw, 46px);
+                line-height: 1.05;
+                letter-spacing: -0.02em;
+                margin: 0 0 1rem;
+                font-weight: 700;
+                max-width: 22ch;
+            }
+            h2 {
+                font-size: 26px;
+                line-height: 1.15;
+                letter-spacing: -0.01em;
+                margin: 3rem 0 0.4rem;
+            }
+            h2 small {
+                display: block;
+                font: 500 13px var(--mono);
+                color: var(--soft);
+                letter-spacing: 0;
+                margin-bottom: 0.3rem;
+            }
+            h3 {
+                font-size: 16px;
+                margin: 0 0 0.4rem;
+                line-height: 1.3;
+            }
+            p {
+                margin: 0 0 0.8rem;
+            }
+            .lede {
+                font-size: 17px;
+                max-width: 70ch;
+            }
+            .sub {
+                color: var(--soft);
+                max-width: 74ch;
+                margin-bottom: 1.1rem;
+            }
+            .figs {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(11em, 1fr));
+                gap: 1rem;
+                margin-top: 1.4rem;
+            }
+            .fig {
+                border-top: 2px solid var(--ink);
+                padding-top: 0.5rem;
+                min-width: 0;
+            }
+            .fig b {
+                display: block;
+                font-size: 28px;
+                line-height: 1.1;
+                white-space: nowrap;
+            }
+            .fig span {
+                font-size: 13px;
+                color: var(--soft);
+            }
+            .fig.key {
+                border-color: var(--key);
+            }
+            .fig.key b {
+                color: var(--key);
+            }
+            .fig.ok {
+                border-color: var(--cm);
+            }
+            .fig.ok b {
+                color: var(--cm);
+            }
+            .fig.bad {
+                border-color: var(--bad);
+            }
+            .fig.bad b {
+                color: var(--bad);
+            }
+            .panel {
+                border: 1px solid var(--rule);
+                border-radius: 6px;
+                padding: 1rem 1.1rem;
+                background: var(--bg);
+                min-width: 0;
+            }
+            button {
+                font: 500 13px var(--sans);
+                color: var(--ink);
+                background: var(--bg);
+                border: 1px solid var(--rule);
+                border-radius: 4px;
+                padding: 0.3rem 0.6rem;
+                cursor: pointer;
+            }
+            button:hover {
+                border-color: var(--cm);
+            }
+            button:focus-visible {
+                outline: 2px solid var(--cm);
+                outline-offset: 2px;
+            }
+            button[aria-pressed='true'] {
+                background: var(--cm);
+                border-color: var(--cm);
+                color: var(--bg);
+            }
+            .btns {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 0.4rem;
+                align-items: center;
+            }
+            .btns .lbl {
+                font-size: 13px;
+                color: var(--soft);
+                margin-right: 0.2rem;
+            }
+            /* playground */
+            .play {
+                border: 1px solid var(--rule);
+                border-radius: 8px;
+                padding: 1.1rem;
+                margin-top: 1rem;
+                background: var(--tint);
+            }
+            .play-top {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 0.8rem 1.6rem;
+                margin-bottom: 1rem;
+            }
+            .pg {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) minmax(
+                        0,
+                        1fr
+                    );
+                gap: 1rem;
+            }
+            .pg > .panel {
+                background: var(--bg);
+            }
+            .ct {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) auto;
+                gap: 0.3rem 0.5rem;
+                align-items: center;
+                font-size: 13.5px;
+            }
+            .ct code {
+                background: none;
+                padding: 0;
+            }
+            .ct .v {
+                grid-column: 1/-1;
+                font: 12px var(--mono);
+                color: var(--soft);
+                margin: -0.25rem 0 0.2rem;
+            }
+            .st {
+                min-width: 6.6em;
+                text-align: center;
+            }
+            .st[data-s='prim'] {
+                background: var(--cm-tint);
+                border-color: var(--cm);
+                color: var(--cm);
+            }
+            .st[data-s='sec'] {
+                background: var(--key-tint);
+                border-color: var(--key);
+                color: var(--key);
+            }
+            .st[data-s='none'] {
+                color: var(--soft);
+            }
+            .cols {
+                display: grid;
+                gap: 0.9rem;
+            }
+            .ord h3 {
+                display: flex;
+                justify-content: space-between;
+                gap: 0.5rem;
+                align-items: baseline;
+            }
+            .ord h3 small {
+                font: 500 12px var(--mono);
+                color: var(--soft);
+            }
+            .ord ol {
+                list-style: none;
+                margin: 0;
+                padding: 0;
+                display: grid;
+                gap: 0.25rem;
+            }
+            .ord li {
+                display: grid;
+                grid-template-columns: 1.4rem minmax(0, 1fr) auto auto auto;
+                gap: 0.3rem;
+                align-items: center;
+                font-size: 13px;
+                padding: 0.15rem 0.3rem;
+                border-radius: 4px;
+            }
+            .ord li .n {
+                font: 600 12px var(--mono);
+                color: var(--cm);
+            }
+            .ord li.off {
+                opacity: 0.45;
+            }
+            .ord li.off .n {
+                color: var(--soft);
+            }
+            .ord li.hit {
+                background: var(--cm-tint);
+            }
+            .ord li code {
+                background: none;
+                padding: 0;
+                overflow-wrap: anywhere;
+            }
+            .ord li button {
+                padding: 0.05rem 0.4rem;
+                font-size: 12px;
+                line-height: 1.3;
+            }
+            .ans {
+                display: grid;
+                gap: 0.7rem;
+            }
+            .an {
+                border: 1px solid var(--rule);
+                border-radius: 6px;
+                padding: 0.6rem 0.7rem;
+            }
+            .an .f {
+                font: 500 12px var(--mono);
+                color: var(--soft);
+            }
+            .an .row {
+                display: grid;
+                grid-template-columns: 4.8em minmax(0, 1fr);
+                gap: 0.4rem;
+                font-size: 13.5px;
+                margin-top: 0.25rem;
+            }
+            .an .row span:first-child {
+                color: var(--soft);
+                font-size: 12.5px;
+            }
+            .an .val {
+                font-family: var(--mono);
+                font-size: 12.5px;
+                overflow-wrap: break-word;
+                word-break: break-word;
+                min-width: 0;
+            }
+            .an .src {
+                display: block;
+                font: 11.5px var(--mono);
+                color: var(--soft);
+            }
+            .an.diff {
+                border-color: var(--cm);
+                box-shadow: inset 3px 0 0 var(--cm);
+            }
+            .blank {
+                color: var(--soft);
+                font-style: italic;
+                font-family: var(--sans);
+            }
+            .xml {
+                margin-top: 1rem;
+            }
+            .switch {
+                display: flex;
+                gap: 0.5rem;
+                align-items: center;
+                font-size: 13.5px;
+            }
+            /* coverage bars */
+            .cov {
+                display: grid;
+                grid-template-columns: 8em minmax(0, 1fr) 5.4em;
+                gap: 0.45rem 0.7rem;
+                align-items: center;
+                font-size: 14px;
+                margin-top: 0.6rem;
+            }
+            .cov .t {
+                height: 14px;
+                background: var(--tint);
+                border-radius: 0 4px 4px 0;
+                position: relative;
+            }
+            .cov .b {
+                height: 14px;
+                background: var(--cm);
+                border-radius: 0 4px 4px 0;
+                min-width: 2px;
+            }
+            .cov .b.today {
+                background: var(--key);
+            }
+            .cov .n {
+                font-family: var(--mono);
+                text-align: right;
+                white-space: nowrap;
+                font-variant-numeric: tabular-nums;
+            }
+            .cov .h {
+                font-size: 13px;
+                color: var(--soft);
+            }
+            .covnote {
+                font-size: 13px;
+                color: var(--soft);
+                margin-top: 0.6rem;
+            }
+            /* tables and code */
+            .tblwrap {
+                overflow-x: auto;
+                margin-top: 0.4rem;
+            }
+            table.t {
+                border-collapse: collapse;
+                width: 100%;
+                font-size: 14px;
+            }
+            table.t th {
+                text-align: left;
+                font-weight: 600;
+                font-size: 13px;
+                color: var(--soft);
+                border-bottom: 1px solid var(--ink);
+                padding: 0.4rem 0.8rem 0.4rem 0;
+            }
+            table.t td {
+                border-bottom: 1px solid var(--rule);
+                padding: 0.45rem 0.8rem 0.45rem 0;
+                vertical-align: top;
+            }
+            td.num {
+                text-align: right;
+                font-family: var(--mono);
+                white-space: nowrap;
+                font-variant-numeric: tabular-nums;
+            }
+            .tag {
+                font: 500 11.5px var(--mono);
+                padding: 0.1em 0.45em;
+                border-radius: 3px;
+                white-space: nowrap;
+            }
+            .t-high {
+                background: var(--bad-tint);
+                color: var(--bad);
+            }
+            .t-med {
+                background: var(--key-tint);
+                color: var(--key);
+            }
+            .t-low {
+                background: var(--tint);
+                color: var(--soft);
+            }
+            .t-ok {
+                background: var(--cm-tint);
+                color: var(--cm);
+            }
+            pre {
+                margin: 0.3rem 0 0;
+                padding: 0.8rem;
+                background: var(--tint);
+                border-radius: 4px;
+                overflow-x: auto;
+                font: 13px/1.5 var(--mono);
+            }
+            .tabs {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 0.4rem;
+                margin: 0.6rem 0 0.2rem;
+            }
+            .tabs [role='tab'][aria-selected='true'] {
+                background: var(--ink);
+                color: var(--bg);
+                border-color: var(--ink);
+            }
+            .ba {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 1rem;
+            }
+            .ba > * {
+                min-width: 0;
+            }
+            .ba .label {
+                font: 500 12px var(--mono);
+                color: var(--soft);
+                margin: 0.4rem 0 0;
+            }
+            .finds {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 1rem;
+            }
+            .finds > * {
+                min-width: 0;
+            }
+            .find {
+                border: 1px solid var(--rule);
+                border-left: 3px solid var(--rule);
+                border-radius: 6px;
+                padding: 0.9rem 1rem;
+            }
+            .find.bad {
+                border-left-color: var(--bad);
+            }
+            .find.key {
+                border-left-color: var(--key);
+            }
+            .find.ok {
+                border-left-color: var(--cm);
+            }
+            .find p:last-child {
+                margin-bottom: 0;
+            }
+            .steps {
+                counter-reset: s;
+                list-style: none;
+                padding: 0;
+                margin: 0.6rem 0 0;
+                display: grid;
+                gap: 0.7rem;
+            }
+            .steps > li {
+                counter-increment: s;
+                display: grid;
+                grid-template-columns: 2rem minmax(0, 1fr);
+                gap: 0.5rem;
+            }
+            .steps > li::before {
+                content: counter(s);
+                font: 600 13px var(--mono);
+                color: var(--bg);
+                background: var(--cm);
+                border-radius: 50%;
+                width: 1.6rem;
+                height: 1.6rem;
+                display: grid;
+                place-items: center;
+            }
+            ul.m {
+                margin: 0.3rem 0 0;
+                padding-left: 1.2rem;
+            }
+            ul.m li {
+                margin-bottom: 0.3rem;
+            }
+            @media (max-width: 1000px) {
+                .pg {
+                    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+                }
+                .pg > .ansp {
+                    grid-column: 1/-1;
+                    order: -1;
+                }
+                .ans {
+                    grid-template-columns: repeat(auto-fit, minmax(13em, 1fr));
+                }
+            }
+            @media (max-width: 680px) {
+                .pg,
+                .ba,
+                .finds {
+                    grid-template-columns: minmax(0, 1fr);
+                }
+                .cov {
+                    grid-template-columns: 6.4em minmax(0, 1fr) 5em;
+                }
+            }
+            @media print {
+                .play button {
+                    display: none;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <div class="wrap">
+            <p class="eyebrow">
+                CM-MyAccounts · AccountContactDetails · CmLkdAccConD · Carmel
+                TEST
+            </p>
+            <nav class="crumbs">
+                <a href="/docs/cm-myaccounts-acct-contact-details"
+                    >← acctContactDetails IWS</a
+                >
+            </nav>
+            <h1>
+                Move the contact type order into HTH-SCMLkdAcc; the query needs
+                a fix, not speed
+            </h1>
+            <p class="lede">
+                The 15 contact types that decide <code>mobileNumber</code>,
+                <code>alternateNumber</code> and <code>email</code> are written
+                into the zone SQL, and the script has no messages. Both can come
+                from the HTH master configurations. On TEST the query is already
+                fast: every version measured runs in the time of an empty call.
+                What it needs is a one-line correction for customers with a
+                second name, and a single-read form that takes its order from
+                configuration.
+            </p>
+            <div class="figs">
+                <div class="fig key">
+                    <b>15</b
+                    ><span
+                        >contact types written into the SQL; 4 exist on
+                        TEST</span
+                    >
+                </div>
+                <div class="fig">
+                    <b>14 scripts</b
+                    ><span
+                        >call the same business service CM-GetPerContDtl</span
+                    >
+                </div>
+                <div class="fig ok">
+                    <b>0 rows differ</b
+                    ><span
+                        >configurable SQL with today's order vs today, 41,613
+                        accounts</span
+                    >
+                </div>
+                <div class="fig bad">
+                    <b>68</b
+                    ><span>accounts that can return an alias name today</span>
+                </div>
+            </div>
+
+            <h2><small>01 · Try it</small>Which contact each output returns</h2>
+            <p class="sub">
+                Pick a sample customer or set each contact to primary, other
+                (active, not primary) or none. Reorder or switch off contact
+                types for each output. The Answer panel compares today's answer,
+                from the hard-coded order, with the answer under your
+                configuration.
+            </p>
+            <div class="play" id="play">
+                <div class="play-top">
+                    <div class="btns" id="personBtns">
+                        <span class="lbl">Customer</span>
+                    </div>
+                    <div class="btns" id="cfgBtns">
+                        <span class="lbl">Configuration</span>
+                    </div>
+                    <label class="switch"
+                        ><input type="checkbox" id="primOnly" checked /> Only
+                        primary contacts count</label
+                    >
+                </div>
+                <div class="pg">
+                    <div class="panel">
+                        <h3>Sample customer's contacts</h3>
+                        <div class="ct" id="contacts"></div>
+                    </div>
+                    <div class="panel cols" id="orders"></div>
+                    <div class="panel ansp">
+                        <h3>Answer</h3>
+                        <div class="ans" id="answers"></div>
+                    </div>
+                </div>
+                <div class="panel xml">
+                    <h3>HTH-SCMLkdAcc for this configuration</h3>
+                    <pre id="xmlOut"></pre>
+                </div>
+            </div>
+
+            <h2>
+                <small>02 · Measured on TEST</small>How many accounts get a
+                value
+            </h2>
+            <p class="sub">
+                Each preset run over every account with a main customer on TEST
+                (41,613 accounts, primary names only). Only the three presets
+                were measured; other configurations are not.
+            </p>
+            <div class="panel">
+                <div class="btns" id="covBtns"></div>
+                <div class="cov" id="cov"></div>
+                <p class="covnote" id="covNote"></p>
+            </div>
+
+            <h2>
+                <small>03 · Configuration candidates</small>What moves into the
+                HTH master configurations
+            </h2>
+            <p class="sub">
+                New fields go into the existing
+                <code>personContactTypes</code> group of
+                <code>HTH-SCMLkdAcc</code>, beside
+                <code>secPerPhoneNumber</code> and <code>secPerEmail</code> that
+                Cm-SecPerson already reads. A blank field keeps today's order,
+                so the change is safe to import before anyone sets a value.
+            </p>
+            <div class="tblwrap">
+                <table class="t">
+                    <thead>
+                        <tr>
+                            <th>Hard-coded today</th>
+                            <th>Where</th>
+                            <th>Master configuration field</th>
+                            <th>Default (today)</th>
+                            <th>Weight</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>
+                                Contact type order for <code>mobileNumber</code>
+                            </td>
+                            <td>zone SQL, 5 joins + NVL chain</td>
+                            <td>
+                                <code
+                                    >HTH-SCMLkdAcc/personContactTypes/mainPerMobileTypes</code
+                                >
+                            </td>
+                            <td>
+                                <code
+                                    >IPUPRIMPHONE,WTGCELLPHONE,PRIMARYPHONE,PORTALPHONE,CELLPHONE</code
+                                >
+                            </td>
+                            <td><span class="tag t-high">high</span></td>
+                        </tr>
+                        <tr>
+                            <td>
+                                Contact type order for
+                                <code>alternateNumber</code>
+                            </td>
+                            <td>zone SQL, 4 joins</td>
+                            <td><code>…/mainPerAltPhoneTypes</code></td>
+                            <td>
+                                <code
+                                    >WTGHOMEPHONE,HOMEPHONE,WTGWORKPHONE,WORKPHONE</code
+                                >
+                            </td>
+                            <td><span class="tag t-high">high</span></td>
+                        </tr>
+                        <tr>
+                            <td>Contact type order for <code>email</code></td>
+                            <td>zone SQL, 6 joins</td>
+                            <td><code>…/mainPerEmailTypes</code></td>
+                            <td>
+                                <code
+                                    >IPUPRIMEMAIL,WTGPRIMEMAIL,PRIMARYEMAIL,WTGSECEMAIL,PERSONAL
+                                    EMAIL,WORK EMAIL</code
+                                >
+                            </td>
+                            <td><span class="tag t-high">high</span></td>
+                        </tr>
+                        <tr>
+                            <td>
+                                Only primary contacts (<code>C1YS</code>) count
+                            </td>
+                            <td>every join</td>
+                            <td><code>…/mainPerPrimaryOnlySw</code></td>
+                            <td><code>true</code></td>
+                            <td><span class="tag t-med">medium</span></td>
+                        </tr>
+                        <tr>
+                            <td>No message when the account id is blank</td>
+                            <td>script (none)</td>
+                            <td>
+                                <code>HTH-CustomMessages</code>, script
+                                <code>CmLkdAccConD</code>, key
+                                <code>ACCOUNT_ID_MISSING</code>
+                            </td>
+                            <td>3 / 21301 "Account ID is missing."</td>
+                            <td><span class="tag t-med">medium</span></td>
+                        </tr>
+                        <tr>
+                            <td>
+                                No message when the account has no main customer
+                            </td>
+                            <td>script (none)</td>
+                            <td>key <code>NO_MAIN_PERSON</code></td>
+                            <td>90100 / 1007 "No Main Person %1."</td>
+                            <td><span class="tag t-med">medium</span></td>
+                        </tr>
+                        <tr>
+                            <td>
+                                Active contacts only (<code>C1AC</code>), main
+                                customer only
+                            </td>
+                            <td>zone SQL</td>
+                            <td>
+                                stays in the SQL: an inactive contact or a
+                                non-main person is never the right answer
+                            </td>
+                            <td></td>
+                            <td><span class="tag t-low">keep</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <p class="sub" style="margin-top: 0.8rem">
+                The other HTH configurations name the same types for writing
+                contacts: <code>HTH-UpdSvc</code> writes cell and portal phones
+                as <code>CELLPHONE</code> and email as
+                <code>PRIMARYEMAIL</code>;
+                <code>CMPortalMyAccountsMasterConfig</code> also knows
+                <code>SECONDARYEMAIL</code>. A portal phone saved by HTH-UpdSvc
+                is therefore read back as <code>mobileNumber</code>, which keeps
+                read and write in step.
+            </p>
+
+            <h2><small>04 · Query and code review</small>Findings</h2>
+            <div class="finds">
+                <div class="find bad">
+                    <h3>A second name can return the wrong row</h3>
+                    <p>
+                        <code>CI_PER_NAME</code> is joined on
+                        <code>PER_ID</code> only. 67 names on TEST are not
+                        primary (<code>PRIM_NAME_SW = 'N'</code>), which gives
+                        68 accounts two rows, and the script keeps whichever is
+                        first. Fix: <code>AND PN.PRIM_NAME_SW = 'Y'</code>. With
+                        it the row count falls from 41,681 to 41,613, one per
+                        account.
+                    </p>
+                </div>
+                <div class="find key">
+                    <h3>15 joins for one person</h3>
+                    <p>
+                        The SQL left-joins <code>C1_PER_CONTDET</code> once per
+                        contact type. Each join uses the
+                        <code>PER_ID</code> index (<code>C1T009S1</code>), so it
+                        is quick, but adding or reordering a type means changing
+                        SQL shared by 14 scripts. One correlated read per
+                        output, ordered by the configured list, returns the same
+                        answers.
+                    </p>
+                </div>
+                <div class="find ok">
+                    <h3>No speed to win at TEST volume</h3>
+                    <p>
+                        Run per account, as the zone runs it, today's SQL took
+                        579–636 ms and the configurable SQL 592–631 ms; an empty
+                        <code>SELECT 1</code> took 565 ms. The difference is the
+                        network. Over all accounts at once, today's hash-joined
+                        SQL is the fastest form. The rewrite is chosen for
+                        correctness and configuration, not speed.
+                    </p>
+                </div>
+                <div class="find key">
+                    <h3>The mobile number is almost always blank</h3>
+                    <p>
+                        41,494 people have a primary home phone and 2,509 a
+                        primary cell phone. Today only cell-type contacts fill
+                        <code>mobileNumber</code>, so 2,348 of 41,613 accounts
+                        get one. Letting it fall back to the home phone fills
+                        39,932, a business choice that the configuration makes
+                        possible without a code change.
+                    </p>
+                </div>
+                <div class="find">
+                    <h3><code>SECONDARYEMAIL</code> is never read</h3>
+                    <p>
+                        TEST has 53 primary and 1,139 other secondary emails,
+                        but the SQL looks for <code>WTGSECEMAIL</code>,
+                        <code>PERSONAL EMAIL</code> and <code>WORK EMAIL</code>,
+                        none of which exist on TEST. Adding
+                        <code>SECONDARYEMAIL</code> after
+                        <code>PRIMARYEMAIL</code> adds 50 accounts.
+                    </p>
+                </div>
+                <div class="find">
+                    <h3>Unused output and no messages</h3>
+                    <p>
+                        <code>primaryPhoneType</code> is computed and dropped,
+                        and no caller reads it. <code>CmLkdAccConD</code> raises
+                        nothing for a blank account id or an account with no
+                        main customer; the portal gets empty fields. v2 returns
+                        the configured message in <code>errorInformation</code>,
+                        as Cm-SecPerson v2 does.
+                    </p>
+                </div>
+            </div>
+            <div class="tblwrap" style="margin-top: 1rem">
+                <table class="t">
+                    <thead>
+                        <tr>
+                            <th>Measurement (TEST, 2026-12-29)</th>
+                            <th>Rows</th>
+                            <th>Differences vs today</th>
+                            <th>Time, 3 runs (ms)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Today's SQL, all accounts</td>
+                            <td class="num">41,681</td>
+                            <td>—</td>
+                            <td class="num">863 · 1,200 · 904</td>
+                        </tr>
+                        <tr>
+                            <td>
+                                Single read per output, today's order, all
+                                accounts
+                            </td>
+                            <td class="num">41,681</td>
+                            <td>0 / 0</td>
+                            <td class="num">1,292 · 1,088 · 1,149</td>
+                        </tr>
+                        <tr>
+                            <td>Grouped read, today's order, all accounts</td>
+                            <td class="num">41,681</td>
+                            <td>same counts</td>
+                            <td class="num">1,773 · 1,833 · 1,740</td>
+                        </tr>
+                        <tr>
+                            <td>
+                                Configurable SQL (CM-GETPERCD2), today's order,
+                                primary name, all accounts
+                            </td>
+                            <td class="num">41,613</td>
+                            <td>0 / 0 vs today + primary name</td>
+                            <td>—</td>
+                        </tr>
+                        <tr>
+                            <td>Today's SQL, one account</td>
+                            <td class="num">1</td>
+                            <td>—</td>
+                            <td class="num">631 · 636 · 579</td>
+                        </tr>
+                        <tr>
+                            <td>Configurable SQL, one account</td>
+                            <td class="num">1</td>
+                            <td>—</td>
+                            <td class="num">617 · 631 · 592</td>
+                        </tr>
+                        <tr>
+                            <td>Empty call <code>SELECT 1 FROM DUAL</code></td>
+                            <td class="num">1</td>
+                            <td>—</td>
+                            <td class="num">565</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <h2>
+                <small>05 · Shared business service</small>Why v2 uses its own
+                zone
+            </h2>
+            <p class="sub">
+                <code>CM-GetPerContDtl</code> and zone
+                <code>CM-GETPERCD</code> serve 14 scripts, the Hub's own
+                <code>HTHSCMLkdAcc</code> among them. Changing the zone in place
+                would change their answers too. v2 adds
+                <code>CM-GetPerCDtl2</code> with zone
+                <code>CM-GETPERCD2</code> for <code>CmLkdAccConD</code> only;
+                the others can move to it one at a time.
+            </p>
+            <div class="tblwrap">
+                <table class="t">
+                    <thead>
+                        <tr>
+                            <th>Script</th>
+                            <th>Fields it reads from CM-GetPerContDtl</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code>HTHSCMLkdAcc</code></td>
+                            <td>
+                                rowCount, results[1] (to myAccount), personId,
+                                mobileNumber, alternateNumber
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <code>CM-SCMLkdAcc</code>,
+                                <code>CMSCMLkdAcct</code>,
+                                <code>CmTestPAcct</code>
+                            </td>
+                            <td>
+                                rowCount, results[1] (to myAccount), accountId,
+                                personId
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><code>CMAcctSvcV2</code></td>
+                            <td>
+                                rowCount, results[1], personId, mobileNumber,
+                                alternateNumber
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><code>Cm-RetSrvAdd</code></td>
+                            <td>rowCount, personId, personName, accountId</td>
+                        </tr>
+                        <tr>
+                            <td><code>CMAcctMail</code></td>
+                            <td>rowCount, accountId, personId</td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <code>CMPRUPEMAIL</code>,
+                                <code>HTHPRUPEMAIL</code>
+                            </td>
+                            <td>results[last()]/email, personId</td>
+                        </tr>
+                        <tr>
+                            <td><code>CmLkdAccConD</code></td>
+                            <td>results[1]/* (all fields)</td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <code>CM_BLEXXMLSS</code>,
+                                <code>CMGetUsages</code>,
+                                <code>XXGetUsages</code>, <code>JRP_TEST</code>,
+                                <code>ZZTESTEMUP</code>
+                            </td>
+                            <td>data area declared or personId only</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <p class="sub" style="margin-top: 0.8rem">
+                No caller reads <code>primaryPhoneType</code>, so the new zone
+                leaves it out.
+            </p>
+
+            <h2><small>06 · Code</small>Before and after</h2>
+            <div class="tabs" role="tablist" id="codeTabs"></div>
+            <div id="codePanel" role="tabpanel"></div>
+
+            <h2><small>07 · Change</small>Import, test and roll back</h2>
+            <div class="ba">
+                <div class="panel">
+                    <h3>Import order (one bundle)</h3>
+                    <ol class="steps">
+                        <li>
+                            <div>
+                                BO <code>HTH-SCMLkdAcc</code>: four new fields
+                                in
+                                <code>personContactTypes</code>
+                                (<code>mainPerMobileTypes</code>,
+                                <code>mainPerAltPhoneTypes</code>,
+                                <code>mainPerEmailTypes</code>,
+                                <code>mainPerPrimaryOnlySw</code>).
+                            </div>
+                        </li>
+                        <li>
+                            <div>
+                                Master configuration
+                                <code>HTH-CustomMessages</code>: a
+                                <code>CmLkdAccConD</code> row with
+                                <code>ACCOUNT_ID_MISSING</code> (3/21301) and
+                                <code>NO_MAIN_PERSON</code> (90100/1007).
+                            </div>
+                        </li>
+                        <li>
+                            <div>
+                                Zone <code>CM-GETPERCD2</code> (F1-DE-SINGLE,
+                                filters F1–F5) and business service
+                                <code>CM-GetPerCDtl2</code>.
+                            </div>
+                        </li>
+                        <li>
+                            <div>
+                                Script <code>CmLkdAccConD</code> v2 with its
+                                schema: output gains
+                                <code>errorInformation</code>
+                                (<code>isInError</code>,
+                                <code>errorMessage</code>); the five contact
+                                fields are unchanged.
+                            </div>
+                        </li>
+                    </ol>
+                </div>
+                <div class="panel">
+                    <h3>Tests</h3>
+                    <ol class="steps">
+                        <li>
+                            <div>
+                                With the new fields blank, compare v2 with today
+                                for a sample of accounts: same five values,
+                                except accounts with an alias name, which now
+                                return the primary name.
+                            </div>
+                        </li>
+                        <li>
+                            <div>
+                                Set <code>mainPerMobileTypes</code> to
+                                <code>CELLPHONE,HOMEPHONE</code>: an account
+                                with only a home phone returns it as
+                                <code>mobileNumber</code>.
+                            </div>
+                        </li>
+                        <li>
+                            <div>
+                                Set <code>mainPerPrimaryOnlySw</code> to
+                                <code>false</code>: a non-primary cell phone is
+                                returned when there is no primary one.
+                            </div>
+                        </li>
+                        <li>
+                            <div>
+                                Blank <code>accountId</code>:
+                                <code>errorInformation</code> carries "Account
+                                ID is missing."
+                            </div>
+                        </li>
+                        <li>
+                            <div>
+                                Account with no main customer: "No Main Person
+                                …" with the account id.
+                            </div>
+                        </li>
+                    </ol>
+                    <h3 style="margin-top: 1rem">Rollback</h3>
+                    <p>
+                        Re-import <code>CmLkdAccConD</code> v1 (one step, calls
+                        <code>CM-GetPerContDtl</code>). The new fields, zone and
+                        business service can stay; nothing else reads them.
+                    </p>
+                </div>
+            </div>
+
+            <h2><small>Method</small>How this was pulled</h2>
+            <ul class="m">
+                <li>
+                    Read-only SELECTs against the Carmel TEST tenant on
+                    2026-12-29 through the ORDS REST-Enabled SQL endpoint:
+                    <code>F1_MST_CONFIG</code>, <code>CI_SCR_STEP</code>,
+                    <code>CI_SCR_DA</code>, <code>CI_ZONE_PRM</code>,
+                    <code>C1_PER_CONTDET</code>, <code>CI_PER_NAME</code>,
+                    <code>CI_ACCT_PER</code>, <code>ALL_IND_COLUMNS</code>.
+                </li>
+                <li>
+                    Equivalence: each rewrite run over every account with a main
+                    customer, compared with today's SQL in both directions with
+                    <code>MINUS</code>.
+                </li>
+                <li>
+                    Times are wall-clock times of the whole call from the
+                    workstation, network included; counts are TEST counts and
+                    can differ in production.
+                </li>
+                <li>Customer contacts in the playground are samples.</li>
+            </ul>
+        </div>
+        <script type="application/json" id="codeData">
+            [
+                {
+                    "name": "Script CmLkdAccConD",
+                    "note": "v2 is three steps: read configuration and check the request (10), get the contact details (20), return the configured message (90). Each goto 90 jumps to the Return Message step.",
+                    "beforeLabel": "v1 (one step)",
+                    "before": "move \"parm/input/accountId\" to \"CM-GetPerContDtl/accountId\";\ninvokeBS 'CM-GetPerContDtl' using \"CM-GetPerContDtl\";\n\nmove \"CM-GetPerContDtl/results[1]/*\" to \"parm/output/*\";",
+                    "afterLabel": "v2",
+                    "after": "// CmLkdAccConD v2 - HTH - Get Linked account contact details\n// Reads from the HTH master configurations:\n//   HTH-SCMLkdAcc       personContactTypes: contact type order for mobile, alternate number and email,\n//                       and whether only primary contacts count (blank = the order used before v2)\n//   HTH-CustomMessages  the message returned for each situation (script CmLkdAccConD)\n// Calls CM-GetPerCDtl2 (zone CM-GETPERCD2). CM-GetPerContDtl and its 13 other callers are not changed.\n\n// ---- Step 10: Read configuration and check the request\nmove '' to $msgKey;\nmove '' to $msgParm1;\nmove '90100' to $defaultMsgCat;\nmove '900' to $defaultMsgNbr;\n\nmove null to \"K1-GetMasterConfig\";\nmove 'HTH-CustomMessages' to \"K1-GetMasterConfig/bo\";\ninvokeBS 'K1-GetMasterConfig' using \"K1-GetMasterConfig\";\nif (\"K1-GetMasterConfig/rowCount > 0\")\n    move null to \"HTH-CustomMessages\";\n    move 'HTH-CustomMessages' to \"HTH-CustomMessages/bo\";\n    invokeBO 'HTH-CustomMessages' using \"HTH-CustomMessages\" for read;\nend-if;\n\nif (\"string(parm/input/accountId) = $BLANK\")\n    move 'ACCOUNT_ID_MISSING' to $msgKey;\n    goto 90;\nend-if;\n\n// Contact type order: comma-separated codes, first match wins. Blank keeps the order used before v2.\nmove 'IPUPRIMPHONE,WTGCELLPHONE,PRIMARYPHONE,PORTALPHONE,CELLPHONE' to $mobTypes;\nmove 'WTGHOMEPHONE,HOMEPHONE,WTGWORKPHONE,WORKPHONE' to $altTypes;\nmove 'IPUPRIMEMAIL,WTGPRIMEMAIL,PRIMARYEMAIL,WTGSECEMAIL,PERSONAL EMAIL,WORK EMAIL' to $emlTypes;\nmove 'Y' to $primOnly;\n\nmove null to \"K1-GetMasterConfig\";\nmove 'HTH-SCMLkdAcc' to \"K1-GetMasterConfig/bo\";\ninvokeBS 'K1-GetMasterConfig' using \"K1-GetMasterConfig\";\nif (\"K1-GetMasterConfig/rowCount > 0\")\n    move null to \"HTH-SCMLkdAcc\";\n    move 'HTH-SCMLkdAcc' to \"HTH-SCMLkdAcc/bo\";\n    invokeBO 'HTH-SCMLkdAcc' using \"HTH-SCMLkdAcc\" for read;\n    if (\"string(HTH-SCMLkdAcc/personContactTypes/mainPerMobileTypes) != $BLANK\")\n        move \"string(HTH-SCMLkdAcc/personContactTypes/mainPerMobileTypes)\" to $mobTypes;\n    end-if;\n    if (\"string(HTH-SCMLkdAcc/personContactTypes/mainPerAltPhoneTypes) != $BLANK\")\n        move \"string(HTH-SCMLkdAcc/personContactTypes/mainPerAltPhoneTypes)\" to $altTypes;\n    end-if;\n    if (\"string(HTH-SCMLkdAcc/personContactTypes/mainPerEmailTypes) != $BLANK\")\n        move \"string(HTH-SCMLkdAcc/personContactTypes/mainPerEmailTypes)\" to $emlTypes;\n    end-if;\n    if (\"string(HTH-SCMLkdAcc/personContactTypes/mainPerPrimaryOnlySw) = 'false'\")\n        move 'N' to $primOnly;\n    end-if;\nend-if;\n\n// ---- Step 20: Get the main customer's contact details\nmove null to \"CM-GetPerCDtl2\";\nmove \"parm/input/accountId\" to \"CM-GetPerCDtl2/accountId\";\nmove \"$mobTypes\" to \"CM-GetPerCDtl2/mobileTypes\";\nmove \"$altTypes\" to \"CM-GetPerCDtl2/alternateTypes\";\nmove \"$emlTypes\" to \"CM-GetPerCDtl2/emailTypes\";\nmove \"$primOnly\" to \"CM-GetPerCDtl2/primaryOnly\";\ninvokeBS 'CM-GetPerCDtl2' using \"CM-GetPerCDtl2\";\n\nif (\"CM-GetPerCDtl2/rowCount = 0\")\n    move 'NO_MAIN_PERSON' to $msgKey;\n    move \"parm/input/accountId\" to $msgParm1;\n    goto 90;\nend-if;\n\nmove \"CM-GetPerCDtl2/results[1]/personId\" to \"parm/output/personId\";\nmove \"CM-GetPerCDtl2/results[1]/personName\" to \"parm/output/personName\";\nmove \"CM-GetPerCDtl2/results[1]/mobileNumber\" to \"parm/output/mobileNumber\";\nmove \"CM-GetPerCDtl2/results[1]/alternateNumber\" to \"parm/output/alternateNumber\";\nmove \"CM-GetPerCDtl2/results[1]/email\" to \"parm/output/email\";\nterminate;\n\n// ---- Step 90: Return Message (same pattern as Cm-SecPerson v2)\nmove \"string(HTH-CustomMessages/scripts/scriptList[script = 'CmLkdAccConD']/messageList[messageKey = $msgKey]/messageCategory)\" to $msgCat;\nmove \"string(HTH-CustomMessages/scripts/scriptList[script = 'CmLkdAccConD']/messageList[messageKey = $msgKey]/messageNumber)\" to $msgNbr;\nif (\"$msgCat = $BLANK or $msgNbr = $BLANK\")\n    move \"$defaultMsgCat\" to $msgCat;\n    move \"$defaultMsgNbr\" to $msgNbr;\nend-if;\nmove null to \"F1-ReturnMessage\";\nmove \"$msgCat\" to \"F1-ReturnMessage/input/messageCategory\";\nmove \"$msgNbr\" to \"F1-ReturnMessage/input/messageNumber\";\nmove '0' to \"F1-ReturnMessage/input/messageParmCollCount\";\nif (\"$msgParm1 != $BLANK\")\n    move '1' to \"F1-ReturnMessage/input/messageParmCollCount\";\n    move \"$msgParm1\" to \"F1-ReturnMessage/input/messageParms/messageParm1\";\n    move 'MSG' to \"F1-ReturnMessage/input/messageParmTypes/messageParmType1\";\nend-if;\ninvokeBS 'F1-ReturnMessage' using \"F1-ReturnMessage\";\nmove 'true' to \"parm/output/errorInformation/isInError\";\nmove \"F1-ReturnMessage/output/expandedMessage\" to \"parm/output/errorInformation/errorMessage\";\nterminate;"
+                },
+                {
+                    "name": "Zone SQL",
+                    "note": "Same result as today when F2–F4 carry today’s order and F5 is Y (0 rows differ on TEST), plus the primary-name fix. F2–F4 are comma-separated contact type codes; the first code in the list that the person has wins. F5 = N lets an active, non-primary contact count, a primary one of the same type still first.",
+                    "beforeLabel": "CM-GETPERCD (today, shared by 14 scripts)",
+                    "before": "SELECT AP.ACCT_ID, PN.PER_ID, PN.ENTITY_NAME,\n NVL(IPP.CONTACT_VALUE,NVL(WTGCP.CONTACT_VALUE,NVL(A.CONTACT_VALUE,NVL(X.CONTACT_VALUE,PC.CONTACT_VALUE)))) AS CELL_PHONE,\n NVL(WTGHP.CONTACT_VALUE,NVL(PH.CONTACT_VALUE,NVL(WTGWP.CONTACT_VALUE,PA.CONTACT_VALUE))) AS ALTERNATE_PHONE,\n NVL(IPE.CONTACT_VALUE,NVL(WTGPE.CONTACT_VALUE,NVL(PE.CONTACT_VALUE,NVL(WTGSE.CONTACT_VALUE,NVL(PB.CONTACT_VALUE,PW.CONTACT_VALUE))))) AS EMAIL\nFROM CI_ACCT_PER AP JOIN CI_PER_NAME PN ON PN.PER_ID = AP.PER_ID\nLEFT JOIN C1_PER_CONTDET A ON A.PER_ID = PN.PER_ID AND A.COMM_RTE_TYPE_CD = 'PRIMARYPHONE' AND A.CND_PRIMARY_FLG = 'C1YS' AND A.CND_ACTINACT_FLG = 'C1AC'\nLEFT JOIN C1_PER_CONTDET X ON X.PER_ID = PN.PER_ID AND X.COMM_RTE_TYPE_CD = 'PORTALPHONE' AND X.CND_PRIMARY_FLG = 'C1YS' AND X.CND_ACTINACT_FLG = 'C1AC'\nLEFT JOIN C1_PER_CONTDET PC ON PC.PER_ID = PN.PER_ID AND PC.COMM_RTE_TYPE_CD = 'CELLPHONE' AND PC.CND_PRIMARY_FLG = 'C1YS' AND PC.CND_ACTINACT_FLG = 'C1AC'\nLEFT JOIN C1_PER_CONTDET WTGCP ON WTGCP.PER_ID = PN.PER_ID AND WTGCP.COMM_RTE_TYPE_CD = 'WTGCELLPHONE' AND WTGCP.CND_PRIMARY_FLG = 'C1YS' AND WTGCP.CND_ACTINACT_FLG = 'C1AC'\nLEFT JOIN C1_PER_CONTDET PH ON PH.PER_ID = PN.PER_ID AND PH.COMM_RTE_TYPE_CD = 'HOMEPHONE' AND PH.CND_PRIMARY_FLG = 'C1YS' AND PH.CND_ACTINACT_FLG = 'C1AC'\nLEFT JOIN C1_PER_CONTDET WTGHP ON WTGHP.PER_ID = PN.PER_ID AND WTGHP.COMM_RTE_TYPE_CD = 'WTGHOMEPHONE' AND WTGHP.CND_PRIMARY_FLG = 'C1YS' AND WTGHP.CND_ACTINACT_FLG = 'C1AC'\nLEFT JOIN C1_PER_CONTDET PA ON PA.PER_ID = PN.PER_ID AND PA.COMM_RTE_TYPE_CD = 'WORKPHONE' AND PA.CND_PRIMARY_FLG = 'C1YS' AND PA.CND_ACTINACT_FLG = 'C1AC'\nLEFT JOIN C1_PER_CONTDET WTGWP ON WTGWP.PER_ID = PN.PER_ID AND WTGWP.COMM_RTE_TYPE_CD = 'WTGWORKPHONE' AND WTGWP.CND_PRIMARY_FLG = 'C1YS' AND WTGWP.CND_ACTINACT_FLG = 'C1AC'\nLEFT JOIN C1_PER_CONTDET PE ON PE.PER_ID = PN.PER_ID AND PE.COMM_RTE_TYPE_CD = 'PRIMARYEMAIL' AND PE.CND_PRIMARY_FLG = 'C1YS' AND PE.CND_ACTINACT_FLG = 'C1AC'\nLEFT JOIN C1_PER_CONTDET WTGPE ON WTGPE.PER_ID = PN.PER_ID AND WTGPE.COMM_RTE_TYPE_CD = 'WTGPRIMEMAIL' AND WTGPE.CND_PRIMARY_FLG = 'C1YS' AND WTGPE.CND_ACTINACT_FLG = 'C1AC'\nLEFT JOIN C1_PER_CONTDET WTGSE ON WTGSE.PER_ID = PN.PER_ID AND WTGSE.COMM_RTE_TYPE_CD = 'WTGSECEMAIL' AND WTGSE.CND_PRIMARY_FLG = 'C1YS' AND WTGSE.CND_ACTINACT_FLG = 'C1AC'\nLEFT JOIN C1_PER_CONTDET PB ON PB.PER_ID = PN.PER_ID AND PB.COMM_RTE_TYPE_CD = 'PERSONAL EMAIL' AND PB.CND_PRIMARY_FLG = 'C1YS' AND PB.CND_ACTINACT_FLG = 'C1AC'\nLEFT JOIN C1_PER_CONTDET PW ON PW.PER_ID = PN.PER_ID AND PW.COMM_RTE_TYPE_CD = 'WORK EMAIL' AND PW.CND_PRIMARY_FLG = 'C1YS' AND PW.CND_ACTINACT_FLG = 'C1AC'\nLEFT JOIN C1_PER_CONTDET IPP ON IPP.PER_ID = PN.PER_ID AND IPP.COMM_RTE_TYPE_CD = 'IPUPRIMPHONE' AND IPP.CND_PRIMARY_FLG = 'C1YS' AND IPP.CND_ACTINACT_FLG = 'C1AC'\nLEFT JOIN C1_PER_CONTDET IPE ON IPE.PER_ID = PN.PER_ID AND IPE.COMM_RTE_TYPE_CD = 'IPUPRIMEMAIL' AND IPE.CND_PRIMARY_FLG = 'C1YS' AND IPE.CND_ACTINACT_FLG = 'C1AC'\nWHERE AP.MAIN_CUST_SW = 'Y'\n  AND AP.ACCT_ID = :F1",
+                    "afterLabel": "CM-GETPERCD2 (new, CmLkdAccConD only)",
+                    "after": "SELECT\n    AP.ACCT_ID,\n    PN.PER_ID,\n    PN.ENTITY_NAME,\n    (SELECT MAX(CASE WHEN INSTR(','||:F2||',', ','||TRIM(C.COMM_RTE_TYPE_CD)||',') > 0 THEN C.CONTACT_VALUE END)\n           KEEP (DENSE_RANK FIRST ORDER BY NULLIF(INSTR(','||:F2||',', ','||TRIM(C.COMM_RTE_TYPE_CD)||','), 0) NULLS LAST,\n                 CASE WHEN C.CND_PRIMARY_FLG = 'C1YS' THEN 0 ELSE 1 END)\n      FROM C1_PER_CONTDET C\n     WHERE C.PER_ID = AP.PER_ID\n       AND C.CND_ACTINACT_FLG = 'C1AC'\n       AND (C.CND_PRIMARY_FLG = 'C1YS' OR :F5 = 'N')) AS CELL_PHONE,\n    (SELECT MAX(CASE WHEN INSTR(','||:F3||',', ','||TRIM(C.COMM_RTE_TYPE_CD)||',') > 0 THEN C.CONTACT_VALUE END)\n           KEEP (DENSE_RANK FIRST ORDER BY NULLIF(INSTR(','||:F3||',', ','||TRIM(C.COMM_RTE_TYPE_CD)||','), 0) NULLS LAST,\n                 CASE WHEN C.CND_PRIMARY_FLG = 'C1YS' THEN 0 ELSE 1 END)\n      FROM C1_PER_CONTDET C\n     WHERE C.PER_ID = AP.PER_ID\n       AND C.CND_ACTINACT_FLG = 'C1AC'\n       AND (C.CND_PRIMARY_FLG = 'C1YS' OR :F5 = 'N')) AS ALTERNATE_PHONE,\n    (SELECT MAX(CASE WHEN INSTR(','||:F4||',', ','||TRIM(C.COMM_RTE_TYPE_CD)||',') > 0 THEN C.CONTACT_VALUE END)\n           KEEP (DENSE_RANK FIRST ORDER BY NULLIF(INSTR(','||:F4||',', ','||TRIM(C.COMM_RTE_TYPE_CD)||','), 0) NULLS LAST,\n                 CASE WHEN C.CND_PRIMARY_FLG = 'C1YS' THEN 0 ELSE 1 END)\n      FROM C1_PER_CONTDET C\n     WHERE C.PER_ID = AP.PER_ID\n       AND C.CND_ACTINACT_FLG = 'C1AC'\n       AND (C.CND_PRIMARY_FLG = 'C1YS' OR :F5 = 'N')) AS EMAIL\nFROM CI_ACCT_PER AP\nJOIN CI_PER_NAME PN ON PN.PER_ID = AP.PER_ID AND PN.PRIM_NAME_SW = 'Y'\nWHERE AP.MAIN_CUST_SW = 'Y'\n  AND AP.ACCT_ID = :F1"
+                },
+                {
+                    "name": "Zone and business service",
+                    "note": "Zone CM-GETPERCD2 uses handler F1-DE-SINGLE with five filters; F1 is required (ASQLCOND = F1). The business service passes the four configuration values as filters F2 to F5.",
+                    "beforeLabel": "Zone CM-GETPERCD2 filters",
+                    "before": "F1  type=STRING label=ACCT_ID           (required)\nF2  type=STRING label=COMM_RTE_TYPE_CD  mobile number contact types\nF3  type=STRING label=COMM_RTE_TYPE_CD  alternate number contact types\nF4  type=STRING label=COMM_RTE_TYPE_CD  email contact types\nF5  type=STRING label=CND_PRIMARY_FLG   Y = primary only, N = any active\n\nACOL1..ACOL6  source=SQLCOL sqlcol=1..6\nASQLCOND      F1",
+                    "afterLabel": "Business service CM-GetPerCDtl2 schema",
+                    "after": "\u003cschema>\n    \u003czone private=\"true\" default=\"CM-GETPERCD2\" mapField=\"ZONE_CD\" dataType=\"string\"/>\n    \u003caccountId mapField=\"F1_VALUE\" dataType=\"string\"/>\n    \u003cmobileTypes mapField=\"F2_VALUE\" dataType=\"string\"/>\n    \u003calternateTypes mapField=\"F3_VALUE\" dataType=\"string\"/>\n    \u003cemailTypes mapField=\"F4_VALUE\" dataType=\"string\"/>\n    \u003cprimaryOnly mapField=\"F5_VALUE\" dataType=\"string\"/>\n    \u003crowCount dataType=\"number\" mapField=\"ROW_CNT\"/>\n    \u003cresults type=\"list\" mapList=\"DE\">\n        \u003caccountId mapField=\"COL_VALUE\">\u003crow mapList=\"DE_VAL\">\u003cSEQNO is=\"1\"/>\u003c/row>\u003c/accountId>\n        \u003cpersonId mapField=\"COL_VALUE\">\u003crow mapList=\"DE_VAL\">\u003cSEQNO is=\"2\"/>\u003c/row>\u003c/personId>\n        \u003cpersonName mapField=\"COL_VALUE\">\u003crow mapList=\"DE_VAL\">\u003cSEQNO is=\"3\"/>\u003c/row>\u003c/personName>\n        \u003cmobileNumber mapField=\"COL_VALUE\">\u003crow mapList=\"DE_VAL\">\u003cSEQNO is=\"4\"/>\u003c/row>\u003c/mobileNumber>\n        \u003calternateNumber mapField=\"COL_VALUE\">\u003crow mapList=\"DE_VAL\">\u003cSEQNO is=\"5\"/>\u003c/row>\u003c/alternateNumber>\n        \u003cemail mapField=\"COL_VALUE\">\u003crow mapList=\"DE_VAL\">\u003cSEQNO is=\"6\"/>\u003c/row>\u003c/email>\n    \u003c/results>\n\u003c/schema>"
+                },
+                {
+                    "name": "HTH-SCMLkdAcc",
+                    "note": "Four fields join the personContactTypes group. Blank keeps today’s order, so the master configuration can be imported first and filled in later.",
+                    "beforeLabel": "BO schema (today)",
+                    "before": "\u003cpersonContactTypes label=\"Person Contact Types\" type=\"group\" mapXML=\"MST_CONFIG_DATA\">\n    \u003csecPerPhoneNumber label=\"Secondary Person Phone\" uiHint:select=\"bs:CM-RETCNTTYP\" ... dataType=\"string\"/>\n    \u003csecPerEmail label=\"Secondary Person Email\" uiHint:select=\"bs:CM-RETCNTTYP\" ... dataType=\"string\"/>\n\u003c/personContactTypes>",
+                    "afterLabel": "BO schema (v2)",
+                    "after": "\u003cpersonContactTypes label=\"Person Contact Types\" type=\"group\" mapXML=\"MST_CONFIG_DATA\">\n    \u003csecPerPhoneNumber label=\"Secondary Person Phone\" uiHint:select=\"bs:CM-RETCNTTYP\" ... dataType=\"string\"/>\n    \u003csecPerEmail label=\"Secondary Person Email\" uiHint:select=\"bs:CM-RETCNTTYP\" ... dataType=\"string\"/>\n    \u003cmainPerMobileTypes label=\"Main Person Mobile Contact Types (comma separated, in order)\" dataType=\"string\"/>\n    \u003cmainPerAltPhoneTypes label=\"Main Person Alternate Phone Contact Types (comma separated, in order)\" dataType=\"string\"/>\n    \u003cmainPerEmailTypes label=\"Main Person Email Contact Types (comma separated, in order)\" dataType=\"string\"/>\n    \u003cmainPerPrimaryOnlySw label=\"Main Person Contacts: Primary Only\" dataType=\"boolean\"/>\n\u003c/personContactTypes>\n\n\u003c!-- master configuration values that keep today's answers -->\n\u003cmainPerMobileTypes>IPUPRIMPHONE,WTGCELLPHONE,PRIMARYPHONE,PORTALPHONE,CELLPHONE\u003c/mainPerMobileTypes>\n\u003cmainPerAltPhoneTypes>WTGHOMEPHONE,HOMEPHONE,WTGWORKPHONE,WORKPHONE\u003c/mainPerAltPhoneTypes>\n\u003cmainPerEmailTypes>IPUPRIMEMAIL,WTGPRIMEMAIL,PRIMARYEMAIL,WTGSECEMAIL,PERSONAL EMAIL,WORK EMAIL\u003c/mainPerEmailTypes>\n\u003cmainPerPrimaryOnlySw>true\u003c/mainPerPrimaryOnlySw>"
+                },
+                {
+                    "name": "Messages and response",
+                    "note": "Both messages already exist in CCS; only the HTH-CustomMessages row is new. The response gains an errorInformation group; the five contact fields keep their names.",
+                    "beforeLabel": "HTH-CustomMessages row (new)",
+                    "before": "\u003cscriptList>\n    \u003cscript>CmLkdAccConD\u003c/script>\n    \u003cmessageList>\n        \u003cmessageKey>ACCOUNT_ID_MISSING\u003c/messageKey>\n        \u003cmessageCategory>3\u003c/messageCategory>\n        \u003cmessageNumber>21301\u003c/messageNumber>   \u003c!-- Account ID is missing. -->\n    \u003c/messageList>\n    \u003cmessageList>\n        \u003cmessageKey>NO_MAIN_PERSON\u003c/messageKey>\n        \u003cmessageCategory>90100\u003c/messageCategory>\n        \u003cmessageNumber>1007\u003c/messageNumber>    \u003c!-- No Main Person %1. -->\n    \u003c/messageList>\n\u003c/scriptList>",
+                    "afterLabel": "Response when the account has no main customer",
+                    "after": "{\n  \"input\": { \"accountId\": \"1000000199\" },\n  \"output\": {\n    \"errorInformation\": {\n      \"isInError\": \"true\",\n      \"errorMessage\": \"No Main Person 1000000199.\"\n    }\n  }\n}"
+                }
+            ]
+        </script>
+        <script>
+            (function () {
+                var TYPES = {
+                    IPUPRIMPHONE: { k: 'p', test: false, v: '(317) 555-0110' },
+                    WTGCELLPHONE: { k: 'p', test: false, v: '(317) 555-0111' },
+                    PRIMARYPHONE: { k: 'p', test: false, v: '(317) 555-0112' },
+                    PORTALPHONE: { k: 'p', test: false, v: '(317) 555-0113' },
+                    CELLPHONE: { k: 'p', test: true, v: '(317) 555-0100' },
+                    WTGHOMEPHONE: { k: 'p', test: false, v: '(317) 555-0114' },
+                    HOMEPHONE: { k: 'p', test: true, v: '(317) 555-0101' },
+                    WTGWORKPHONE: { k: 'p', test: false, v: '(317) 555-0115' },
+                    WORKPHONE: { k: 'p', test: true, v: '(317) 555-0102' },
+                    IPUPRIMEMAIL: {
+                        k: 'e',
+                        test: false,
+                        v: 'alex.ipu@example.com',
+                    },
+                    WTGPRIMEMAIL: {
+                        k: 'e',
+                        test: false,
+                        v: 'alex.wtg@example.com',
+                    },
+                    PRIMARYEMAIL: {
+                        k: 'e',
+                        test: true,
+                        v: 'alex.sample@example.com',
+                    },
+                    SECONDARYEMAIL: {
+                        k: 'e',
+                        test: true,
+                        v: 'alex.home@example.com',
+                    },
+                    WTGSECEMAIL: {
+                        k: 'e',
+                        test: false,
+                        v: 'alex.wtgsec@example.com',
+                    },
+                    'PERSONAL EMAIL': {
+                        k: 'e',
+                        test: false,
+                        v: 'alex.personal@example.com',
+                    },
+                    'WORK EMAIL': {
+                        k: 'e',
+                        test: false,
+                        v: 'alex.work@example.com',
+                    },
+                };
+                var TODAY = {
+                    mob: [
+                        'IPUPRIMPHONE',
+                        'WTGCELLPHONE',
+                        'PRIMARYPHONE',
+                        'PORTALPHONE',
+                        'CELLPHONE',
+                    ],
+                    alt: [
+                        'WTGHOMEPHONE',
+                        'HOMEPHONE',
+                        'WTGWORKPHONE',
+                        'WORKPHONE',
+                    ],
+                    eml: [
+                        'IPUPRIMEMAIL',
+                        'WTGPRIMEMAIL',
+                        'PRIMARYEMAIL',
+                        'WTGSECEMAIL',
+                        'PERSONAL EMAIL',
+                        'WORK EMAIL',
+                    ],
+                };
+                var OUT = [
+                    {
+                        id: 'mob',
+                        f: 'mobileNumber',
+                        field: 'mainPerMobileTypes',
+                        k: 'p',
+                    },
+                    {
+                        id: 'alt',
+                        f: 'alternateNumber',
+                        field: 'mainPerAltPhoneTypes',
+                        k: 'p',
+                    },
+                    {
+                        id: 'eml',
+                        f: 'email',
+                        field: 'mainPerEmailTypes',
+                        k: 'e',
+                    },
+                ];
+                var PERSONS = {
+                    'Typical TEST customer': {
+                        HOMEPHONE: 'prim',
+                        PRIMARYEMAIL: 'prim',
+                    },
+                    'Cell phone customer': {
+                        CELLPHONE: 'prim',
+                        HOMEPHONE: 'prim',
+                        PRIMARYEMAIL: 'prim',
+                    },
+                    'Work phone, secondary email': {
+                        WORKPHONE: 'sec',
+                        SECONDARYEMAIL: 'prim',
+                    },
+                    'No contacts': {},
+                };
+                function all(k) {
+                    return Object.keys(TYPES).filter(function (t) {
+                        return TYPES[t].k === k;
+                    });
+                }
+                function build(on) {
+                    var c = {};
+                    OUT.forEach(function (o) {
+                        var list = on[o.id];
+                        c[o.id] = list
+                            .map(function (t) {
+                                return { t: t, on: true };
+                            })
+                            .concat(
+                                all(o.k)
+                                    .filter(function (t) {
+                                        return list.indexOf(t) < 0;
+                                    })
+                                    .map(function (t) {
+                                        return { t: t, on: false };
+                                    }),
+                            );
+                    });
+                    return c;
+                }
+                var CFGS = {
+                    Today: { on: TODAY, prim: true, cov: 'today' },
+                    'Mobile falls back to home phone': {
+                        on: {
+                            mob: ['CELLPHONE', 'HOMEPHONE', 'WORKPHONE'],
+                            alt: ['HOMEPHONE', 'WORKPHONE'],
+                            eml: ['PRIMARYEMAIL', 'SECONDARYEMAIL'],
+                        },
+                        prim: true,
+                        cov: 'fallback',
+                    },
+                    'Any active contact': {
+                        on: TODAY,
+                        prim: false,
+                        cov: 'any',
+                    },
+                };
+                var state = {
+                    person: {},
+                    cfg: build(TODAY),
+                    prim: true,
+                    personName: 'Typical TEST customer',
+                    cfgName: 'Today',
+                };
+                Object.keys(PERSONS['Typical TEST customer']).forEach(
+                    function (t) {
+                        state.person[t] = PERSONS['Typical TEST customer'][t];
+                    },
+                );
+
+                function el(tag, attrs, text) {
+                    var e = document.createElement(tag);
+                    if (attrs)
+                        Object.keys(attrs).forEach(function (a) {
+                            e.setAttribute(a, attrs[a]);
+                        });
+                    if (text != null) e.textContent = text;
+                    return e;
+                }
+                function pick(list, prim) {
+                    for (var i = 0; i < list.length; i++) {
+                        var s = state.person[list[i]];
+                        if (s === 'prim') return list[i];
+                        if (!prim && s === 'sec') return list[i];
+                    }
+                    return null;
+                }
+                function pickCfg(id) {
+                    var on = state.cfg[id]
+                        .filter(function (x) {
+                            return x.on;
+                        })
+                        .map(function (x) {
+                            return x.t;
+                        });
+                    if (!state.prim) {
+                        for (var i = 0; i < on.length; i++) {
+                            var s = state.person[on[i]];
+                            if (s === 'prim' || s === 'sec') return on[i];
+                        }
+                        return null;
+                    }
+                    return pick(on, true);
+                }
+                var LABEL = { none: 'none', prim: 'primary', sec: 'other' };
+                var NEXT = { none: 'prim', prim: 'sec', sec: 'none' };
+
+                function renderContacts() {
+                    var box = document.getElementById('contacts');
+                    box.textContent = '';
+                    Object.keys(TYPES).forEach(function (t) {
+                        var s = state.person[t] || 'none';
+                        var name = el('span');
+                        name.appendChild(el('code', null, t));
+                        if (!TYPES[t].test) {
+                            name.appendChild(document.createTextNode(' '));
+                            name.appendChild(
+                                el(
+                                    'span',
+                                    { class: 'tag t-low' },
+                                    'not on TEST',
+                                ),
+                            );
+                        }
+                        var b = el(
+                            'button',
+                            {
+                                class: 'st',
+                                'data-s': s,
+                                'aria-label':
+                                    t + ': ' + LABEL[s] + ', click to change',
+                            },
+                            LABEL[s],
+                        );
+                        b.addEventListener('click', function () {
+                            state.person[t] = NEXT[s];
+                            markPerson(null);
+                            render();
+                        });
+                        box.appendChild(name);
+                        box.appendChild(b);
+                    });
+                }
+                function renderOrders() {
+                    var box = document.getElementById('orders');
+                    box.textContent = '';
+                    OUT.forEach(function (o) {
+                        var hit = pickCfg(o.id);
+                        var d = el('div', { class: 'ord' });
+                        var h = el('h3');
+                        h.appendChild(el('code', null, o.f));
+                        h.appendChild(el('small', null, o.field));
+                        d.appendChild(h);
+                        var ol = el('ol');
+                        var n = 0;
+                        state.cfg[o.id].forEach(function (x, i, arr) {
+                            var li = el('li', {
+                                class:
+                                    (x.on ? '' : 'off') +
+                                    (x.t === hit ? ' hit' : ''),
+                            });
+                            li.appendChild(
+                                el(
+                                    'span',
+                                    { class: 'n' },
+                                    x.on ? String(++n) : '–',
+                                ),
+                            );
+                            li.appendChild(el('code', null, x.t));
+                            var up = el(
+                                'button',
+                                { 'aria-label': 'Move ' + x.t + ' up' },
+                                '↑',
+                            );
+                            up.disabled = i === 0;
+                            var dn = el(
+                                'button',
+                                { 'aria-label': 'Move ' + x.t + ' down' },
+                                '↓',
+                            );
+                            dn.disabled = i === arr.length - 1;
+                            var tg = el(
+                                'button',
+                                {
+                                    'aria-pressed': String(x.on),
+                                    'aria-label':
+                                        (x.on ? 'Remove ' : 'Add ') + x.t,
+                                },
+                                x.on ? 'on' : 'off',
+                            );
+                            up.addEventListener('click', function () {
+                                var t = arr[i - 1];
+                                arr[i - 1] = arr[i];
+                                arr[i] = t;
+                                markCfg(null);
+                                render();
+                            });
+                            dn.addEventListener('click', function () {
+                                var t = arr[i + 1];
+                                arr[i + 1] = arr[i];
+                                arr[i] = t;
+                                markCfg(null);
+                                render();
+                            });
+                            tg.addEventListener('click', function () {
+                                x.on = !x.on;
+                                markCfg(null);
+                                render();
+                            });
+                            li.appendChild(up);
+                            li.appendChild(dn);
+                            li.appendChild(tg);
+                            ol.appendChild(li);
+                        });
+                        d.appendChild(ol);
+                        box.appendChild(d);
+                    });
+                }
+                function valNode(t) {
+                    var s = el('span', { class: 'val' });
+                    if (!t) {
+                        s.appendChild(el('span', { class: 'blank' }, 'blank'));
+                        return s;
+                    }
+                    s.appendChild(document.createTextNode(TYPES[t].v));
+                    s.appendChild(
+                        el(
+                            'span',
+                            { class: 'src' },
+                            'from ' +
+                                t +
+                                (state.person[t] === 'sec'
+                                    ? ' (not primary)'
+                                    : ''),
+                        ),
+                    );
+                    return s;
+                }
+                function renderAnswers() {
+                    var box = document.getElementById('answers');
+                    box.textContent = '';
+                    OUT.forEach(function (o) {
+                        var a = pick(TODAY[o.id], true),
+                            b = pickCfg(o.id);
+                        var c = el('div', {
+                            class: 'an' + (a !== b ? ' diff' : ''),
+                        });
+                        c.appendChild(
+                            el(
+                                'div',
+                                { class: 'f' },
+                                o.f + (a !== b ? ' · changes' : ''),
+                            ),
+                        );
+                        var r1 = el('div', { class: 'row' });
+                        r1.appendChild(el('span', null, 'Today'));
+                        r1.appendChild(valNode(a));
+                        c.appendChild(r1);
+                        var r2 = el('div', { class: 'row' });
+                        r2.appendChild(el('span', null, 'Configured'));
+                        r2.appendChild(valNode(b));
+                        c.appendChild(r2);
+                        box.appendChild(c);
+                    });
+                }
+                function renderXml() {
+                    var lines = [
+                        '<personContactTypes>',
+                        '    <secPerPhoneNumber>CELLPHONE</secPerPhoneNumber>',
+                        '    <secPerEmail>PRIMARYEMAIL</secPerEmail>',
+                    ];
+                    OUT.forEach(function (o) {
+                        var on = state.cfg[o.id]
+                            .filter(function (x) {
+                                return x.on;
+                            })
+                            .map(function (x) {
+                                return x.t;
+                            })
+                            .join(',');
+                        lines.push(
+                            '    <' + o.field + '>' + on + '</' + o.field + '>',
+                        );
+                    });
+                    lines.push(
+                        '    <mainPerPrimaryOnlySw>' +
+                            (state.prim ? 'true' : 'false') +
+                            '</mainPerPrimaryOnlySw>',
+                        '</personContactTypes>',
+                    );
+                    document.getElementById('xmlOut').textContent =
+                        lines.join('\n');
+                }
+                function markPerson(name) {
+                    state.personName = name;
+                    document
+                        .querySelectorAll('#personBtns button')
+                        .forEach(function (b) {
+                            b.setAttribute(
+                                'aria-pressed',
+                                String(b.textContent === name),
+                            );
+                        });
+                }
+                function markCfg(name) {
+                    state.cfgName = name;
+                    document
+                        .querySelectorAll('#cfgBtns button')
+                        .forEach(function (b) {
+                            b.setAttribute(
+                                'aria-pressed',
+                                String(b.textContent === name),
+                            );
+                        });
+                }
+                function render() {
+                    renderContacts();
+                    renderOrders();
+                    renderAnswers();
+                    renderXml();
+                    document.getElementById('primOnly').checked = state.prim;
+                }
+
+                Object.keys(PERSONS).forEach(function (n) {
+                    var b = el(
+                        'button',
+                        { 'aria-pressed': String(n === state.personName) },
+                        n,
+                    );
+                    b.addEventListener('click', function () {
+                        state.person = {};
+                        Object.keys(PERSONS[n]).forEach(function (t) {
+                            state.person[t] = PERSONS[n][t];
+                        });
+                        markPerson(n);
+                        render();
+                    });
+                    document.getElementById('personBtns').appendChild(b);
+                });
+                Object.keys(CFGS).forEach(function (n) {
+                    var b = el(
+                        'button',
+                        { 'aria-pressed': String(n === state.cfgName) },
+                        n,
+                    );
+                    b.addEventListener('click', function () {
+                        state.cfg = build(CFGS[n].on);
+                        state.prim = CFGS[n].prim;
+                        markCfg(n);
+                        render();
+                        showCov(CFGS[n].cov);
+                    });
+                    document.getElementById('cfgBtns').appendChild(b);
+                });
+                document
+                    .getElementById('primOnly')
+                    .addEventListener('change', function (e) {
+                        state.prim = e.target.checked;
+                        markCfg(null);
+                        render();
+                    });
+                render();
+
+                // coverage measured on TEST
+                var TOTAL = 41613;
+                var COV = {
+                    today: {
+                        label: 'Today',
+                        mob: 2348,
+                        alt: 37584,
+                        eml: 34363,
+                        note: 'Today\u2019s order, primary contacts only, primary names only.',
+                    },
+                    fallback: {
+                        label: 'Mobile falls back to home phone',
+                        mob: 39932,
+                        alt: 37584,
+                        eml: 34413,
+                        note: 'mobileNumber: CELLPHONE, HOMEPHONE, WORKPHONE; alternateNumber: HOMEPHONE, WORKPHONE; email: PRIMARYEMAIL, SECONDARYEMAIL.',
+                    },
+                    any: {
+                        label: 'Any active contact',
+                        mob: 2961,
+                        alt: 37681,
+                        eml: 34381,
+                        note: 'Today\u2019s order; a non-primary active contact counts when no primary one exists.',
+                    },
+                };
+                function showCov(key) {
+                    var c = COV[key],
+                        t = COV.today,
+                        box = document.getElementById('cov');
+                    box.textContent = '';
+                    document
+                        .querySelectorAll('#covBtns button')
+                        .forEach(function (b) {
+                            b.setAttribute(
+                                'aria-pressed',
+                                String(b.getAttribute('data-k') === key),
+                            );
+                        });
+                    [
+                        '',
+                        'Accounts with a value',
+                        'of ' + TOTAL.toLocaleString('en-US'),
+                    ].forEach(function (h) {
+                        box.appendChild(el('span', { class: 'h' }, h));
+                    });
+                    OUT.forEach(function (o) {
+                        box.appendChild(el('code', null, o.f));
+                        var tr = el('div', {
+                            class: 't',
+                            role: 'img',
+                            'aria-label':
+                                o.f +
+                                ': ' +
+                                c[o.id] +
+                                ' of ' +
+                                TOTAL +
+                                ' accounts',
+                        });
+                        var bar = el('div', {
+                            class: 'b' + (key === 'today' ? ' today' : ''),
+                        });
+                        bar.style.width =
+                            ((100 * c[o.id]) / TOTAL).toFixed(2) + '%';
+                        tr.appendChild(bar);
+                        box.appendChild(tr);
+                        var d = c[o.id] - t[o.id];
+                        box.appendChild(
+                            el(
+                                'span',
+                                { class: 'n' },
+                                c[o.id].toLocaleString('en-US') +
+                                    (key !== 'today' && d
+                                        ? ' (+' +
+                                          d.toLocaleString('en-US') +
+                                          ')'
+                                        : ''),
+                            ),
+                        );
+                    });
+                    document.getElementById('covNote').textContent = c.note;
+                }
+                Object.keys(COV).forEach(function (k) {
+                    var b = el(
+                        'button',
+                        { 'data-k': k, 'aria-pressed': 'false' },
+                        COV[k].label,
+                    );
+                    b.addEventListener('click', function () {
+                        showCov(k);
+                    });
+                    document.getElementById('covBtns').appendChild(b);
+                });
+                showCov('today');
+
+                // code tabs
+                var CODE = document.getElementById('codeData');
+                var tabs = JSON.parse(CODE.textContent);
+                var tl = document.getElementById('codeTabs'),
+                    panel = document.getElementById('codePanel');
+                function showTab(i) {
+                    tl.querySelectorAll('[role=tab]').forEach(function (b, j) {
+                        b.setAttribute('aria-selected', String(i === j));
+                        b.tabIndex = i === j ? 0 : -1;
+                    });
+                    panel.textContent = '';
+                    var t = tabs[i];
+                    if (t.note)
+                        panel.appendChild(el('p', { class: 'sub' }, t.note));
+                    var g = el('div', { class: t.after ? 'ba' : '' });
+                    [
+                        ['before', t.before],
+                        ['after', t.after],
+                    ].forEach(function (p) {
+                        if (!p[1]) return;
+                        var d = el('div');
+                        d.appendChild(
+                            el(
+                                'p',
+                                { class: 'label' },
+                                p[0] === 'before'
+                                    ? t.beforeLabel || 'Today'
+                                    : t.afterLabel || 'v2',
+                            ),
+                        );
+                        d.appendChild(el('pre', null, p[1]));
+                        g.appendChild(d);
+                    });
+                    panel.appendChild(g);
+                }
+                tabs.forEach(function (t, i) {
+                    var b = el(
+                        'button',
+                        {
+                            role: 'tab',
+                            'aria-selected': 'false',
+                            id: 'tab' + i,
+                        },
+                        t.name,
+                    );
+                    b.addEventListener('click', function () {
+                        showTab(i);
+                    });
+                    b.addEventListener('keydown', function (e) {
+                        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+                            var n =
+                                (i +
+                                    (e.key === 'ArrowRight'
+                                        ? 1
+                                        : tabs.length - 1)) %
+                                tabs.length;
+                            showTab(n);
+                            tl.children[n].focus();
+                        }
+                    });
+                    tl.appendChild(b);
+                });
+                showTab(0);
+            })();
+        </script>
+    </body>
+</html>

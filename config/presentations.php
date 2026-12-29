@@ -88,6 +88,13 @@ return [
             'ticket' => null,
             'summary' => 'How the CM-MyAccounts acctContactDetails operation returns the main customer\'s name, phones and email: IWS details, request and response, the CmLkdAccConD code flow, the zone SQL and how each contact value is chosen.',
             'public' => true,
+            // served at /docs/cm-myaccounts-acct-contact-details/{page} from cm-myaccounts-acct-contact-details--{page}.html
+            'pages' => [
+                'tuning' => [
+                    'title' => 'acctContactDetails configuration and tuning',
+                    'summary' => 'What in acctContactDetails can move into the HTH master configurations, the query and code review with TEST measurements, an interactive contact type playground, and the change with its tests and rollback.',
+                ],
+            ],
         ],
     ],
 

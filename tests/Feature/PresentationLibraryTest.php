@@ -475,6 +475,27 @@ class PresentationLibraryTest extends TestCase
         $this->assertStringNotContainsString('oraclecloud.com', $html);
     }
 
+    public function test_acct_contact_details_tuning_page_is_served_and_linked(): void
+    {
+        $this->get('/docs/cm-myaccounts-acct-contact-details/tuning')
+            ->assertOk()
+            ->assertSee('mainPerMobileTypes', false)
+            ->assertSee('CM-GETPERCD2', false);
+
+        $html = (string) file_get_contents(resource_path('presentations/cm-myaccounts-acct-contact-details--tuning.html'));
+        $parent = (string) file_get_contents(resource_path('presentations/cm-myaccounts-acct-contact-details.html'));
+
+        $this->assertStringContainsString('/docs/cm-myaccounts-acct-contact-details/tuning', $parent);
+        $this->assertStringContainsString('/docs/cm-myaccounts-acct-contact-details', $html);
+        preg_match_all('/(?<!\d)\d{9,}(?!\d)/', $html, $ids);
+        $this->assertNotEmpty($ids[0]);
+        foreach ($ids[0] as $id) {
+            $this->assertMatchesRegularExpression('/^[1-7]000000\d{3}$/', $id);
+        }
+        $this->assertStringNotContainsString('oracleindustry.com', $html);
+        $this->assertStringNotContainsString('oraclecloud.com', $html);
+    }
+
     private function assertOnlyExampleData(string $content): void
     {
         // Account (10 digits), premise (10) and service point (12) values must
